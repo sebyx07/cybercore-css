@@ -162,8 +162,8 @@ release:
   channels: []
 
 escalate:
-  # A breaking change asks the owner first: a major version is a maintainer's decision.
-  ask_before_acting: [breaking_change]
+  # Owner ruling 2026-12-05: no category asks a human; the platform's hardcoded asks (security, license, CLA) stay.
+  ask_before_acting: []
 
 # Modes. A `scout` firing (the default) is read-only: it reads the checkout and the platform's
 # signals and files asks, and an ask that names CI config or this policy is refused at ingest.
