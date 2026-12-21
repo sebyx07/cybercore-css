@@ -45,6 +45,28 @@ describe('CSS Build', () => {
     }).not.toThrow();
   });
 
+  it('optimizes production CSS while preserving layers and values', () => {
+    const input = `@charset "UTF-8";
+      /*! remove this comment */
+      @layer components {
+        .example { margin: 1rem 2em; z-index: 123; user-select: none; color: #ffffff; }
+      }`;
+    const css = execSync('npx postcss --no-map --env production', {
+      cwd: ROOT_DIR,
+      input,
+      encoding: 'utf-8',
+    });
+
+    expect(css).toContain('@charset "UTF-8"');
+    expect(css).not.toContain('remove this comment');
+    expect(css).toMatch(/@layer\s+components/);
+    expect(css).toContain('1rem');
+    expect(css).toContain('2em');
+    expect(css).toMatch(/z-index:\s*123/);
+    expect(css).toMatch(/user-select:\s*none/);
+    expect(css).not.toContain('#ffffff');
+  });
+
   it('should create cybercore.min.css in dist folder', () => {
     const minCssPath = join(DIST_DIR, 'cybercore.min.css');
     expect(existsSync(minCssPath)).toBe(true);

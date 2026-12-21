@@ -22,45 +22,13 @@ export default {
     // Minify CSS only in production
     isProduction &&
       cssnano({
-        preset: [
-          'default',
-          {
-            // Preserve @charset declarations
-            normalizeCharset: false,
-            // Remove all comments in production
-            discardComments: {
-              removeAll: true,
-            },
-            // Optimize calc expressions
-            calc: true,
-            // Merge identical rules
-            mergeRules: true,
-            // Merge identical @media queries
-            mergeLonghand: true,
-            // Minimize selectors
-            minifySelectors: true,
-            // Minimize gradients
-            minifyGradients: true,
-            // Minimize font values
-            minifyFontValues: true,
-            // Convert color values to shortest form
-            colormin: true,
-            // Reduce transform functions
-            reduceTransforms: true,
-            // Normalize timing functions
-            normalizeTimingFunctions: true,
-            // Normalize URL quotes
-            normalizeUrl: true,
-            // Sort media queries
-            cssDeclarationSorter: false,
-            // Don't convert units - preserve rem/em
-            convertValues: {
-              length: false,
-            },
-            // Keep z-index values as-is
-            zindex: false,
-          },
-        ],
+        // Keep the browser targets used before cssnano 10.
+        browserslist: { query: 'defaults' },
+        disable: ['normalizeCharset'],
+        options: {
+          discardComments: { removeAll: true },
+          convertValues: { length: false },
+        },
       }),
   ].filter(Boolean),
 };
