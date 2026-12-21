@@ -172,7 +172,7 @@
     "@vitest/coverage-v8": "^5.1.1",
     "autoprefixer": "^10.7.0",
     "concurrently": "^10.0.7",
-    "cssnano": "^9.9.0",
+    "cssnano": "^10.0.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-jsx-a11y-x": "^0.2.0",
