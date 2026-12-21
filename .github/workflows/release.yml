@@ -112,7 +112,7 @@ jobs:
           persist-credentials: false
       # No dependency cache in the job that holds the OIDC token: a cache written by a pull
       # request job must never be restored here.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -156,7 +156,7 @@ jobs:
           fetch-depth: 0 # history and tags, to find the commit that set the version
       # npm pack below needs the Node that package.json devEngines requires (onFail: error);
       # the runner's default Node fails it, which read as "npm does not serve it yet".
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
