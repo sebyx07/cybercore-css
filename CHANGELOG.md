@@ -8,6 +8,10 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 
 ## [Unreleased]
 
+### Changed
+
+- The production CSS build now uses cssnano 10, retaining the previous browser targets and minification settings.
+
 ## [0.4.0] - 2026-11-23
 
 ### Added

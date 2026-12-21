@@ -3,6 +3,8 @@ import { execSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
+import postcss from 'postcss';
+
 const ROOT_DIR = join(__dirname, '..');
 const DIST_DIR = join(ROOT_DIR, 'dist');
 
@@ -58,6 +60,32 @@ describe('CSS Build', () => {
     const minCss = readFileSync(minCssPath, 'utf-8');
 
     expect(minCss.length).toBeLessThan(css.length);
+  });
+
+  it('should preserve layers, selectors and relative units in optimized CSS', () => {
+    const css = readFileSync(join(DIST_DIR, 'cybercore.min.css'), 'utf-8');
+    expect(css).toContain('@layer');
+    expect(css).toMatch(/\.cyber-btn\b/);
+    expect(css).toMatch(/\.cyber-input\b/);
+    expect(css).toMatch(/\d(?:\.\d+)?rem\b/);
+    expect(css).toMatch(/\d(?:\.\d+)?em\b/);
+    expect(css).not.toMatch(/\/\*/);
+  });
+
+  it('should not merge newer selectors with browser floor fallbacks when minifying', () => {
+    const css = readFileSync(join(DIST_DIR, 'cybercore.min.css'), 'utf-8');
+    const newer = [':user-invalid', ':popover-open'];
+    const shared: string[] = [];
+    let newerRules = 0;
+    postcss.parse(css).walkRules((rule) => {
+      const isNew = (selector: string) => newer.some((pseudo) => selector.includes(pseudo));
+      if (rule.selectors.some(isNew)) {
+        newerRules++;
+        if (!rule.selectors.every(isNew)) shared.push(rule.selector);
+      }
+    });
+    expect(newerRules).toBeGreaterThan(0);
+    expect(shared).toEqual([]);
   });
 
   it('should not contain SCSS syntax in output', () => {
