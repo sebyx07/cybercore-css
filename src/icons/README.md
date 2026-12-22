@@ -109,7 +109,7 @@ document.body.insertAdjacentHTML('beforeend', createSpriteSheet());
 const icon = renderIconRef('terminal', { size: 24 });
 ```
 
-None of these functions sanitizes an SVG: with `registerIcon()`, register only SVG you trust. `getIcon()` and `getIconSvg()` return it as it is. `renderIcon()` and `renderIconDef()` remove comments and what stands around the `<svg>`, and add attributes to it. `createSpriteSheet()` also drops the attributes of the `<svg>` that do not draw, event handlers among them, and keeps everything inside it, scripts and handlers too.
+None of these functions sanitizes an SVG: with `registerIcon()`, register only SVG you trust. `getIcon()` and `getIconSvg()` return it as it is. `renderIcon()` and `renderIconDef()` remove comments and what stands around the `<svg>`, and add attributes to it. `createSpriteSheet()` also drops the attributes of the `<svg>` that do not draw, event handlers among them, and keeps everything inside it, scripts and handlers too. It moves a `transform` of the `<svg>` to the drawing: a `translate()` then counts in the units of the `viewBox`, not in pixels, and what turns out of the box is cut off. It does not read `transform-origin`, and it needs a `viewBox` to find the centre at every size. For anything else, put the `transform` on a `<g>` inside the icon.
 
 ## API
 

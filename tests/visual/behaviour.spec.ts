@@ -138,6 +138,30 @@ test('a preview comes back to a draft that it came back to before', async ({ pag
   await expect(preview.locator('#draft')).toBeVisible();
 });
 
+test('a late answer to an earlier edit does not pass for one to the next', async ({ page }) => {
+  await openElsewhere(page);
+  // The other page never finishes loading, so nothing else tells the site that the frame has gone
+  await page.route('https://elsewhere.test/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<img src="/never"><p id="elsewhere">Elsewhere',
+    })
+  );
+  await page.route('https://elsewhere.test/never', () => {});
+  const preview = await edit(page, 'components/avatar');
+  const editor = page.getByLabel('Edit HTML');
+  await editor.fill(`<img src="data:," onerror="port.onmessage = () => {
+    post({ type: 'shown', id: 0 });
+    location = 'https://elsewhere.test/';
+  }; this.id = 'armed'">`);
+  await expect(preview.locator('#armed')).toBeAttached();
+  const frame = page.locator('iframe[title^="Live preview"]').first();
+  await frame.evaluate((element) => (element.dataset.first = ''));
+  await editor.fill('<p id="draft">draft</p>');
+  await expect(preview.locator('#draft')).toBeVisible();
+  await expect(frame).not.toHaveAttribute('data-first'); // a new one, not an answer after all
+});
+
 test('a preview that leaves by itself is not opened over and over', async ({ page }) => {
   await openElsewhere(page);
   const preview = await edit(page, 'components/avatar');

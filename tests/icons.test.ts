@@ -306,17 +306,41 @@ describe('The sprite', () => {
   });
 
   it('leaves out what does nothing for the drawing, or something else on a <symbol>', () => {
-    const others = [
-      'cursor',
-      'pointer-events',
-      'display',
-      'transform',
-      'transform-origin',
-      'x',
-      'd',
-    ];
+    const others = ['cursor', 'pointer-events', 'display', 'transform-origin', 'x', 'd'];
     const attributes = others.map((name) => `${name}="1"`).join(' ');
     expect(symbolOf(`<svg ${attributes} data-fill="red">x</svg>`)).toBe('');
+  });
+
+  it('takes attributes in capitals, as HTML does', () => {
+    expect(symbolOf('<svg VIEWBOX="0 0 9 9" STROKE="red" ONLOAD="alert(1)">x</svg>')).toBe(
+      ' VIEWBOX="0 0 9 9" STROKE="red"'
+    );
+  });
+
+  // On an <svg> it turns the drawing around its centre, on a <symbol> around its corner
+  it.each([
+    ['viewBox="0 0 24 24"', '12 12', '-12 -12'],
+    ['viewBox="-10,-10 20 40"', '0 10', '0 -10'],
+    ['fill="none"', '12 12', '-12 -12'],
+  ])('turns the drawing of an <svg %s transform> around its centre', (attribute, to, back) => {
+    const svg = `<svg ${attribute} transform='rotate(90)'><path d="M0 0h9"/></svg>`;
+    registerIcon({ name: 'turned', svg, category: 'tech', description: '', tags: [] });
+    try {
+      expect(createSpriteSheet()).toContain(
+        `<symbol id="cyber-icon-turned" ${attribute}><g transform="translate(${to})"><g transform='rotate(90)'><g transform="translate(${back})"><path d="M0 0h9"/></g></g></g></symbol>`
+      );
+    } finally {
+      delete icons['turned'];
+    }
+  });
+
+  it('survives a start tag of many megabytes, and one that never ends', () => {
+    const blank = ' '.repeat(32 * 1024 * 1024);
+    expect(symbolOf(`<svg fill="none"${blank}>x</svg>`)).toBe(' fill="none"');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(symbolOf('<svg fill="none>x</svg>')).toBeUndefined();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 
   it('takes values without quotes, and a very long one in no time', () => {

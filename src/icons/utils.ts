@@ -39,7 +39,15 @@ function trimSvg(svg: string): string {
 }
 
 /** An `<svg>`: its attributes, where a quoted value may hold a `>`, and what is inside. */
-const SVG_ELEMENT = /^<svg\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^]*)<\/svg>$/;
+function splitSvg(svg: string): { attributes: string; content: string } | null {
+  if (!/^<svg\b/.test(svg) || !svg.endsWith('</svg>')) return null;
+  // One quoted value at a time: a single pattern for the whole tag overflows the stack on a huge one
+  for (const { 0: found, index } of svg.matchAll(/"[^"]*"?|'[^']*'?|>/g)) {
+    if (found !== '>') continue;
+    return { attributes: svg.slice(4, index), content: svg.slice(index + 1, -6) };
+  }
+  return null;
+}
 
 /** An attribute: its name, then its value with quotes or without. Reads every character once. */
 const ATTRIBUTE = /([^\s"'=/]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+))?/g;
@@ -48,9 +56,9 @@ const ATTRIBUTE = /([^\s"'=/]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+))?/g;
  * What a `<symbol>` takes over from the `<svg>` of its icon: the SVG 2 presentation attributes that
  * children inherit or that act on the whole drawing, and what they are drawn in. Never an event
  * handler. Left out: `cursor` and `pointer-events`, which draw nothing; `display`, which a symbol
- * ignores; `transform`, which turns an `<svg>` around its centre, but a symbol around its corner in
- * Chromium and Firefox; and those that only act on a gradient stop, a filter step, a mask or a run
- * of text (`stop-color`, `flood-color`, `mask-type`, `baseline-shift`…).
+ * ignores; `transform`, which goes on the content (see `turned()`); and those that only act on a
+ * gradient stop, a filter step, a mask or a run of text (`stop-color`, `flood-color`, `mask-type`,
+ * `baseline-shift`…). In lower case, because HTML reads attribute names in any case.
  */
 const DRAWING_ATTRIBUTES = new Set(
   `viewBox preserveAspectRatio xml:space style
@@ -60,7 +68,9 @@ const DRAWING_ATTRIBUTES = new Set(
   marker-end marker-mid marker-start mask opacity overflow paint-order shape-rendering stroke
   stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit
   stroke-opacity stroke-width text-anchor text-decoration text-rendering visibility white-space
-  word-spacing writing-mode`.split(/\s+/)
+  word-spacing writing-mode`
+    .toLowerCase()
+    .split(/\s+/)
 );
 
 /** The class, style and accessibility attributes every render helper puts on its `<svg>`. */
@@ -163,19 +173,38 @@ export function getIconSvg(icon: IconDefinition, variant: IconVariant = 'outline
 }
 
 /**
+ * The content with the `transform` of its `<svg>`. That one turns the drawing around its centre; on
+ * a `<symbol>` it would turn it around the corner in Chromium and Firefox.
+ */
+function turned(content: string, transform: string, viewBox = '0 0 24 24'): string {
+  const [x = 0, y = 0, width = 0, height = 0] = (
+    viewBox.match(/[-+]?[\d.]+(?:e[-+]?\d+)?/gi) ?? []
+  ).map(Number);
+  const [cx, cy] = [x + width / 2, y + height / 2];
+  return `<g transform="translate(${cx} ${cy})"><g ${transform}><g transform="translate(${0 - cx} ${0 - cy})">${content}</g></g></g>`;
+}
+
+/**
  * The icon as a `<symbol>`. It keeps the attributes that draw the icon (viewBox, fill, stroke…): a
  * `<use>` does not inherit them from anywhere else.
  */
 function symbolOf(name: string, svg: string): string {
-  const [, attributes, content] = SVG_ELEMENT.exec(trimSvg(svg)) ?? [];
-  if (attributes === undefined) {
+  const parts = splitSvg(trimSvg(svg));
+  if (!parts) {
     console.warn(`[CyberIcons] Icon "${name}" is not an <svg> element: left out of the sprite`);
     return '';
   }
-  const own = [...attributes.matchAll(ATTRIBUTE)]
-    .filter(([, key = '']) => DRAWING_ATTRIBUTES.has(key) || key.startsWith('xmlns:'))
-    .map(([pair]) => ` ${pair}`)
+  const pairs = [...parts.attributes.matchAll(ATTRIBUTE)].map(([pair, key = '']) => ({
+    key: key.toLowerCase(),
+    pair,
+  }));
+  const pairOf = (name: string) => pairs.find(({ key }) => key === name)?.pair;
+  const own = pairs
+    .filter(({ key }) => DRAWING_ATTRIBUTES.has(key) || key.startsWith('xmlns:'))
+    .map(({ pair }) => ` ${pair}`)
     .join('');
+  const transform = pairOf('transform');
+  const content = transform ? turned(parts.content, transform, pairOf('viewbox')) : parts.content;
   return `<symbol id="cyber-icon-${escapeAttribute(name)}"${own}>${content}</symbol>`;
 }
 
