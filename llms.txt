@@ -23,7 +23,7 @@ In the snippets `<svg …></svg>` is an icon (§ Icons) with `aria-hidden="true"
 ## Install
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cybercore-css@0.4.0/dist/cybercore.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cybercore-css@1.0.0/dist/cybercore.min.css">
 ```
 
 ```bash
