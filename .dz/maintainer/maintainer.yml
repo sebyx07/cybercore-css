@@ -134,7 +134,7 @@ review:
         Icons are 24x24 viewBox, stroke currentColor, stroke-width 1.5, no inline style, script,
         external reference or event handler attribute (SVG strings are injected as HTML by
         consumers: anything executable is a security finding). A new icon is exported from the
-        registry and individual exports and passes npm run validate:icons. A renamed or removed
+        registry and individual exports and passes bun run validate:icons. A renamed or removed
         icon export is breaking.
     - path: "demo/**"
       instructions: >-
@@ -153,7 +153,7 @@ review:
         release.yml must publish only when package.json's version changed on main, only after
         the gate passed, through npm trusted publishing (id-token: write, no NPM_TOKEN). Actions
         stay pinned to a commit SHA, permissions stay minimal, no pull_request_target, no
-        auto-merge workflow. ci.yml must keep running bin/check and keep the aggregate CI OK job.
+        auto-merge workflow. ci.yml must keep running every shard of bin/check and keep the aggregate CI OK job.
 
 release:
   # No release manager and no agent-published channels: release.yml owns the whole lane (npm

@@ -6,12 +6,12 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Security
 
 ## Setup
 
-You need Node (the version in `.nvmrc`, or newer) and npm.
+You need Node (the version in `.nvmrc`, or newer). [bun](https://bun.com) installs the dependencies and runs the scripts; `bin/setup` installs it when you do not have it. Or open the repository in its [dev container](.devcontainer/devcontainer.json) (VS Code, Codespaces): it comes up with the demo site running.
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/cybercore-css.git
 cd cybercore-css
-bin/setup          # installs dependencies (npm ci)
+bin/setup          # installs dependencies (bun install)
 bin/dev            # demo site with hot reload: http://127.0.0.1:5173/cybercore-css/
 ```
 
@@ -23,9 +23,9 @@ Edit a file under `src/scss/` and the demo updates at once.
 bin/check          # the same gate CI runs: guards, linters, formatting, types, tests, build
 ```
 
-`bin/check fast` is the quick version while you iterate, and `bin/check --help` lists what each mode runs. If something fails, the last lines name the failing command and how to rerun only that step. `npm run lint:fix` and `npm run format` fix most style complaints for you. Exit code 75 means your environment is missing something (run `bin/setup`), not that your change is wrong.
+`bin/check fast` is the quick version while you iterate, and `bin/check --help` lists what each mode runs. If something fails, the last lines name the failing command and how to rerun only that step. `bun run lint:fix` and `bun run format` fix most style complaints for you. Exit code 75 means your environment is missing something (`bin/doctor` says what, and the fix), not that your change is wrong. The full gate also needs Docker, for the screenshots and the workflow lint.
 
-Prefer plain npm? `npm ci`, then `npm run lint && npm test && npm run build` covers most of it.
+No bash? `bun install`, then `bun run lint && bun run typecheck && bun run build` covers a good part; the unit tests and the rest of the gate need bash, and CI runs them on your pull request.
 
 Stuck on a failing check you cannot make sense of? Open the pull request anyway as a draft and say where you are stuck. The maintainer can help finish it.
 
@@ -40,7 +40,7 @@ The full rules, with the reasons, are in [`src/scss/CLAUDE.md`](src/scss/CLAUDE.
 5. **Stay in the layer.** Component rules go inside `@layer components`, utilities inside `@layer utilities`.
 6. **Accessible by default.** Style `:hover`, `:focus-visible` and disabled states; keep text contrast at WCAG AA (4.5:1); give every animation a `prefers-reduced-motion: reduce` rule.
 
-For a new component, variant, utility or token, also add:
+A new component, effect or utility starts with `bin/new component <name>` (or `effect`, `utility`): it writes the partial, registers it, and adds a test and a demo entry for you to fill in. For a new component, variant, utility or token, also add:
 
 - a test in `tests/` asserting the class or token is in the built CSS,
 - an example in the demo (`demo/src/`),
@@ -49,7 +49,7 @@ For a new component, variant, utility or token, also add:
 
 Missing one of these on a first contribution is fine: say so and the maintainer adds it.
 
-Icons: see [`src/icons/README.md`](src/icons/README.md). 24x24 viewBox, `stroke="currentColor"`, 1.5 stroke width, and `npm run validate:icons` must pass.
+Icons: see [`src/icons/README.md`](src/icons/README.md). 24x24 viewBox, `stroke="currentColor"`, 1.5 stroke width, and `bun run validate:icons` must pass.
 
 ## Pull requests
 

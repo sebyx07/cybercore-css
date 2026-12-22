@@ -1,0 +1,24 @@
+// Opens with the demo site running (bin/dev) on the forwarded port 5173. bin/check fast and files
+// work in it too; the full gate also needs Docker, which this container does not have.
+{
+  "name": "cybercore-css",
+  // The Node major of .nvmrc.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  // Installs bun at the version package.json pins, then the dependencies.
+  "postCreateCommand": "bin/setup",
+  "postStartCommand": "bin/dev --detach",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Demo site: /cybercore-css/", "onAutoForward": "openBrowserOnce" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "stylelint.vscode-stylelint",
+        "vitest.explorer"
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Scaffolds a new module: the partial, its registrations, a test and the demo docs entry, all in the
+# right place and passing lint, types, tests and the builds as generated. The full gate stays red
+# until its page has a screenshot baseline and llms.txt names its classes: write the real thing
+# first, then do both (the script prints the commands).
+#
+#   bin/new <component|effect|utility> <name> [--after <module>] [--sass-only]
+#
+#   <name>        kebab-case and without the prefix: `bin/new component data-grid` makes .cyber-data-grid
+#   --after       the module of the same kind it follows in the cascade (default: the last one).
+#                 Later rules win, so a module goes after the ones it must override.
+#   --sass-only   keep it out of the default bundle: it ships as Sass source only
+#
+# Refuses, and writes nothing, when the module or its test already exists.
+# Exit: 0 written · 1 refused · 2 usage · 75 environment missing (Node, bun, node_modules).
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_dx.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
+cd "$ROOT" || exit 1
+
+case "${1:-}" in
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
+esac
+
+use_node require
+use_bun require
+require_deps
+exec node scripts/new-module.ts "$@"

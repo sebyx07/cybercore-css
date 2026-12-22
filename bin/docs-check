@@ -4,7 +4,7 @@
 # does not have sends people (and the AI tools reading llms.txt) to markup that renders unstyled.
 #
 #   bin/docs-check            check README.md, llms.txt, docs/*.md, and that the class and
-#                             token lists in llms.txt are current (npm run docs:llms)
+#                             token lists in llms.txt are current (bun run docs:llms)
 #   bin/docs-check <file>…    check only these files
 #
 # It compiles every module (the default bundle plus the Sass-only modules) and compares names.
@@ -13,7 +13,7 @@
 # `cyber-<block>`, `--cyber-cyan-<step>`, `--color-bg-*`.
 #
 # Exit: 0 every name exists · 1 a file names something that does not exist · 75 environment
-# missing (Node, node_modules: nothing was checked).
+# missing (Node, bun, node_modules: nothing was checked).
 set -uo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
@@ -24,6 +24,7 @@ case "${1:-}" in
 esac
 
 use_node require
+use_bun require
 require_deps
 
 if [ "$#" -gt 0 ]; then
@@ -36,7 +37,7 @@ fi
 work="$ROOT/tmp/docs-check"
 rm -rf "$work" && mkdir -p "$work"
 printf '@use "cybercore";\n@use "components";\n@use "effects";\n@use "utilities";\n' >"$work/all.scss"
-npx --no-install sass --quiet --no-source-map --load-path=src/scss "$work/all.scss" "$work/all.css" ||
+node_modules/.bin/sass --quiet --no-source-map --load-path=src/scss "$work/all.scss" "$work/all.css" ||
   { echo "bin/docs-check: the Sass sources do not compile" >&2; exit 1; }
 
 grep -oE '\.cyber-[A-Za-z0-9_-]+' "$work/all.css" | sed 's/^\.//' | LC_ALL=C sort -u >"$work/classes"
@@ -62,7 +63,7 @@ for file in "${files[@]}"; do
   fi
 done
 
-# llms.txt's class and token lists are generated (npm run docs:llms): stale means they drifted.
+# llms.txt's class and token lists are generated (bun run docs:llms): stale means they drifted.
 if [ "$#" -eq 0 ] && ! node scripts/gen-llms.ts --check; then
   failures=$((failures + 1))
 fi

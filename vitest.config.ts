@@ -12,5 +12,6 @@ export default defineConfig({
       exclude: ['node_modules', 'dist', 'demo', 'tests'],
     },
     testTimeout: 30000,
+    hookTimeout: 30000, // some beforeAll hooks build the CSS, beside the rest of bin/check
   },
 });

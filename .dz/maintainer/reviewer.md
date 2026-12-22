@@ -18,7 +18,7 @@ People install it with a `<link>` tag or `npm install`; it ships no JavaScript.
   (`_kit.scss` holds their shared mixins); `effects/` decorative effects; `utilities/`
   single-purpose helpers. Layer order: `reset, base, theme, components, utilities`. Design
   rules: `src/scss/CLAUDE.md`.
-- `dist/cybercore.css` and `dist/cybercore.min.css` — built by `npm run build:css` (Sass, then
+- `dist/cybercore.css` and `dist/cybercore.min.css` — built by `bun run build:css` (Sass, then
   PostCSS for the minified file). Not committed; built at release.
 - `src/icons/` — SVG icon definitions and TypeScript helpers, shipped as source.
 - `demo/` — the documentation site (React + Vite, hash routing), deployed to GitHub Pages. Not
@@ -44,7 +44,7 @@ fixes. Their work is welcome and merges on green.
 - A missing CHANGELOG line, test, demo example or `llms.txt` entry on an outside contribution is
   a `minor` note with the exact text to add, not a blocker by itself: say the maintainer can
   add it.
-- Formatting and lint are CI's: point at `npm run lint:fix` once, never line by line.
+- Formatting and lint are CI's: point at `bun run lint:fix` once, never line by line.
 - The one firm hold: an outside pull request that changes `.github/`, `bin/`, `.dz/`,
   `.claude/`, or the `version`, `scripts`, `files` or `exports` of `package.json`. Say kindly that
   CI and release automation are changed by the owner only, and ask for those files to be dropped
@@ -128,7 +128,7 @@ fixes. Their work is welcome and merges on green.
   snapshot updated without the pull request saying the change is intended.
 - A release by hand: a `v*` tag, `npm publish`, `changeset publish`. Merging a `package.json`
   version bump to `main` is the release; a release pull request changes only the version
-  (`package.json`, `package-lock.json`), CHANGELOG and versioned URLs in the docs.
+  (`package.json`), CHANGELOG and versioned URLs in the docs.
 - Backwards-compatibility shims, commented-out code, or speculative abstractions.
 
 ## Gates that matter
@@ -152,4 +152,4 @@ fixes. Their work is welcome and merges on green.
 - Hardcoded class names and expected strings in tests: tests should hardcode expectations.
 - The `examples/*.html` files linking `../dist/cybercore.css`: they are local previews.
 - A contributor's commit message style or branch name.
-- A large generated diff in `package-lock.json` on a dependency bump.
+- A large generated diff in `bun.lock` on a dependency bump.

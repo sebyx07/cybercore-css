@@ -15,8 +15,7 @@ estimate, and is left out of the total.
 1. **One-command gate.** `bin/check` runs the repo guards, lint, format, typecheck, tests, icon
    validation, the build, the size budget, the package check and the docs truth check, and
    `CLAUDE.md` names it. Fails when `bin/check` is missing, or when one of lint, typecheck or tests
-   is no longer among its steps (`FULL_STEPS` in `bin/check`, the `check` script in
-   `package.json`).
+   is no longer among its steps (the `gate` lines of `full_steps` in `bin/check`).
 2. **Default branch green.** Fails when the Signals block lists a failing CI job on `main`. `not
    read` when that section is missing.
 3. **Tests run in CI.** Fails when `tests/` holds no vitest file, or when the pipeline skips them

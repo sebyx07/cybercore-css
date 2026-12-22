@@ -10,7 +10,7 @@ A screenshot of the change, if it is visible (the demo at `bin/dev`, or your own
 
 Not sure about one? Leave it unchecked and say so: the maintainer can help finish it.
 
-- [ ] `bin/check` passes (the same gate CI runs), or `npm run lint && npm test && npm run build`
+- [ ] `bin/check` passes (the same gate CI runs), or `bun run lint && bun run test && bun run build`
 - [ ] Classes are `cyber-*` BEM; no existing class or token was renamed or removed
 - [ ] Values come from the design tokens (`var(--cyber-…)`, `var(--space-…)`), none hardcoded
 - [ ] Ships no JavaScript (state comes from native HTML state or ARIA attributes); hover, `:focus-visible` and disabled states are styled

@@ -17,5 +17,5 @@ stable from the release that ships it.
   `currentColor` stroke), exported from `cybercore-css/icons`, `/icons/individual` and per-category
   `/icons/defs/<category>`.
 
-The full, current list of classes and tokens is `llms.txt` (`npm run docs:llms` regenerates its
+The full, current list of classes and tokens is `llms.txt` (`bun run docs:llms` regenerates its
 lists); `bin/api-diff` compares it with the published package.

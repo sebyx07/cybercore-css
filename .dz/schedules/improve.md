@@ -43,7 +43,8 @@ contributors list in this run's pull request if missing
 
 ```bash
 bin/setup
-npm outdated --long || true
+bun outdated || true
+bun audit                      # Dependabot opens no security updates for bun; the fix: bun audit fix
 gh pr list -R $R --author app/dependabot --state open --json number,title,createdAt,statusCheckRollup
 cat .nvmrc && grep -n '"node"' package.json
 ```
@@ -53,9 +54,9 @@ the upstream migration guide, with `bin/check` green and the built CSS unchanged
 is meant to change it:
 
 ```bash
-mkdir -p tmp && npm run build:css && cp dist/cybercore.css tmp/before.css   # on main, before the bump
+mkdir -p tmp && bun run build:css && cp dist/cybercore.css tmp/before.css   # on main, before the bump
 # after the bump:
-npm run build:css && diff tmp/before.css dist/cybercore.css && echo "dist identical"
+bun run build:css && diff tmp/before.css dist/cybercore.css && echo "dist identical"
 ```
 
 Sass, PostCSS, cssnano and autoprefixer majors can change the output: a diff there is reviewed line
@@ -68,7 +69,7 @@ dependencies.
 
 ```bash
 bin/check                                   # includes the unit suite and the build
-npm run build && npm run test:visual        # Playwright screenshots of every demo page, in the pinned Docker image
+bun run build:demo && bun run test:visual   # Playwright screenshots of every demo page, in the pinned Docker image
 bin/dev --detach                            # the demo at http://127.0.0.1:5173/cybercore-css/
 ```
 
@@ -89,7 +90,7 @@ utility pages (`/cybercore-css/components/<name>` and so on; the index pages lin
 - **Forced colours**: emulate `forced-colors: active`; controls keep a visible boundary.
 
 A failure is a row: fix it in the SCSS with a test that asserts the rule is in the built CSS, and
-re-render a baseline only for an intended change (`npm run build && npm run test:visual:update`,
+re-render a baseline only for an intended change (`bun run build:demo && bun run test:visual:update`,
 with the before and after images in the pull request). `bin/stop` when done.
 
 ## 4. Browser support and new CSS
@@ -100,7 +101,7 @@ container queries and custom properties. Each month, check what moved:
 | Question | Where to look |
 |---|---|
 | Which features became Baseline widely available since last month? | `https://web-platform-dx.github.io/web-features/` and `curl -s https://unpkg.com/web-features/data.json \| jq -r '.features \| to_entries[] \| select(.value.status.baseline=="high") \| [.value.status.baseline_high_date, .key] \| @tsv' \| sort \| tail -40` |
-| Does the built CSS use anything newer than the stated floor? | `npx --yes doiuse@latest --browsers "$(cat .browserslistrc 2>/dev/null \|\| echo 'chrome >= 111, firefox >= 121, safari >= 16.2')" dist/cybercore.css` (use the floor the README states) |
+| Does the built CSS use anything newer than the stated floor? | `bunx doiuse@latest --browsers "$(cat .browserslistrc 2>/dev/null \|\| echo 'chrome >= 111, firefox >= 121, safari >= 16.2')" dist/cybercore.css` (use the floor the README states) |
 | What do the release notes say? | `https://developer.chrome.com/release-notes`, `https://www.mozilla.org/firefox/releases/`, `https://webkit.org/blog/` |
 
 Worth adopting when widely available and when it removes a workaround or a JavaScript need:
@@ -123,7 +124,7 @@ README's browser table and `llms.txt` must state exactly what the built CSS need
    (`grep -oE 'cyber-[a-z0-9_-]+' llms.txt | sort -u` against the classes in the build); every
    command in `CLAUDE.md` and `CONTRIBUTING.md` still runs.
 5. Simplification: a token nothing reads, a duplicated rule, a mixin with one caller, an unused
-   devDependency (`npx --yes knip`), an asset nothing links.
+   devDependency (`bunx knip`), an asset nothing links.
 
 ## 6. Ship
 

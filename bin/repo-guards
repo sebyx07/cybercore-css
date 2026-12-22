@@ -2,21 +2,24 @@
 # Repository guards that need no Node and no node_modules. bin/check runs them (full and fast),
 # and through it the CI gate.
 #
-#   1. Parity: ci.yml still runs the full bin/check and still has the aggregate "CI OK" job;
-#      release.yml still proves the commit before it publishes; bin/check still runs this
-#      script and bin/docs-check, and every npm script it names exists (and equals `npm run check`). Otherwise "green locally" stops meaning
-#      "green in CI", or an unproved commit is published to npm.
-#   2. Agent surface: the files an agent reads as instructions (CLAUDE.md, AGENTS.md, .claude/,
+#   1. Parity: the shards ci.yml runs add up to the whole gate (every step of bin/check, with the
+#      commands and package.json scripts pinned below), nothing in ci.yml skips or forgives a
+#      shard, and the aggregate "CI OK" job waits for every other job; in release.yml only a job
+#      that waits for that same workflow publishes. Otherwise "green locally" stops meaning "green
+#      in CI", or an unproved commit is published to npm.
+#   2. Toolchain: one lockfile (bun.lock), one place that pins bun (package.json "packageManager"),
+#      and no cache for the bun that CI downloads (release.yml runs that chain).
+#   3. Agent surface: the files an agent reads as instructions (CLAUDE.md, AGENTS.md, .claude/,
 #      .dz/, llms.txt, .mcp.json) carry no zero-width or bidi control characters and no HTML
 #      comments (both invisible in review, both read by the model); committed settings set
 #      neither ANTHROPIC_BASE_URL nor enableAllProjectMcpServers.
-#   3. Size: the root CLAUDE.md and .dz/maintainer/reviewer.md stay under 12,000 characters (the
+#   4. Size: the root CLAUDE.md and .dz/maintainer/reviewer.md stay under 12,000 characters (the
 #      developerz.ai loader cuts the rest), and AGENTS.md is a symlink to CLAUDE.md.
-#   4. Package invariants: no runtime dependencies (the framework is CSS; a `dependencies` entry
+#   5. Package invariants: no runtime dependencies (the framework is CSS; a `dependencies` entry
 #      would be installed by every user), and dist/ is not committed (it is built at release).
-#   5. Versioned URLs: every `cybercore-css@<x.y.z>` in README.md and llms.txt names the version
+#   6. Versioned URLs: every `cybercore-css@<x.y.z>` in README.md and llms.txt names the version
 #      in package.json, so a copied CDN <link> is the release the docs describe.
-#   6. Workflows: every third-party action is pinned to a full commit SHA.
+#   7. Workflows: every third-party action is pinned to a full commit SHA.
 #
 # Exit: 0 clean · 1 a guard failed (each failure names the file and the fix).
 set -uo pipefail
@@ -41,65 +44,152 @@ uncommented() { [ -f "$1" ] && grep -vE '^[[:space:]]*#' "$1"; }
 # and trips pipefail: true when a line matches the extended regex $1.
 matches() { [ "$(grep -cE "$1")" -gt 0 ]; }
 
-# 1. Parity. `bin/check` must end the command: `bin/check fast` or `files` is not the gate.
+# job <file> <job id> — that job's block of a workflow (jobs are the keys two spaces deep).
+job() { uncommented "$1" | awk -v start="  $2:" '/^  [^ ]/ { on = ($0 == start) } on'; }
+
+# 1. Parity.
 [ -f "$ci" ] || fail "$ci is missing" "The gate has no CI: restore the workflow."
-uncommented "$ci" | matches '(^|[[:space:]])bin/check[[:space:]]*$' ||
-  fail "$ci does not run the full bin/check" "CI must run the local gate: a step with 'run: bin/check'."
-uncommented "$ci" | matches '^[[:space:]]*name:[[:space:]]*"?CI OK"?[[:space:]]*$' ||
-  fail "$ci has no job named 'CI OK'" "The ruleset and .dz/maintainer/maintainer.yml require that check: restore the aggregate job."
 [ -f "$release" ] || fail "$release is missing" "Merging a package.json version bump is the release; without the workflow nothing publishes."
 if [ -f "$release" ]; then
-  uncommented "$release" | matches '(uses:[[:space:]]*\./\.github/workflows/ci\.yml|(^|[[:space:]])bin/check)[[:space:]]*$' ||
-    fail "$release publishes without the gate" "It must call ci.yml (uses: ./.github/workflows/ci.yml) or run bin/check before npm publish."
+  # A job with needs and no always(), failure() or cancelled() in its condition runs only when all
+  # of them succeeded.
+  publish="$(job "$release" publish)"
+  if ! grep -qxF '    needs: [version, verify]' <<<"$publish" ||
+    ! grep -qxF "    if: needs.version.outputs.publish == 'true'" <<<"$publish" ||
+    ! grep -qxF '    uses: ./.github/workflows/ci.yml' <<<"$(job "$release" verify)"; then
+    fail "$release can publish without the gate" "The job 'publish' needs: [version, verify] and if: needs.version.outputs.publish == 'true', and the job 'verify' uses: ./.github/workflows/ci.yml."
+  fi
+  [ "$(uncommented "$release" | grep -cE '(npm|bun) publish')" = "$(grep -cE '(npm|bun) publish' <<<"$publish")" ] ||
+    fail "$release can publish without the gate" "Only the job 'publish' may run npm publish: it is the one that waits for verify."
+  # shellcheck disable=SC2016  # $DIST_TAG is the workflow's variable
+  publish_step='        run: npm publish --provenance --access public --tag "$DIST_TAG" --ignore-scripts'
+  { grep -qxF -- "$publish_step" <<<"$publish" && [ "$(grep -cE '^[[:space:]-]*if:' <<<"$publish")" = 1 ]; } ||
+    fail "$release does not publish the package" "The job 'publish' has one condition, its own, none on a step, and runs: ${publish_step#"${publish_step%%[! ]*}"}"
   uncommented "$release" | matches 'NPM_TOKEN|NODE_AUTH_TOKEN' &&
     fail "$release uses an npm token" "Publishing is npm trusted publishing (OIDC, id-token: write): no token secret."
 fi
-uncommented bin/check | matches '(^|[[:space:]])bin/repo-guards[[:space:]]*$' ||
-  fail "bin/check no longer runs bin/repo-guards" "Restore the 'run_step guards bin/repo-guards' lines."
-uncommented bin/check | matches '(^|[[:space:]])bin/docs-check[[:space:]]*$' ||
-  fail "bin/check no longer runs bin/docs-check" "Restore the 'run_step docs bin/docs-check' line of the full tier."
 
-# These commands must remain in the full tier, not just in another mode or a comment.
-full_gate=$(uncommented bin/check | sed -n '/^case "\$mode" in$/,/^esac$/p' |
-  sed -n '/^[[:space:]]*full)[[:space:]]*$/,/^[[:space:]]*;;[[:space:]]*$/p' |
-  sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
-for command in \
-  'run_step actionlint docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color' \
-  'run_step zizmor pipx run zizmor==1.33.1 --format=github .github/workflows' \
-  'run_step zizmor docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --format=github .github/workflows' \
-  'run_step audit npm audit --audit-level=low' \
-  'run_step visual npm run --silent test:visual'; do
-  if ! grep -qxF -- "$command" <<< "$full_gate"; then
-    gate=${command#run_step }
-    fail "bin/check full tier is missing a required CI gate: ${gate%% *}" "Restore the command: $command"
+# What the full gate must run: every step, with its exact command. Dropping, weakening or
+# commenting out a step in bin/check fails here. A new step is added in both files.
+required=''
+pin() {
+  local step="$1" command
+  shift
+  printf -v command '%q ' "$@"
+  required+="$step"$'\t'"${command% }"$'\n'
+}
+# package.json's "scripts", as written there. A script that calls another one: pin that one too.
+scripts="$(sed -n '/^  "scripts": {$/,/^  }/p' package.json)"
+# pin_script <step> <script> <its body in package.json> — the step runs that script, and the script
+# still does its work. Changing a script on purpose changes it here too.
+pin_script() {
+  pin "$1" bun run --silent "$2"
+  [ "$(sed -nE "s/^    \"$2\": \"(.*)\",?\$/\\1/p" <<<"$scripts")" = "$3" ] ||
+    fail "package.json's \"$2\" script is not what the gate pins" "bin/check runs it as the step $1. Restore: \"$2\": \"$3\"
+Or, when the change is meant, change the same text in bin/repo-guards."
+}
+pin image scripts/visual.sh --pull
+pin_script build:demo build:demo 'vite build --config demo/vite.config.ts'
+pin_script build:css build:css 'node scripts/build-css.ts'
+pin_script check:size check:size 'node scripts/check-size.ts'
+pin_script check:package check:package 'node scripts/check-package.ts'
+pin_script test test 'vitest run'
+pin_script lint:js lint:js 'eslint .'
+pin_script typecheck typecheck 'tsc -p tsconfig.json && tsc -p demo/tsconfig.json && tsc -p demo/tsconfig.node.json'
+pin_script format:check format:check 'prettier --check \"**/*.{ts,tsx,js,mjs,scss,json,md,yml,yaml}\"'
+pin_script lint:css lint:css 'stylelint \"src/scss/**/*.scss\"'
+pin_script validate:icons validate:icons 'tsx scripts/validate-icons.ts'
+pin_script visual test:visual 'scripts/visual.sh'
+pin docs bin/docs-check
+pin guards bin/repo-guards
+pin audit bun audit --audit-level=low
+pin actionlint docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+pin zizmor docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --format=github .github/workflows
+
+# steps_of <bin/check --list arguments…> — "step<TAB>command" lines, as bin/check itself resolves them.
+steps_of() { bin/check --list "$@" 2>/dev/null | cut -f2-; }
+# only_in_first <list> <list> — the names of the steps the second list lacks.
+only_in_first() { LC_ALL=C comm -23 <(printf '%s\n' "$1" | sed '/^$/d' | LC_ALL=C sort) <(printf '%s\n' "$2" | LC_ALL=C sort) | cut -f1 | tr '\n' ' '; }
+
+full="$(steps_of)"
+missing="$(only_in_first "$required" "$full")"
+[ -z "$missing" ] ||
+  fail "bin/check does not run, or runs differently, these steps of the full gate: $missing" "Restore them in bin/check's full_steps (the pinned commands are in bin/repo-guards)."
+extra="$(only_in_first "$full" "$required")"
+[ -z "$extra" ] ||
+  fail "bin/check runs steps that bin/repo-guards does not pin: $extra" "Pin the same step and command in bin/repo-guards, so it cannot be dropped later."
+
+# `bun run check` is the same gate.
+grep -qE '^[[:space:]]*"check"[[:space:]]*:[[:space:]]*"bin/check"' package.json ||
+  fail "package.json's \"check\" script is not the gate" 'Restore "check": "bin/check".'
+
+if [ -f "$ci" ]; then
+  # The shards CI runs: the job matrix, each passed to `bin/check --shard`.
+  shards="$(uncommented "$ci" | sed -nE 's/^[[:space:]]*shard:[[:space:]]*\[(.*)\][[:space:]]*$/\1/p' | tr ',' '\n' | tr -d ' ')"
+  # shellcheck disable=SC2016  # $SHARD is the workflow's variable, not one of this script
+  for line in 'run: bin/check --shard "$SHARD"' 'SHARD: ${{ matrix.shard }}'; do
+    uncommented "$ci" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -xF -- "$line" >/dev/null ||
+      fail "$ci does not run the gate" "The gate step needs the line: $line"
+  done
+  covered=''
+  for shard in $shards; do covered+="$(steps_of --shard "$shard")"$'\n'; done
+  missing="$(only_in_first "$full" "$covered")"
+  [ -z "$missing" ] ||
+    fail "the shards in $ci do not add up to the full gate; not run: $missing" "The matrix 'shard: [...]' must name every shard of 'bin/check --list'."
+
+  # Nothing may skip or forgive a shard: every condition in the file, with the job or step it is on,
+  # must be one of these, and each of these must be there. On a docs-only change the visual job does
+  # nothing. That takes an explicit 'false': an empty or failed detection runs the gate. Without
+  # always(), CI OK would be skipped after a failure, and GitHub counts a skipped check as passed.
+  conditions="$(uncommented "$ci" | sed -n '/^jobs:/,$p' | awk '
+    /^  [^ ]/ { owner = $1; sub(/:$/, "", owner) }
+    /^      - / { owner = $0; sub(/^      - (name: )?/, "", owner) }
+    /^ *(- )?["\047]?(if|continue-on-error|exclude|include|max-parallel)["\047]? *:/ {
+      sub(/^ *(- )?/, ""); print owner " | " $0
+    }' | LC_ALL=C sort)"
+  allowed="$(LC_ALL=C sort <<TXT
+Is this change docs only? | if: matrix.shard == 'visual'
+Set up bun | if: steps.changes.outputs.code != 'false'
+Set up Node | if: steps.changes.outputs.code != 'false'
+Install dependencies | if: steps.changes.outputs.code != 'false'
+Gate | if: steps.changes.outputs.code != 'false'
+Upload the report (diffs) on failure | if: failure() && matrix.shard == 'visual'
+ci-ok | if: always()
+TXT
+)"
+  [ "$conditions" = "$allowed" ] ||
+    fail "$ci has a condition that could skip or forgive a shard" "$(diff <(echo "$allowed") <(echo "$conditions") | sed -n 's/^</must be there:/p; s/^>/is not allowed:/p')
+A change that is meant changes the list in bin/repo-guards too."
+
+  # Job ids are the keys two spaces deep under `jobs:`; ci-ok must wait for all the others.
+  jobs="$(uncommented "$ci" | sed -n '/^jobs:/,$p' | sed -nE 's/^  ([a-z0-9_-]+):[[:space:]]*$/\1/p')"
+  uncommented "$ci" | matches '^[[:space:]]*name:[[:space:]]*"?CI OK"?[[:space:]]*$' ||
+    fail "$ci has no job named 'CI OK'" "The ruleset and .dz/maintainer/maintainer.yml require that check: restore the aggregate job."
+  waits="$(uncommented "$ci" | sed -n '/^  ci-ok:/,$p' | sed -nE 's/^[[:space:]]*needs:[[:space:]]*\[(.*)\][[:space:]]*$/\1/p' | tr ',' '\n' | tr -d ' ')"
+  for job in $jobs; do
+    [ "$job" = ci-ok ] || grep -qxF "$job" <<<"$waits" ||
+      fail "'CI OK' does not wait for the job '$job'" "List it in ci-ok's needs: [...], or its failure does not block a merge."
+  done
+fi
+
+# 2. Toolchain.
+other_locks="$(git ls-files --cached --others --exclude-standard -- package-lock.json npm-shrinkwrap.json yarn.lock pnpm-lock.yaml bun.lockb)"
+[ -z "$other_locks" ] || [ -z "$(for lock in $other_locks; do [ ! -e "$lock" ] || echo "$lock"; done)" ] ||
+  fail "a second lockfile beside bun.lock" "$other_locks
+bun is the package manager here: delete it and run bun install."
+[ -f bun.lock ] || fail "bun.lock is missing" "bun install, and commit it."
+grep -qE '^[[:space:]]*"packageManager"[[:space:]]*:[[:space:]]*"bun@[0-9]+\.[0-9]+\.[0-9]+"' package.json ||
+  fail "package.json does not pin bun" 'Restore "packageManager": "bun@<x.y.z>": bin/setup, CI and the devcontainer read it.'
+for workflow in .github/workflows/*.yml; do
+  uses="$(uncommented "$workflow" | grep -cE 'uses:[[:space:]]*oven-sh/setup-bun@')"
+  pinned="$(uncommented "$workflow" | grep -cE '^[[:space:]]*bun-version-file:[[:space:]]*package\.json[[:space:]]*$')"
+  uncached="$(uncommented "$workflow" | grep -cE '^[[:space:]]*no-cache:[[:space:]]*true[[:space:]]*$')"
+  if [ "$uses" != "$pinned" ] || [ "$uses" != "$uncached" ]; then
+    fail "$workflow sets up bun without 'bun-version-file: package.json' and 'no-cache: true'" "Both on every setup-bun step: one version pin, and no cache a pull request could have written."
   fi
 done
 
-# steps <array name> — the npm scripts bin/check lists in that array.
-steps() { sed -nE "s/^$1=\((.*)\)[[:space:]]*\$/\1/p" bin/check | tr ' ' '\n' | grep -v '^$'; }
-full_steps="$(steps FULL_STEPS)"
-[ -n "$full_steps" ] || fail "bin/check has no FULL_STEPS list" "Restore the FULL_STEPS=(…) line."
-for script in $full_steps $(steps FAST_STEPS); do
-  grep -qE "^[[:space:]]*\"$script\"[[:space:]]*:" package.json ||
-    fail "bin/check runs 'npm run $script' but package.json has no such script" "Add the script, or fix the list in bin/check."
-done
-# `npm run check` is the same list in package.json (for people who do not use bin/): keep them equal.
-npm_check=$(sed -nE 's/^[[:space:]]*"check"[[:space:]]*:[[:space:]]*"(.*)",?[[:space:]]*$/\1/p' package.json | sed 's/ && /\n/g' | sed -E 's/^npm run //')
-if [ -n "$npm_check" ] && [ "$npm_check" != "$full_steps" ]; then
-  fail "bin/check's FULL_STEPS and package.json's \"check\" script list different steps" "bin/check:    $(printf '%s' "$full_steps" | tr '\n' ' ')
-package.json: $(printf '%s' "$npm_check" | tr '\n' ' ')
-Make them the same list, in the same order."
-fi
-for script in $(steps FAST_STEPS); do
-  printf '%s\n' "$full_steps" | grep -qxF "$script" ||
-    case "$script" in
-      lint:*) printf '%s\n' "$full_steps" | grep -qxF lint ||
-        fail "bin/check fast runs '$script' but the full gate runs neither it nor 'lint'" "FAST_STEPS must be a subset of what FULL_STEPS covers." ;;
-      *) fail "bin/check fast runs '$script' but the full gate does not" "FAST_STEPS must be a subset of FULL_STEPS." ;;
-    esac
-done
-
-# 2. Agent surface: tracked and untracked files, minus what .gitignore excludes.
+# 3. Agent surface: tracked and untracked files, minus what .gitignore excludes.
 mapfile -t surface < <(git ls-files --cached --others --exclude-standard -- \
   CLAUDE.md '*/CLAUDE.md' AGENTS.md '.claude/*' '.dz/*' llms.txt 'llms-*.txt' .mcp.json | sort -u)
 existing=()
@@ -121,7 +211,7 @@ if [ "${#existing[@]}" -gt 0 ]; then
   fi
 fi
 
-# 3. Size, and one brain under two names.
+# 4. Size, and one brain under two names.
 for file in CLAUDE.md .dz/maintainer/reviewer.md; do
   [ -f "$file" ] || { fail "$file is missing" "Restore it."; continue; }
   chars=$(wc -m <"$file")
@@ -131,7 +221,7 @@ done
 [ "$(readlink AGENTS.md 2>/dev/null)" = CLAUDE.md ] ||
   fail "AGENTS.md is not a symlink to CLAUDE.md" "ln -sf CLAUDE.md AGENTS.md"
 
-# 4. Package invariants.
+# 5. Package invariants.
 # Prints the first runtime dependency, if package.json's "dependencies" object has any entry.
 runtime_dep=$(awk '
   /^[[:space:]]*"dependencies"[[:space:]]*:/ { if ($0 ~ /\{[[:space:]]*\}/) exit; inside = 1; next }
@@ -143,9 +233,9 @@ runtime_dep=$(awk '
 The framework ships CSS and needs nothing at runtime: move the entry to devDependencies."
 tracked_dist=$(git ls-files -- dist | head -n 3)
 [ -z "$tracked_dist" ] || fail "dist/ is committed" "$tracked_dist
-dist/ is built at release (npm run build:css): git rm -r --cached dist"
+dist/ is built at release (bun run build:css): git rm -r --cached dist"
 
-# 5. Versioned URLs.
+# 6. Versioned URLs.
 version=$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' package.json | head -n 1)
 [ -n "$version" ] || fail "package.json has no version" "Restore the \"version\" field."
 for file in README.md llms.txt; do
@@ -155,7 +245,7 @@ for file in README.md llms.txt; do
 Use cybercore-css@$version (a release pull request updates these with the version)."
 done
 
-# 6. Third-party actions pinned to a commit SHA (local `./` workflows and actions are exempt).
+# 7. Third-party actions pinned to a commit SHA (local `./` workflows and actions are exempt).
 hits=$(grep -nE '^[[:space:]]*(-[[:space:]]+)?uses:' .github/workflows/*.yml /dev/null |
   grep -vE 'uses:[[:space:]]*\./' | grep -vE 'uses:[[:space:]]*[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$)' | cut -c1-160)
 [ -z "$hits" ] || fail "action not pinned to a full commit SHA" "$hits

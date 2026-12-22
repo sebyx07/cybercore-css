@@ -10,6 +10,8 @@ name: Release
 # Publishing uses npm trusted publishing (OIDC, with provenance), no token secret:
 # npmjs.com -> cybercore-css -> Settings -> Trusted publisher -> GitHub Actions,
 # repository sebyx07/cybercore-css, workflow release.yml, environment release.
+# bun installs and builds; npm publishes, because `bun publish` has neither trusted publishing
+# nor provenance (https://bun.com/docs/pm/cli/publish).
 on:
   push:
     branches: [main]
@@ -110,8 +112,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No dependency cache in the job that holds the OIDC token: a cache written by a pull
-      # request job must never be restored here.
+      # No cache in the job that holds the OIDC token, for bun itself or for dependencies: a cache
+      # written by a pull request job must never be restored here.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -125,9 +131,9 @@ jobs:
             exit 1
           fi
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: bun install --frozen-lockfile
       - name: Build the CSS
-        run: npm run build:css
+        run: bun run build:css
       # The package goes first: a tag or a GitHub Release with nothing behind it on npm would
       # advertise a version `npm install` cannot serve. Already built: skip prepublishOnly.
       - name: Publish

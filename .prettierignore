@@ -8,9 +8,6 @@ test-results/
 *.min.css
 *.min.js
 
-# Package manager files
-package-lock.json
-
 # Agent surface: prettier's markdown rewrapping mangles YAML frontmatter and skill files
 .dz/
 .claude/

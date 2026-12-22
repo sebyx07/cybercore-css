@@ -1,22 +1,19 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { execSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
 import postcss from 'postcss';
 
-const ROOT_DIR = join(__dirname, '..');
-const DIST_DIR = join(ROOT_DIR, 'dist');
+import { buildCss, outputDir } from './build-css';
+
+const DIST_DIR = outputDir();
 
 let css: string;
 
 describe('CSS Output Classes', () => {
   beforeAll(() => {
     // Ensure CSS is built
-    execSync('npm run build:css:expanded', {
-      cwd: ROOT_DIR,
-      stdio: 'pipe',
-    });
+    buildCss(DIST_DIR, 'expanded');
     css = readFileSync(join(DIST_DIR, 'cybercore.css'), 'utf-8');
   });
 

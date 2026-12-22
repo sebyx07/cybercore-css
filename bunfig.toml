@@ -1,0 +1,8 @@
+# bun is the package manager and script runner; Node runs the tools. The bun version is pinned
+# once, in package.json "packageManager" (read by bin/setup, CI's setup-bun and .devcontainer/).
+[install]
+# 13 days, for what the cooldown in .github/dependabot.yml does not cover: versions resolved by hand
+# (`bun add`, `bun update`) and the packages an update brings along. One day less than Dependabot's 14,
+# so a package published just after the one it proposes still resolves. Versions already in bun.lock are
+# not affected. For an urgent security fix: `bun update <package> --minimum-release-age 0`.
+minimumReleaseAge = 1123200

@@ -29,7 +29,7 @@ git show origin/main:package.json | jq -r .version
 git diff --stat "$last"..origin/main -- 'src/scss/**'
 ```
 
-Those paths are what `package.json` `files` ships: `dist/` (built from `src/scss/` by `npm run build:css`, with `postcss.config.js` shaping the minified file), `src/scss/`, `src/icons/` and the type declarations. README and LICENSE ride along but change nothing on their own. Tests, CI, `demo/`, `examples/`, `docs/` and `.claude/` ship nothing.
+Those paths are what `package.json` `files` ships: `dist/` (built from `src/scss/` by `bun run build:css`, with `postcss.config.js` shaping the minified file), `src/scss/`, `src/icons/` and the type declarations. README and LICENSE ride along but change nothing on their own. Tests, CI, `demo/`, `examples/`, `docs/` and `.claude/` ship nothing.
 
 | Window | Do |
 |---|---|
@@ -53,7 +53,7 @@ It lists every `cyber-*` class and every custom property that the published vers
 
 1. Re-check the window on fresh `main`; still needed, or stop.
 2. `## [Unreleased]` empty (a Dependabot-only window)? Add a `### Changed` line per change that ships. Drop empty `###` headings from the released section. Credit outside contributors by handle on their lines (`(#7, thanks @handle)`).
-3. `npm version <next> --no-git-tag-version` (it updates `package.json` and the root version lines of `package-lock.json`, nothing else); move `## [Unreleased]` under `## [<next>] - <today>` (keep an empty `## [Unreleased]` above it).
+3. `bun pm version <next> --no-git-tag-version` (it updates `package.json`, nothing else); move `## [Unreleased]` under `## [<next>] - <today>` (keep an empty `## [Unreleased]` above it).
 4. Any other place that names the version (`grep -rn "<previous version>" README.md llms.txt docs demo/src --include='*' | grep -v CHANGELOG`): versioned CDN URLs in `README.md` and `llms.txt` move to `<next>`.
 5. `bin/check` (the full gate) and `npm pack --dry-run` (the tarball lists `dist/cybercore.css` and `dist/cybercore.min.css`).
 6. One PR titled `release: <next>`, nothing else in it. It merges on green (`CI OK`) like any PR.
