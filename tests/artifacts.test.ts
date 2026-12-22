@@ -35,7 +35,10 @@ beforeAll(async () => {
   tokenNames = tokensOf(compileModules(manifest.core)).map(({ name }) => name);
 });
 
-/** The winning value of every declaration, keyed by at-rules, selector and property. */
+/**
+ * The winning value of every declaration, keyed by at-rules, selector and property. The default in
+ * `var(--z-modal, 1000)` does not count: core sets the token, and the bundle leaves the default out.
+ */
 function winners(sheets: string[]): Map<string, string> {
   const declarations = new Map<string, string>();
   for (const sheet of sheets) {
@@ -52,7 +55,11 @@ function winners(sheets: string[]): Map<string, string> {
       }
       for (const selector of selectors) {
         const key = [...context, selector, declaration.prop].join(' | ');
-        declarations.set(key, `${declaration.value}${declaration.important ? '!' : ''}`);
+        const value = declaration.value.replace(
+          /var\((--[\w-]+),[^()'"]+\)/g,
+          (whole, name: string) => (tokenNames.includes(name) ? `var(${name})` : whole)
+        );
+        declarations.set(key, `${value}${declaration.important ? '!' : ''}`);
       }
     });
   }
@@ -182,6 +189,11 @@ describe('tokens.json', () => {
   it('gives up on a one-word value it does not know, instead of never ending', () => {
     const [token] = designTokens([{ name: '--mystery', css: 'somewhere' }]);
     expect(token?.typed).toBeNull();
+  });
+
+  it('refuses a font stack that reads another token: a family has to be a name', () => {
+    const stack = { name: '--font-second', css: '"Orbitron", var(--font-display)' };
+    expect(() => designTokens([stack])).toThrow(/--font-second.*var\(--font-display\)/);
   });
 
   it('types a bare zero like the rest of its scale', () => {

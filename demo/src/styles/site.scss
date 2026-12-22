@@ -293,6 +293,13 @@
   text-overflow: ellipsis;
 }
 
+.site-palette__more {
+  padding: var(--space-2xs) var(--space-sm);
+  border-top: 1px solid var(--color-border-default);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
 .site-palette__hint {
   min-width: 0;
   overflow: hidden;
@@ -578,7 +585,9 @@
   display: grid;
   gap: var(--space-xl) var(--space-lg);
   margin-top: var(--space-lg);
-  list-style: none;
+
+  // Not `none`: with that, Safari no longer calls it a list.
+  list-style-type: "";
   counter-reset: site-step;
 }
 

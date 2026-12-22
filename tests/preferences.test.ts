@@ -17,6 +17,9 @@ const compile = (module: string) =>
 
 const ATTRIBUTE_FORM = /^:is\(\[(data-\w+=\w+)\](\[data-\w+\])?, ?\[\1\]\2 \*\)$/;
 
+// The page and everything in it
+const ROOT_FORM = /^:is\(:root:root, ?:root:root \*\)$/;
+
 type Way = 'system' | 'ancestor' | 'element';
 
 /** Whether `selector` matches the element (and pseudo-element) that `subject` was written for. */
@@ -24,7 +27,7 @@ function matches(selector: string, subject: string, attribute: string, way: Way)
   const around = compounds(subject).map(withBase);
   const element = around.at(-1) ?? [];
   const blocks = around.flat().flatMap((name) => /^(\.[\w-]+?)__/.exec(name)?.[1] ?? []);
-  const ancestors = [...around.slice(0, -1).flat(), ...blocks];
+  const ancestors = [':root', ...around.slice(0, -1).flat(), ...blocks];
   const has =
     (where: string[], here: Way) =>
     (simple: string): boolean => {
@@ -32,11 +35,13 @@ function matches(selector: string, subject: string, attribute: string, way: Way)
       if (simple === `[${attribute}]` || simple === `[${attribute.split('=')[0]}]`) {
         return way === here;
       }
+      if (ROOT_FORM.test(simple)) return true;
       const [, list] = /^:(?:is|where)\(([^()]*)\)$/.exec(simple) ?? [];
       if (list) return list.split(/,\s*/).some((name) => where.includes(name));
-      return simple === '*' || simple === ':root' || where.includes(simple);
+      return simple === '*' || where.includes(simple);
     };
   const all = compounds(selector);
+  if (element.includes(':root') && all.length > 1) return false; // nothing is around <html>
   const last = all.at(-1) ?? [];
   const pseudo = (simple: string[]) => simple.find((name) => name.startsWith('::'));
   return (
@@ -152,8 +157,8 @@ describe('themes/motion', () => {
     });
   }
 
-  /** The `transition-duration` an element ends up with; `page` where it reads a duration token. */
-  function duration(subject: string, way: Way): string {
+  /** The time an element ends up with; `page` where it reads a duration token. */
+  function time(prop: 'transition-duration' | 'transition-delay', subject: string, way: Way) {
     for (const layer of ['utilities', 'components', 'theme', 'base', 'reset']) {
       const best = { weight: -1, value: '' };
       for (const rule of layers.get(layer) ?? []) {
@@ -162,7 +167,10 @@ describe('themes/motion', () => {
         if (asked.length > (reduced ? 1 : 0) || (reduced && way !== 'system')) continue;
         for (const selector of rule.selectors) {
           if (!matches(selector, subject, 'data-motion=reduce', way)) continue;
-          rule.walkDecls(/^transition(-duration)?$/, ({ value }) => {
+          rule.walkDecls(/^transition/, (decl) => {
+            if (decl.prop !== prop && decl.prop !== 'transition') return;
+            // No shorthand here sets a delay, so it resets one
+            const value = decl.prop !== prop && prop === 'transition-delay' ? '0s' : decl.value;
             if (specificity(selector) >= best.weight) {
               Object.assign(best, { weight: specificity(selector), value });
             }
@@ -173,6 +181,8 @@ describe('themes/motion', () => {
     }
     return '0s';
   }
+
+  const duration = (subject: string, way: Way) => time('transition-duration', subject, way);
 
   // The tokens are 0ms in the theme layer. A page that sets them itself does it unlayered, which
   // outranks that: then these rules have to stop the transitions, the ones of utilities included.
@@ -192,9 +202,39 @@ describe('themes/motion', () => {
       for (const way of ['system', 'ancestor', 'element'] as const) {
         const value = duration(subject, way);
         if (!/^(0s|0\.01ms|none)$/.test(value)) moving.push(`${subject}, ${way}: ${value}`);
+        const delay = time('transition-delay', subject, way);
+        if (delay !== '0s') moving.push(`${subject}, ${way}: waits ${delay}`);
       }
     }
     expect(moving).toEqual([]);
+  });
+
+  it('stops the transitions of <html> as well, which `:root *` does not match', () => {
+    for (const subject of [':root.cyber-transition-colors', ':root.cyber-transition::before']) {
+      for (const way of ['system', 'element'] as const) {
+        expect(duration(subject, way), `${subject}, ${way}`).toBe('0s');
+      }
+    }
+  });
+
+  it('sets no delay in a shorthand, where the test above would miss it', () => {
+    for (const rule of [...layers.values()].flat()) {
+      rule.walkDecls('transition', ({ value }) => {
+        for (const one of value.split(/,\s*(?![^()]*\))/)) {
+          expect(
+            one.match(/var\(--(duration|transition)|(?<![\w-])[\d.]+m?s\b/g) ?? []
+          ).not.toHaveLength(2);
+        }
+      });
+    }
+  });
+
+  // Browsers before Chrome 117, Firefox 129 and Safari 17.4 do not know the word, and drop the
+  // whole shorthand for it: the fade as well
+  it.each(MODULES)('%s: asks for a discrete transition in a declaration of its own', (module) => {
+    compile(module).walkDecls(/^transition/, ({ prop, value }) => {
+      if (value.includes('allow-discrete')) expect(prop).toBe('transition-behavior');
+    });
   });
 
   it('still fires transitionend where pages wait for it to remove what closed', () => {

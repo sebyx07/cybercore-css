@@ -5,6 +5,8 @@ import { gzipSync } from 'node:zlib';
 import postcss from 'postcss';
 import * as sass from 'sass';
 
+import { readManifest } from '../../scripts/artifacts/sources.ts';
+
 import type { AtRule, Container, Rule } from 'postcss';
 import type { Plugin } from 'vite';
 
@@ -180,7 +182,7 @@ function compileMeta(repoRoot: string, warn: (message: string) => void): Cyberco
     logger: sass.Logger.silent,
   }).css;
   const bundleClasses = classesOf(bundle);
-  const inBundle = new Set(bundleClasses);
+  const sassOnly = new Set(readManifest().sassOnly);
 
   const { themes, tokens } = readThemesAndTokens(bundle);
   const tokenNames = new Set(tokens.map((token) => token.name));
@@ -208,7 +210,7 @@ function compileMeta(repoRoot: string, warn: (message: string) => void): Cyberco
           classes,
           customProperties: customPropertiesOf(css, tokenNames),
           notes: leadingNotes(readFileSync(path, 'utf8')),
-          inBundle: classes.some((name) => inBundle.has(name)),
+          inBundle: !sassOnly.has(id),
         });
       } catch (error) {
         warn(`cybercore-meta: could not compile ${group}/${file}: ${(error as Error).message}`);

@@ -1,7 +1,15 @@
 // Where scripts/build-artifacts.ts writes, and what it may delete there. What the files hold is
 // tests/artifacts.test.ts.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -51,6 +59,14 @@ describe('writing the artifacts', () => {
     expect(() => writeArtifacts(FILES, out, false)).toThrow(join(out, 'tokens.json'));
     expect(read('tokens.json')).toBe('mine');
     expect(existsSync(join(out, 'icons'))).toBe(false);
+  });
+
+  it('replaces nothing through a link: what it points at is not ours', () => {
+    const link = join(out, 'dist');
+    put('elsewhere/icons/mine.svg', 'mine');
+    symlinkSync(join(out, 'elsewhere'), link, 'dir');
+    expect(() => writeArtifacts(FILES, link, true)).toThrow(/already there/);
+    expect(read('elsewhere/icons/mine.svg')).toBe('mine');
   });
 
   it('runs under plain Node', () => {

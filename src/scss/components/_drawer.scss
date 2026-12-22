@@ -47,13 +47,14 @@
     background: none;
     transition:
       translate var(--duration-normal) var(--ease-out-expo),
-      display var(--duration-normal) allow-discrete,
-      overlay var(--duration-normal) allow-discrete;
+      display var(--duration-normal),
+      overlay var(--duration-normal);
     filter: drop-shadow(0 0 1.25rem color-mix(in srgb, var(--drawer-accent) 28%, transparent));
     inset: 0;
     inset-inline-start: auto;
     isolation: isolate;
     padding-inline-start: 0.5rem;
+    transition-behavior: allow-discrete;
     translate: var(--drawer-away);
 
     &:not([open]) {
@@ -114,8 +115,9 @@
       opacity: 0%;
       transition:
         opacity var(--duration-normal) ease,
-        display var(--duration-normal) allow-discrete,
-        overlay var(--duration-normal) allow-discrete;
+        display var(--duration-normal),
+        overlay var(--duration-normal);
+      transition-behavior: allow-discrete;
     }
 
     &[open]::backdrop {

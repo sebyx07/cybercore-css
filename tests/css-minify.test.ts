@@ -89,6 +89,23 @@ describe('cascade layers', () => {
   });
 });
 
+describe('the default in a var()', () => {
+  const uses =
+    '@layer c { .x { z-index: var(--z, 5); color: var(--c, var(--d)); top: var(--own, 1px); } }';
+
+  it('goes where the same sheet holds the token: it could never be used', () => {
+    expect(
+      optimize('defaults', `@layer t { :root, [data-t] { --z: 7; --c: red; } } ${uses}`)
+    ).toContain('.x{z-index:var(--z);color:var(--c,var(--d));top:var(--own,1px)}');
+  });
+
+  it('stays in the sheet of one module, which may be loaded without the tokens', () => {
+    expect(optimize('defaults-alone', uses)).toContain('z-index:var(--z,5)');
+    const sometimes = '@layer t { @media print { :root { --z: 7; } } .y { --z: 7; } }';
+    expect(optimize('defaults-print', `${sometimes} ${uses}`)).toContain('z-index:var(--z,5)');
+  });
+});
+
 describe('custom property values', () => {
   let values: Map<string, string>;
 
@@ -106,7 +123,9 @@ describe('custom property values', () => {
         --icon: url("data:image/svg+xml,%3Csvg d='M0 0, 0.5 0.5'/%3E");
         --pair: 0 0.5rem;
         --faded: color-mix(in srgb, var(--b) 9%, transparent);
+        --nested: color-mix(in srgb, var(--b, var(--c, red)) 9%, transparent);
         --word: "(a, transparent)";
+        --anim: var(--override, transparent);
         --hex: A\\42  C;
         --hex-comma: \\42  , C;
         --escaped: a\\,  b;
@@ -122,6 +141,7 @@ describe('custom property values', () => {
     expect(values.get('--fluid')).toBe('clamp(.25rem,.23rem + .09vw,10.05rem)');
     expect(values.get('--pair')).toBe('0 .5rem');
     expect(values.get('--faded')).toBe('color-mix(in srgb,var(--b) 9%,#0000)');
+    expect(values.get('--nested')).toBe('color-mix(in srgb,var(--b,var(--c,red)) 9%,#0000)');
   });
 
   it('keep the space that ends an escape apart from the one behind it', () => {
@@ -129,6 +149,10 @@ describe('custom property values', () => {
     expect(values.get('--hex')).toBe('A\\42  C');
     expect(values.get('--hex-comma')).toBe('\\42 ,C');
     expect(values.get('--escaped')).toBe('a\\, b');
+  });
+
+  it('keep the word transparent where it may be a name and no colour', () => {
+    expect(values.get('--anim')).toBe('var(--override,transparent)');
   });
 
   it('keep the spaces calc() needs, strings and data URIs', () => {

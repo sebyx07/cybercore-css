@@ -1,10 +1,12 @@
-import { Suspense, useLayoutEffect } from 'react';
+import { Suspense, useLayoutEffect, useRef } from 'react';
 
-import { Outlet, useLocation } from 'react-router';
+import { NavigationType, Outlet, useLocation, useNavigationType } from 'react-router';
 
 import { hashTarget } from '../lib/hash';
 
 import PageFallback from './PageFallback';
+
+import type { Location } from 'react-router';
 
 /** Renders the matched page and runs its arrival once the page's code is there. */
 function RoutedPage() {
@@ -23,13 +25,22 @@ function RoutedPage() {
  * the anchor while the page is still loading.
  */
 function Arrival() {
-  const { pathname, hash, key } = useLocation();
-  // The first page of a visit: the browser has put focus and scroll where they belong.
-  const isEntry = key === 'default';
-  // Choosing the anchor the address already names changes only the key.
-  const anchorVisit = hash && key;
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const previousRef = useRef<Location | null>(null);
 
   useLayoutEffect(() => {
+    const from = previousRef.current;
+    previousRef.current = location;
+    const { pathname, hash, key } = location;
+    // A page writes its state into the address (the icon filters, a theme) by replacing it. That
+    // drops the hash too, and goes nowhere.
+    const stays =
+      pathname === from?.pathname && (navigationType === NavigationType.Replace || !from.hash);
+    if (from?.key === key || (stays && !hash)) return;
+
+    // The first page of a visit: the browser has put focus and scroll where they belong.
+    const isEntry = key === 'default';
     if (!isEntry) {
       document.getElementById('main')?.focus({ preventScroll: true });
     }
@@ -39,7 +50,7 @@ function Arrival() {
     } else if (!isEntry) {
       window.scrollTo(0, 0);
     }
-  }, [pathname, hash, isEntry, anchorVisit]);
+  }, [location, navigationType]);
 
   return null;
 }

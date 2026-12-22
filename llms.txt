@@ -582,7 +582,7 @@ Sticky top bar. The mobile menu needs script: the toggle button flips `cyber-nav
 
 ### sidebar
 
-Navigation of an application. A nested group is a `<details>`. `cyber-sidebar--compact` is an icon rail with the same markup; do not put it in a scrolling box.
+Navigation of an application. A nested group is a `<details>`. `cyber-sidebar--compact` is an icon rail with the same markup; do not put it in a scrolling box. On touch screens it is a normal sidebar.
 
 ```html
 <nav class="cyber-sidebar" aria-label="Console">

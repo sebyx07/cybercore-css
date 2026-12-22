@@ -21,6 +21,7 @@ interface CommandPaletteProps {
  */
 function CommandPalette({ onClose }: CommandPaletteProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
 
   const groups = useMemo(() => search(items, query), [query]);
   const hits = groups.flatMap((group) => group.hits);
+  const total = groups.reduce((sum, group) => sum + group.total, 0);
   const optionId = (index: number) => `${id}-option-${index}`;
 
   useEffect(() => {
@@ -94,6 +96,7 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);
+            listRef.current?.scrollTo(0, 0);
           }}
           onKeyDown={onKeyDown}
         />
@@ -105,7 +108,13 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
         />
       </div>
 
-      <div className="cyber-command__list" role="listbox" id={`${id}-list`} aria-label="Results">
+      <div
+        ref={listRef}
+        className="cyber-command__list"
+        role="listbox"
+        id={`${id}-list`}
+        aria-label="Results"
+      >
         {groups.map((group) => (
           <div
             key={group.kind}
@@ -143,6 +152,11 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
       <p className="cyber-command__empty">
         Nothing matches "{query}". Try a class name, a token or an icon tag.
       </p>
+      {total > hits.length && (
+        <p className="site-palette__more">
+          {hits.length} of {total} results. Type more to narrow them down.
+        </p>
+      )}
 
       <div className="cyber-command__footer" aria-hidden="true">
         <span>
@@ -156,7 +170,7 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
         </span>
       </div>
       <p className="cyber-sr-only" role="status">
-        {hits.length === 0 ? 'No results' : `${hits.length} results`}
+        {hits.length === 0 ? 'No results' : `${total} results`}
       </p>
     </dialog>
   );

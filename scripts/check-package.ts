@@ -59,12 +59,15 @@ const ALLOWED = [
 const TYPES_PROBE = `import 'cybercore-css';
 import 'cybercore-css/dist/cybercore.min.css';
 import 'cybercore-css/dist/modules/core.min.css';
-// @ts-expect-error a stylesheet has no exports
 import styles from 'cybercore-css/dist/modules/core.min.css';
 import type { CybercoreVariables } from 'cybercore-css';
 import type { CyberClass } from 'cybercore-css/classes';
 import type { CyberToken } from 'cybercore-css/tokens';
 
+// The bundler decides what a stylesheet exports: its text, a sheet or a map of its classes
+export const text: string = styles;
+export const sheet: CSSStyleSheet = styles;
+export const map: Record<string, string> = styles;
 export const names: CyberClass[] = ['cyber-btn', 'cyber-btn--magenta'];
 export const token: CyberToken = '--color-accent';
 export const variable: keyof CybercoreVariables = token;

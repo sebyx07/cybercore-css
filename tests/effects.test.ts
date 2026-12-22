@@ -184,7 +184,8 @@ describe('reveal', () => {
     modules.reveal.walkDecls('opacity', (decl) => {
       expect(conditions(decl)).toEqual(['@keyframes cyber-reveal']);
     });
-    modules.reveal.walkRules('.cyber-reveal', (rule) => {
+    // Keyboard focus may land in a block that has hardly come into view: then it is there at once
+    modules.reveal.walkRules('.cyber-reveal:not(:focus-within)', (rule) => {
       expect(conditions(rule)).toEqual([
         '@supports (animation-timeline: view())',
         '@media screen and (prefers-reduced-motion: no-preference)',
@@ -193,6 +194,11 @@ describe('reveal', () => {
       const props = rule.nodes.flatMap((node) => (node.type === 'decl' ? [node.prop] : []));
       expect(props.indexOf('animation-timeline')).toBeGreaterThan(props.indexOf('animation'));
     });
+    const animated: string[] = [];
+    modules.reveal.walkDecls('animation', (decl) => {
+      if (decl.value !== 'none') animated.push((decl.parent as postcss.Rule).selector);
+    });
+    expect(animated).toEqual(['.cyber-reveal:not(:focus-within)']);
   });
 });
 

@@ -43,7 +43,7 @@ Muted, magenta and scarlet text now reach 4.5:1 on every surface, and the edges 
 - `--color-border-strong` is lighter: 24% of `--cyber-chrome-500` mixed into `--cyber-chrome-600`. To go back, set it to `var(--cyber-chrome-600)`.
 - `--cyber-void-200` is `#1d1f2c`, was `#1f2230`. It feeds `--color-bg-elevated` and `--color-border-subtle`.
 - `--color-success-soft`, `--color-warning-soft`, `--color-danger-soft`, `--color-info-soft` and `--color-accent-soft` are opaque: 13% of the hue mixed into `--color-bg-primary`. If you lay one over a picture or another surface, use `color-mix(in srgb, var(--color-danger) 13%, transparent)` there.
-- `--cyber-cyan-800` is `#007a88`. It was darker than `--cyber-cyan-900`. No component uses it.
+- `--cyber-cyan-800` is `#007880`, 60% of `--cyber-cyan-500` instead of 45%. It was darker than `--cyber-cyan-900`. No component uses it.
 
 Badges, `cyber-status` and tab badges are opaque for the same reason. You see it where one lies on a picture or a coloured surface.
 
@@ -73,7 +73,7 @@ In badges, terminal titles and holograms they take the colour of the text around
 
 ### Fonts and small text
 
-- `--font-orbitron` ends in `var(--font-display)`, not in Rajdhani. A page without Orbitron shows its display font in stat values and the navigation brand.
+- Stat values and the navigation brand read `--font-orbitron` only. If you set `--font-display` to another font and do not load Orbitron, set `--font-orbitron` too.
 - If you set `--text-xs` below 11px, labels, badges and hints now follow it. Keep it at `0.6875rem` or more.
 
 ### Read-only fields

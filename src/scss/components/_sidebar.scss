@@ -14,7 +14,8 @@
 // </nav>
 // `--compact` is an icon rail: labels leave the layout but stay in the
 // accessible name, and show beside the icon on hover and focus. A nested group
-// opens beside the rail.
+// opens beside the rail. Without hover (touch) it is a sidebar like any other:
+// the first tap follows the link, so nobody could read its label before.
 // ============================================================
 
 @use "kit";
@@ -180,55 +181,57 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
     // --------------------------------------------------------
 
     &--compact {
-      --sidebar-width: 3.5rem;
+      @media (hover: hover) {
+        --sidebar-width: 3.5rem;
 
-      position: relative;
-      z-index: var(--z-dropdown, 50);
+        position: relative;
+        z-index: var(--z-dropdown, 50);
 
-      .cyber-sidebar__heading {
-        font-size: 0;
-      }
+        .cyber-sidebar__heading {
+          font-size: 0;
+        }
 
-      .cyber-sidebar__link {
-        padding-inline: 1.125rem;
-      }
+        .cyber-sidebar__link {
+          padding-inline: 1.125rem;
+        }
 
-      // The row's own label, and the nested list with its labels, open beside
-      // the rail
-      .cyber-sidebar__link > #{$rail-label},
-      .cyber-sidebar__group > .cyber-sidebar__list {
-        position: absolute;
-        top: 0;
-        width: max-content;
-        margin: 0;
-        border: 1px solid var(--color-border-strong);
-        background: var(--color-bg-secondary);
-        inset-inline-start: 100%;
-      }
+        // The row's own label, and the nested list with its labels, open beside
+        // the rail
+        .cyber-sidebar__link > #{$rail-label},
+        .cyber-sidebar__group > .cyber-sidebar__list {
+          position: absolute;
+          top: 0;
+          width: max-content;
+          margin: 0;
+          border: 1px solid var(--color-border-strong);
+          background: var(--color-bg-secondary);
+          inset-inline-start: 100%;
+        }
 
-      .cyber-sidebar__link > #{$rail-label} {
-        padding: var(--space-2xs) var(--space-xs);
-      }
+        .cyber-sidebar__link > #{$rail-label} {
+          padding: var(--space-2xs) var(--space-xs);
+        }
 
-      .cyber-sidebar__link:not(:hover, :focus-visible) > #{$rail-label} {
-        clip-path: inset(50%);
-      }
+        .cyber-sidebar__link:not(:hover, :focus-visible) > #{$rail-label} {
+          clip-path: inset(50%);
+        }
 
-      // A lit corner says "something here"; the count stays in the name
-      .cyber-sidebar__badge {
-        position: absolute;
-        top: 0.375rem;
-        min-width: 0.5rem;
-        height: 0.5rem;
-        padding: 0;
-        font-size: 0;
-        background: $sidebar-accent;
-        inset-inline-end: 0.625rem;
-      }
+        // A lit corner says "something here"; the count stays in the name
+        .cyber-sidebar__badge {
+          position: absolute;
+          top: 0.375rem;
+          min-width: 0.5rem;
+          height: 0.5rem;
+          padding: 0;
+          font-size: 0;
+          background: $sidebar-accent;
+          inset-inline-end: 0.625rem;
+        }
 
-      .cyber-sidebar__group > .cyber-sidebar__link::after {
-        position: absolute;
-        inset-inline-end: 0.125rem;
+        .cyber-sidebar__group > .cyber-sidebar__link::after {
+          position: absolute;
+          inset-inline-end: 0.125rem;
+        }
       }
     }
   }

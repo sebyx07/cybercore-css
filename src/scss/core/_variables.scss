@@ -125,10 +125,11 @@ $glow-text: (10px 100%, 20px 60%);
     // Typography
     // Fonts are not bundled. Self-host woff2 with font-display: swap
     // (see the font-face mixin in abstracts) or rely on the fallbacks.
+    // None reads another: a page that does so would close a cycle.
     // --------------------------------------------------------
 
     --font-display: "Rajdhani", "Orbitron", system-ui, sans-serif;
-    --font-orbitron: "Orbitron", var(--font-display);
+    --font-orbitron: "Orbitron", "Rajdhani", system-ui, sans-serif;
     --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
     --font-mono:
       "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Code", menlo, consolas, monospace;

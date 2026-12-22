@@ -165,6 +165,18 @@ describe('popover', () => {
     }
   });
 
+  // Opened by script there may be no button. Beside one, `auto` margins count for nothing, so the gap
+  // has to be an inset; older browsers centre the panel in the free area instead
+  it('opens centred also where anchors exist but this panel has none', () => {
+    const current = '@supports (position-anchor: normal)';
+    const panel = style('popover', '.cyber-popover[popover]', current);
+    expect(Object.fromEntries(panel)).toEqual({ margin: 'auto', inset: 'var(--popover-gap) 0' });
+    for (const side of ['start', 'end']) {
+      const beside = style('popover', `.cyber-popover--${side}[popover]`, current);
+      expect(Object.fromEntries(beside)).toEqual({ inset: '0 var(--popover-gap)' });
+    }
+  });
+
   it('has a place for a panel wider than the room on either side of its button', () => {
     const css = postcss.parse(sass.compile(join(SCSS, 'components/_popover.scss')).css);
     const centred = new Set<string>();
@@ -280,6 +292,18 @@ describe('sidebar', () => {
       expect(declarations.get('visibility')).not.toBe('hidden');
     }
   });
+
+  // On a touch screen the first tap already follows the link: a label that waits for hover is
+  // never read. There the rail is a sidebar like any other.
+  it.each(['sidebar', 'app'] as const)('compact: %s narrows it only where hover exists', (name) => {
+    const rail = modules[name].filter((rule) =>
+      rule.selectors.some((selector) => selector.includes('--compact'))
+    );
+    expect(rail.length).toBeGreaterThan(0);
+    for (const { selectors, context } of rail) {
+      expect(context, selectors.join()).toContain('@media (hover: hover)');
+    }
+  });
 });
 
 describe('app', () => {
@@ -308,15 +332,25 @@ describe('app', () => {
     const own = style('sidebar', '.cyber-sidebar');
     expect(own.has('--sidebar-width')).toBe(false);
     expect(own.get('width')).toBe('var(--sidebar-width, 16rem)');
-    expect(style('sidebar', '.cyber-sidebar--compact').get('--sidebar-width')).toBe('3.5rem');
+    const compact = style('sidebar', '.cyber-sidebar--compact', '@media (hover: hover)');
+    expect(compact.get('--sidebar-width')).toBe('3.5rem');
   });
 
   it('lets the labels of an icon rail out of the column, and keeps the phone panel scrolling', () => {
     const rail = '.cyber-app__sidebar:has(.cyber-sidebar--compact)';
-    expect(style('app', rail, wide).get('overflow')).toBe('visible');
+    expect(style('app', rail, wide, '@media (hover: hover)').get('overflow')).toBe('visible');
     expect(style('app', '.cyber-app__sidebar:popover-open').get('overflow-y')).toBe('auto');
     // Room for the labels, which open beside the rail and would be cut off by the scrolling panel
     expect(style('app', '.cyber-app__sidebar:popover-open').get('min-width')).toBeDefined();
+  });
+
+  it('is laid out by its own sidebar, not by the one of an app inside its main', () => {
+    for (const { selectors } of modules.app) {
+      for (const selector of selectors) {
+        const [, inside = '>'] = /__body:has\((.*)\)/.exec(selector) ?? [];
+        expect(inside, selector).toMatch(/^>/);
+      }
+    }
   });
 
   // A popover stays in the top layer until it closes: widening the window cannot put it back into

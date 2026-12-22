@@ -161,7 +161,7 @@ describe('panels taller than the screen', () => {
     rootOf('components/app').walkDecls(/^overflow/, (decl) => {
       const rule = decl.parent as postcss.Rule;
       if (decl.value !== 'visible' || rule.selector === '.cyber-app__sidebar') return;
-      expect(conditions(rule), rule.selector).toEqual(['@container cyber-app (width >= 48rem)']);
+      expect(conditions(rule), rule.selector).toContain('@container cyber-app (width >= 48rem)');
     });
   });
 
@@ -354,6 +354,9 @@ describe('long words', () => {
     expect(option).not.toHaveProperty('white-space');
     // `auto`: options go to the next row before a label folds. `min-width`: the last resort
     expect(option).toMatchObject({ flex: '1 1 auto', 'min-width': '0' });
+    // Bare text in a flex box is never narrower than its longest word; in this column it is
+    const text = styleOfSelector('components/segmented', '.cyber-segmented__option:not(:has(svg))');
+    expect(text).toMatchObject({ display: 'grid', 'grid-template-columns': '100%' });
   });
 
   // `100%` of a box of its own width, where `1fr` would grow with the word
@@ -520,6 +523,21 @@ describe('the cut-corner frame', () => {
   });
 });
 
+describe('the tooltip', () => {
+  // Chrome cancels the transitions of a bubble whose host changes its z-index in the same moment, so
+  // `transitionend` never came under reduced motion. A plain wrapper is no stacking context: its
+  // bubble is over the next element anyway.
+  it('raises its host, but not the <span> around a button and its bubble', () => {
+    const raised: string[] = [];
+    rootOf('components/tooltip').walkDecls('z-index', (decl) => {
+      const { selector } = decl.parent as postcss.Rule;
+      if (decl.value.startsWith('var(--z-dropdown')) raised.push(selector);
+    });
+    expect(raised).toHaveLength(1);
+    expect(raised[0]).toContain(':is([data-tooltip], :not(span)):is(:hover');
+  });
+});
+
 describe('selected and hovered at once', () => {
   it.each(MODULES.filter((name) => name.startsWith('components/')))(
     '%s: hovering does not take the selected look away',
@@ -601,6 +619,31 @@ describe('paper', () => {
     const content = [...scrolling].filter((selector) => !CONTROLS.test(selector));
     expect(content.length).toBeGreaterThan(3);
     expect(content.filter((selector) => !opened.has(selector))).toEqual([]);
+  });
+});
+
+describe('a focus ring in forced colours', () => {
+  // `forced-color-adjust: none` keeps every colour of the element, the one of its ring included
+  it.each(MODULES)('%s: is a system colour where the element keeps its own', (module) => {
+    const ringed = new Set<string>();
+    rootOf(module).walkRules(/:focus-visible/, (rule) => {
+      if (!declared(rule, 'outline')) return;
+      for (const selector of rule.selectors) {
+        const last = compounds(selector).at(-1) ?? [];
+        if (!last.some((name) => name.startsWith('::'))) {
+          for (const name of last) if (name.startsWith('.cyber-')) ringed.add(name);
+        }
+      }
+    });
+    rootOf(module).walkDecls('forced-color-adjust', (decl) => {
+      const rule = decl.parent as postcss.Rule;
+      for (const selector of rule.selectors) {
+        const last = compounds(selector).at(-1) ?? [];
+        if (last.some((name) => name.startsWith('::'))) continue;
+        if (!last.some((name) => ringed.has(name))) continue;
+        expect(declared(rule, '--focus-ring-color'), selector).toBe('CanvasText');
+      }
+    });
   });
 });
 

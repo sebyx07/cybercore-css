@@ -34,14 +34,13 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 
 - The default stylesheet is larger, because the new components and three of the effects are in it: 30.0 KB gzipped, 22.1 KB before.
 - Neon border, holo card, scanlines and progress stripes take about half the painting work.
-- `--cyber-cyan-800` is lighter (`#007a88`). It was darker than `--cyber-cyan-900`.
+- `--cyber-cyan-800` is lighter (`#007880`). It was darker than `--cyber-cyan-900`.
 - Muted text is lighter and `--cyber-void-200`, the elevated surface, slightly darker, so muted, magenta and scarlet text reach 4.5:1 on every surface.
 - `--color-border-strong` is lighter, so the edges of inputs, switches and dialogs reach 3:1 on every surface.
 - The `--color-*-soft` tokens are opaque: mixed into the page colour instead of `transparent`.
 - `hidden` hides any element, also one with a class that sets `display`.
 - Long dropdown menus scroll instead of leaving the screen.
 - Read-only fields keep the full border colour, so their edge reaches 3:1. The start edge stays dashed.
-- `--font-orbitron` falls back to `--font-display`.
 - Small component text follows `--text-xs` exactly. Before, it never got below 11px.
 - A word wider than its box breaks instead of widening the page.
 - Links without a class take `--color-link`, the accent. No rule read that token before.
@@ -52,7 +51,7 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - `cyber-transition`, `cyber-transition-fast` and `cyber-transition-slow` never animated, because their duration was set to a value that is not a time.
 - `createSpriteSheet()` dropped each icon's stroke attributes, so sprite icons were drawn as black shapes.
 - `renderIcon()`, `renderIconDef()` and `renderIconRef()` escape `aria-label`, `className` and `color`, and `getIconDataUri()` its colour. Before, a quote in one of them could break out of the attribute.
-- `double-check` was missing from `ICON_LIST`, `getAllIconNames()` and the icon counts.
+- `double-check` was missing from `ICON_LIST`, `getAllIconNames()` and the icon counts. `cybercore-css/icons/individual` now exports it as `DoubleCheckIcon`.
 - `import 'cybercore-css'` type-checks under TypeScript 6.
 - `cybercore.min.css` pasted into a `<style>` tag, or joined to another file, lost its tokens: it started with a byte order mark.
 - Background blur was missing from the minified build in Safari 16.2 to 17 (`-webkit-backdrop-filter`).

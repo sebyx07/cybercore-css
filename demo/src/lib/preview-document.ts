@@ -61,9 +61,15 @@ addEventListener('click', (event) => {
   const href = event.target.closest('a[href]')?.getAttribute('href');
   if (href === undefined || event.defaultPrevented) return;
   event.preventDefault();
-  const target = href.startsWith('#') && document.getElementById(href.slice(1));
-  if (!target) return;
+  if (!href.startsWith('#')) return;
+  // On the page, an example links to its own id. Here it is all there is: the top.
+  const target = document.getElementById(href.slice(1)) ?? document.body;
   target.scrollIntoView();
+  target.focus({ preventScroll: true });
+  if (document.activeElement === target) return;
+  // As the browser does it for a real link: the next Tab goes on from the target.
+  target.tabIndex = -1;
+  target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
   target.focus({ preventScroll: true });
 });
 addEventListener('submit', (event) => {

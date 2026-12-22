@@ -131,7 +131,7 @@ export function docsData(demoRoot: string, repoRoot: string): Plugin[] {
         file.endsWith('/demo/src/routes.ts');
       const isFramework = file.includes('/src/scss/');
       // The theme builder and the token tables hold a copy of the token values.
-      const isTokens = /\/src\/scss\/(abstracts|core)\//.test(file);
+      const isTokens = /\/src\/scss\/(abstracts|core|themes)\//.test(file);
       if (!isData && !isFramework) {
         return;
       }

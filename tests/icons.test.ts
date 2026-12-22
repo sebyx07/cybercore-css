@@ -28,6 +28,7 @@ import {
   getIconCount,
   getAllIconNames,
 } from '../src/icons';
+import * as individual from '../src/icons/individual';
 
 describe('Icon Registry', () => {
   it('should have icons registered', () => {
@@ -343,5 +344,13 @@ describe('Icon List (Specs)', () => {
 describe('Icon Coverage', () => {
   it('lists exactly the icons that are registered', () => {
     expect(getAllIconNames().sort()).toEqual(getRegisteredIcons().sort());
+  });
+
+  it('exports every one of them by name: double-check is DoubleCheckIcon', () => {
+    const exportOf = (name: string) =>
+      name.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase()) + 'Icon';
+    expect({ ...individual }).toEqual(
+      Object.fromEntries(getAllIconNames().map((name) => [exportOf(name), icons[name]?.svg]))
+    );
   });
 });

@@ -38,6 +38,7 @@ $awaited: ".cyber-modal, .cyber-modal__dialog, .cyber-dropdown__menu, .cyber-too
   &::before,
   &::after,
   &::backdrop {
+    transition-delay: 0s;
     transition-duration: 0s;
   }
 
@@ -49,7 +50,7 @@ $awaited: ".cyber-modal, .cyber-modal__dialog, .cyber-dropdown__menu, .cyber-too
 // Written twice to outweigh the utilities, which load later
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
-    :root:root * {
+    :is(:root:root, :root:root *) {
       @include instant;
     }
   }

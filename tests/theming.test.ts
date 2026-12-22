@@ -7,7 +7,7 @@ import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
-import { tokensFor } from './css-color';
+import { contrast, tokensFor } from './css-color';
 
 const { modules: MODULES } = readManifest();
 const PAINTED = MODULES.filter((name) => !name.startsWith('utilities/'));
@@ -63,10 +63,22 @@ describe('fonts', () => {
   });
 });
 
-describe('the second display font', () => {
-  it('ends in the first one, so a page that sets only --font-display reaches both', () => {
-    expect(tokensFor(core, [':root']).get('--font-orbitron')).toBe(
-      '"Orbitron", var(--font-display)'
+describe('--cyber-cyan-800', () => {
+  it('follows an override of --cyber-cyan-500, and lies between its neighbours without one', () => {
+    const tokens = tokensFor(core, [':root']);
+    expect(tokens.get('--cyber-cyan-800')).toContain('var(--cyber-cyan-500)');
+    const onBlack = (step: number) => contrast(`var(--cyber-cyan-${step})`, ['#000'], tokens);
+    expect(onBlack(800)).toBeLessThan(onBlack(700));
+    expect(onBlack(800)).toBeGreaterThan(onBlack(900));
+  });
+});
+
+describe('the font tokens', () => {
+  // A page may point any of them at another. If ours did as well, the two would form a cycle, and
+  // the browser drops both
+  it.each(['display', 'orbitron', 'body', 'mono'])('--font-%s reads no other token', (name) => {
+    expect(tokensFor(core, [':root']).get(`--font-${name}`)).toMatch(
+      /^[^()]+, (sans-serif|monospace)$/
     );
   });
 });

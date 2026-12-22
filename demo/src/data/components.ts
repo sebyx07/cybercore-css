@@ -503,6 +503,11 @@ const toast: ModuleDoc = {
       js: `const region = document.querySelector('#toast-region');
 const trigger = document.querySelector('#toast-trigger');
 
+// A held Enter key clicks again and again.
+trigger.addEventListener('keydown', (event) => {
+  if (event.repeat) event.preventDefault();
+});
+
 trigger.addEventListener('click', () => {
   const toast = document.createElement('div');
   toast.className = 'cyber-toast cyber-toast--success';
@@ -515,6 +520,8 @@ trigger.addEventListener('click', () => {
     toast.remove();
     trigger.focus();
   });
+  // Three at most: the oldest one makes room.
+  if (region.children.length === 3) region.firstElementChild.remove();
   region.append(toast);
 
   // It waits as long as the pointer or the focus is on it.

@@ -229,12 +229,14 @@ $app-sidebar: var(--app-sidebar, 16rem);
 
     // An icon rail opens its labels beside itself: nothing may clip them. The
     // phone panel has room for them and has to scroll.
-    .cyber-app__sidebar:has(.cyber-sidebar--compact) {
-      overflow: visible;
-    }
+    @media (hover: hover) {
+      .cyber-app__sidebar:has(.cyber-sidebar--compact) {
+        overflow: visible;
+      }
 
-    .cyber-app__body:has(.cyber-sidebar--compact) {
-      --app-sidebar: 3.5rem;
+      .cyber-app__body:has(> .cyber-app__sidebar .cyber-sidebar--compact) {
+        --app-sidebar: 3.5rem;
+      }
     }
 
     .cyber-app__main {

@@ -130,6 +130,79 @@ test('an icon found by search shows, whatever category was chosen before', async
   await expect(icon).toBeVisible();
 });
 
+test('a new page starts at its top, with the focus in its content', async ({ page }) => {
+  await page.goto('./docs#layers');
+  await expect(page.locator('#layers')).toBeInViewport();
+  await page.getByRole('banner').getByRole('link', { name: 'Components' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible();
+  await expect(page.locator('#main')).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('typing in the icon search keeps the focus in the field', async ({ page }) => {
+  await page.goto('./icons');
+  const field = page.getByRole('searchbox');
+  await field.pressSequentially('shield', { delay: 30 });
+  await expect(field).toHaveValue('shield');
+  await expect(field).toBeFocused();
+  await expect(page).toHaveURL(/q=shield$/);
+  // A search that a link brings does replace the text.
+  await (await openSearch(page)).fill('shield-check');
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('shield-check');
+});
+
+test('changing the theme keeps the focus, the scroll position and, on reload, the change', async ({
+  page,
+}) => {
+  await page.goto('./theme-builder');
+  const mono = page.getByLabel('Code and readouts');
+  await mono.scrollIntoViewIfNeeded();
+  await mono.focus();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  await mono.selectOption('ibm-plex-mono');
+  await expect(page).toHaveURL(/mono=ibm-plex-mono/, { timeout: 200 });
+  // The address changes first, then React shows the page for it.
+  await page.waitForTimeout(100);
+  await expect(mono).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  await page.reload();
+  await expect(mono).toHaveValue('ibm-plex-mono');
+});
+
+test('search works again after its code failed to load once', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/CommandPalette*.js', (route) => route.abort());
+  await page.goto('./docs');
+  const button = page.getByRole('banner').getByRole('button', { name: /search/i });
+  await button.click();
+  await expect(page.getByRole('banner').getByRole('status')).toContainText('did not load');
+  await page.unroute('**/CommandPalette*.js');
+  await button.click();
+  await expect(page.getByRole('combobox', { name: /^Search components/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a changed search starts at the top of its results', async ({ page }) => {
+  await page.goto('./docs');
+  const input = await openSearch(page);
+  await input.fill('--c');
+  await page.keyboard.press('ArrowUp');
+  const options = page.getByRole('listbox', { name: 'Results' }).getByRole('option');
+  await expect(options.last()).toBeInViewport();
+  await input.press('y');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.first()).toBeInViewport({ ratio: 0.9 });
+});
+
+test('the accent swatches show cyan as chosen, which is the default', async ({ page }) => {
+  await page.goto('./');
+  await chooseTheme(page, 'cyan');
+  const swatches = page.getByRole('radiogroup', { name: 'Accent theme' });
+  await expect(swatches.getByRole('radio', { checked: true })).toHaveCount(1);
+});
+
 test('an icon search with no result offers a way back', async ({ page }) => {
   await page.goto('./icons?category=social&q=zzzz');
   await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -190,6 +263,27 @@ test.describe('scripts of the examples', () => {
     const palette = page.getByRole('dialog', { name: 'Command palette' });
     await palette.getByRole('button', { name: /close/i }).click();
     await expect(palette).toBeHidden();
+  });
+
+  test('command: a click on a disabled command leaves the focus in the input', async ({ page }) => {
+    await openExamples(page, 'components/command');
+    await page.getByRole('button', { name: 'Open command palette' }).click();
+    const palette = page.getByRole('dialog', { name: 'Command palette' });
+    await palette.getByRole('option', { name: /Enrol fingerprint/ }).click({ force: true });
+    await expect(palette).toBeVisible();
+    await expect(palette.getByRole('combobox')).toBeFocused();
+  });
+
+  test('toast: a held key adds one, and three are the most', async ({ page }) => {
+    await openExamples(page, 'components/toast');
+    const trigger = page.getByRole('button', { name: 'Sync nodes' });
+    const toasts = page.locator('#toast-region .cyber-toast');
+    await trigger.focus();
+    for (let repeat = 0; repeat < 5; repeat += 1) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(toasts).toHaveCount(1);
+    for (let click = 0; click < 5; click += 1) await trigger.press('Enter');
+    await expect(toasts).toHaveCount(3);
   });
 
   test('toast: stays while it is used, and gives the focus back', async ({ page }) => {
@@ -272,6 +366,29 @@ test.describe('edit mode', () => {
       );
     await expect(preview.locator('body')).toHaveAttribute('data-ran', 'yes');
     await expect(page.locator('.site-playground__status').first()).not.toContainText('return');
+  });
+
+  test('a skip link moves the focus, and the next Tab goes on from there', async ({ page }) => {
+    const preview = await edit(page, 'components/avatar');
+    await page
+      .getByLabel('Edit HTML')
+      .fill(
+        '<a href="#main">Skip</a><button>Menu</button><main id="main"><button>Send</button></main>'
+      );
+    await preview.getByRole('link', { name: 'Skip' }).press('Enter');
+    await expect(preview.locator('main')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(preview.getByRole('button', { name: 'Send' })).toBeFocused();
+    await expect(preview.locator('main')).not.toHaveAttribute('tabindex');
+  });
+
+  test('a link to the example itself goes to the top', async ({ page }) => {
+    const preview = await edit(page, 'components/avatar');
+    await page
+      .getByLabel('Edit HTML')
+      .fill('<div style="height: 3000px"></div><a href="#sizes">Back</a>');
+    await preview.getByRole('link', { name: 'Back' }).click();
+    await expect.poll(() => preview.locator('html').evaluate((root) => root.scrollTop)).toBe(0);
   });
 
   test('closes a dialog from a formmethod="dialog" button', async ({ page }) => {

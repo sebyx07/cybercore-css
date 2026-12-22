@@ -1,7 +1,7 @@
 /**
  * PostCSS configuration of the minified build (scripts/build-css.ts, scripts/artifacts/css.ts).
  * - autoprefixer: the vendor prefixes the supported browsers still need
- * - cssnano and three small rewrites around it: minifies, in production builds only
+ * - cssnano and four small rewrites around it: minifies, in production builds only
  */
 
 import autoprefixer from 'autoprefixer';
@@ -41,12 +41,15 @@ const STRING = String.raw`"(?:[^"\\]|\\[^])*"|'(?:[^'\\]|\\[^])*'`;
 const URL_VALUE = String.raw`url\((?:${STRING}|[^)"'\\]|\\[^])*\)`;
 // The one space after a hex escape is part of it
 const ESCAPE = String.raw`\\[\da-fA-F]{1,6}(?:\r\n|\s)?|\\[^]`;
+const BALANCED = String.raw`(?:[^()]|\((?:[^()]|\([^()]*\))*\))*`;
 // 1: strings, url() and escapes, kept as they are. 2: a run of spaces that separates two values.
-// 3: the end of a color-mix(), where cssnano writes the short form too, so gzip sees one spelling.
+// 3: the last colour of a color-mix(). Anywhere else the word may be the name of an animation, so
+// cssnano is told to leave it.
 const SHORTER = new RegExp(
-  String.raw`(${STRING}|${URL_VALUE}|${ESCAPE})|(?<=(?<!\\)[,(])\s+|\s+(?=[,)])|(\s+)|(?<![\w.])0(?=\.\d)|(?<=, ?)(transparent)(?=\))`,
+  String.raw`(${STRING}|${URL_VALUE}|${ESCAPE})|(?<=(?<!\\)[,(])\s+|\s+(?=[,)])|(\s+)|(?<![\w.])0(?=\.\d)|(?<=color-mix\(${BALANCED}, ?)(transparent|white|black)(?=\))`,
   'g'
 );
+const SHORT_COLORS = { transparent: '#0000', white: '#fff', black: '#000' };
 
 /** cssnano leaves custom properties and `filter` as they are: shorten what it would elsewhere. */
 const minifyRawValues = {
@@ -55,7 +58,27 @@ const minifyRawValues = {
     root.walkDecls(/^(--|filter$)/, (decl) => {
       decl.value = decl.value.replace(
         SHORTER,
-        (_, literal, spaces, clear) => literal ?? (clear ? '#0000' : spaces ? ' ' : '')
+        (_, literal, spaces, color) => literal ?? (color ? SHORT_COLORS[color] : spaces ? ' ' : '')
+      );
+    });
+  },
+};
+
+/**
+ * `var(--z-modal, 1000)` lets a partial work without the tokens. A sheet that sets them on `:root`
+ * itself never gets to the default, so the bundle does without it.
+ */
+const dropUnusedDefaults = {
+  postcssPlugin: 'cybercore-drop-unused-defaults',
+  OnceExit(root) {
+    const tokens = new Set();
+    root.walkRules((rule) => {
+      if (rule.parent.name !== 'layer' || !rule.selectors.includes(':root')) return;
+      rule.each((decl) => void tokens.add(decl.prop));
+    });
+    root.walkDecls((decl) => {
+      decl.value = decl.value.replace(/var\((--[\w-]+),[^()'"]+\)/g, (whole, name) =>
+        tokens.has(name) ? `var(${name})` : whole
       );
     });
   },
@@ -95,9 +118,11 @@ export const plugins = (minify) => [
           options: {
             discardComments: { removeAll: true },
             convertValues: { length: false },
+            colormin: { transformCustomProperties: false },
           },
         }),
         minifyRawValues,
+        dropUnusedDefaults,
         asciiOnly,
       ]
     : []),

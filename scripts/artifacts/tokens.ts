@@ -263,7 +263,12 @@ function fontValue(name: string, css: string): Typed | null {
   if (pathOf(name)[0] !== 'font') {
     return null;
   }
-  const families = splitTopLevel(css, ',').map((family) => family.replaceAll('"', ''));
+  const families = splitTopLevel(css, ',').map((family) => {
+    if (family.includes('var(')) {
+      throw new Error(`${name}: a font family has to be a name, not ${family}`);
+    }
+    return family.replaceAll('"', '');
+  });
   return { type: 'fontFamily', value: families };
 }
 

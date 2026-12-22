@@ -21,8 +21,11 @@ import {
   previewDocument,
 } from '../demo/src/lib/preview-document';
 import { search } from '../demo/src/lib/search';
+import { classesIn } from '../demo/src/lib/snippet-classes';
 import { FONTS_SNIPPET } from '../demo/src/site';
 import { readCybercoreMeta } from '../demo/vite/cybercore-meta';
+import { docsData } from '../demo/vite/docs-data';
+import { readManifest } from '../scripts/artifacts/sources';
 
 const meta = readCybercoreMeta(resolve(import.meta.dirname, '..'), () => {});
 const { docs } = DOCS_BUNDLE;
@@ -75,6 +78,14 @@ describe('templates', () => {
         ...valuesOf(html, 'href').flatMap((href) => (/^#./.test(href) ? [href.slice(1)] : [])),
       ];
       expect(references.filter((id) => !ids.includes(id))).toEqual([]);
+    });
+
+    it('sends the content of its file inputs, not only their names', () => {
+      const forms = html.match(/<form[^]*?<\/form>/g) ?? [];
+      const uploads = forms.filter((form) => form.includes('type="file"'));
+      expect(html.match(/type="file"/g) ?? []).toHaveLength(uploads.length);
+      for (const form of uploads)
+        expect(form).toMatch(/^<form[^>]* enctype="multipart\/form-data"/);
     });
 
     it('says at every form that its action is still to be set', () => {
@@ -150,6 +161,14 @@ describe('search', () => {
     expect(search(items, 'button zzzz')).toEqual([]);
   });
 
+  it('says how many results it leaves out', () => {
+    const [tokens] = search(items, '--c');
+    const all = items.filter((item) => item.kind === 'token' && item.title.startsWith('--c'));
+    expect(tokens?.kind).toBe('token');
+    expect(tokens?.hits.length).toBeLessThan(all.length);
+    expect(tokens?.total).toBeGreaterThanOrEqual(all.length);
+  });
+
   it('shows pages before anything is typed', () => {
     expect(search(items, '  ')[0]?.kind).toBe('page');
   });
@@ -221,8 +240,21 @@ describe('examples', () => {
   });
 });
 
+describe('class names in a snippet', () => {
+  it('are found in either kind of quotes, and only in class attributes', () => {
+    const html = `<p class="cyber-a other"><b class='cyber-b'></b><i data-class="cyber-c"></i>`;
+    expect(classesIn(html)).toEqual(['cyber-a', 'cyber-b']);
+  });
+});
+
 describe('module pages', () => {
   const moduleOf = (id: string) => meta.modules.find((module) => module.id === id);
+
+  // Transitions shares `.cyber-transition` with Animation, which the bundle has.
+  it('say which modules the default stylesheet leaves out, by the manifest', () => {
+    const left = meta.modules.filter((module) => !module.inBundle).map(({ id }) => id);
+    expect(left.sort()).toEqual(readManifest().sassOnly.sort());
+  });
 
   it('say where a property is set, or that it may come from an ancestor', () => {
     const selectorOf = (id: string, name: string) =>
@@ -233,5 +265,28 @@ describe('module pages', () => {
     expect(selectorOf('effects/beam', '--beam-angle')).toBeUndefined();
     // The meter changes this theme token in forced colours.
     expect(selectorOf('components/meter', '--color-danger')).toBeUndefined();
+  });
+});
+
+describe('dev server', () => {
+  // The theme builder and the token tables hold a copy of the values: swapping the stylesheet is
+  // not enough.
+  it.each([
+    ['core/_variables.scss', true],
+    ['themes/_accents.scss', true],
+    ['components/_buttons.scss', false],
+  ])('after an edit of %s reloads the page: %s', (file, reloads) => {
+    const sent: unknown[] = [];
+    const server = {
+      moduleGraph: { getModuleById: () => undefined },
+      ws: { send: (message: unknown) => sent.push(message) },
+    };
+    const root = resolve(import.meta.dirname, '..');
+    const plugin = docsData(resolve(root, 'demo'), root).find(
+      ({ name }) => name === 'cybercore-docs-data'
+    );
+    const update = plugin?.handleHotUpdate as (context: object) => void;
+    update({ file: resolve(root, 'src/scss', file), server });
+    expect(sent).toEqual(reloads ? [{ type: 'full-reload' }] : []);
   });
 });

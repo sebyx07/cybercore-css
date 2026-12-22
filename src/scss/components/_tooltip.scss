@@ -28,8 +28,9 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
 
     position: relative;
 
-    // Over the next positioned thing in the page while it shows
-    &:is(:hover, :focus-visible, :focus-within) {
+    // Over the next positioned thing in the page while it shows. A wrapper needs
+    // no help, and Chrome would cancel the bubble's transitions for it.
+    &:is([data-tooltip], :not(span)):is(:hover, :focus-visible, :focus-within) {
       z-index: var(--z-dropdown, 50);
     }
 
@@ -61,11 +62,13 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
 
       // display is toggled (not visibility) so a hidden bubble near the page
       // edge never adds scrollable overflow. allow-discrete keeps the fade-out
-      // where supported; elsewhere the bubble just appears and disappears.
+      // where supported; elsewhere the bubble just disappears. It stands alone:
+      // an older browser would drop the whole shorthand for it.
       transition:
         opacity var(--duration-fast) ease,
         transform var(--duration-fast) var(--ease-out-expo),
-        display var(--duration-fast) allow-discrete;
+        display var(--duration-fast);
+      transition-behavior: allow-discrete;
     }
 
     // The gap to the trigger belongs to the bubble, so the pointer can cross it

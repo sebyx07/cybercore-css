@@ -1,5 +1,7 @@
 import meta from 'virtual:cybercore-meta';
 
+import { classesIn } from './snippet-classes';
+
 import type { ModuleMeta } from './meta-types';
 
 export { meta };
@@ -10,17 +12,6 @@ for (const module of meta.modules) {
   for (const name of module.classes) {
     if (!classModule.has(name)) classModule.set(name, module);
   }
-}
-
-/** Every `cyber-*` class a snippet uses, in order of first appearance. */
-export function classesIn(html: string): string[] {
-  const found = new Set<string>();
-  for (const attribute of html.matchAll(/class="([^"]*)"/g)) {
-    for (const name of (attribute[1] ?? '').split(/\s+/)) {
-      if (name.startsWith('cyber-')) found.add(name);
-    }
-  }
-  return [...found];
 }
 
 export interface SnippetAudit {

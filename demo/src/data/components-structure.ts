@@ -315,7 +315,12 @@ input.addEventListener('keydown', (event) => {
 
 palette.querySelector('.cyber-modal__close').addEventListener('click', () => palette.close());
 
-palette.querySelector('[role="listbox"]').addEventListener('click', (event) => {
+const listbox = palette.querySelector('[role="listbox"]');
+
+// The focus stays in the input, also after a click on a disabled option.
+listbox.addEventListener('mousedown', (event) => event.preventDefault());
+
+listbox.addEventListener('click', (event) => {
   const item = event.target.closest('[role="option"]');
   if (item && enabled().includes(item)) palette.close(item.id);
 });`,

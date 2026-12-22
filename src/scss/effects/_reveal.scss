@@ -9,7 +9,9 @@
 @layer components {
   @supports (animation-timeline: view()) {
     @media screen and (prefers-reduced-motion: no-preference) {
-      .cyber-reveal {
+      // With focus inside it is there at once: the page may have scrolled only far
+      // enough to show the focused link
+      .cyber-reveal:not(:focus-within) {
         animation: cyber-reveal linear both;
         animation-range: entry 0% entry 75%;
         animation-timeline: view();

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useSearchParams } from 'react-router';
 import data from 'virtual:cybercore-theme';
@@ -28,7 +28,6 @@ import {
   themeCss,
   themeFontsHref,
 } from '../lib/theme-config';
-import { useDebounced } from '../lib/useDebounced';
 import { SITE_URL } from '../site';
 
 import type { FontRole, RangeName, ThemeConfig, ThemeFix } from '../lib/theme-config';
@@ -63,10 +62,23 @@ function ThemeBuilder() {
   const [touched, setTouched] = useState(false);
 
   const query = serializeTheme(config);
-  const settledQuery = useDebounced(query, 250);
+  const writtenRef = useRef<{ query: string | null; at: number }>({ query: null, at: 0 });
   useEffect(() => {
-    if (touched) setParams(settledQuery, { replace: true, preventScrollReset: true });
-  }, [settledQuery, touched, setParams]);
+    if (!touched || writtenRef.current.query === query) return;
+    const write = () => {
+      writtenRef.current = { query, at: Date.now() };
+      setParams(query, { replace: true, preventScrollReset: true });
+    };
+    // At once, so that a reload keeps the change. A slider sends a stream of them, though, and
+    // Safari refuses more than 100 new addresses in 30 seconds.
+    const wait = writtenRef.current.at + 350 - Date.now();
+    if (wait <= 0) {
+      write();
+      return;
+    }
+    const timer = window.setTimeout(write, wait);
+    return () => window.clearTimeout(timer);
+  }, [query, touched, setParams]);
 
   const css = useMemo(() => themeCss(config, source), [config]);
   const checks = useMemo(() => checkContrast(config, source), [config]);

@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 
-import { useSearchParams } from 'react-router';
+import { NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router';
 
 import { icons } from '../../../src/icons/registry';
 import { getVariants, renderIcon } from '../../../src/icons/utils';
@@ -55,18 +55,29 @@ function Icons() {
   // Both filters live in the URL: a link to a search arrives without the category of the last one.
   // The text is only ever compared and printed.
   const [params, setParams] = useSearchParams();
-  const query = params.get('q') ?? '';
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
   const category = CATEGORIES.find((name) => name === params.get('category')) ?? 'all';
-  const setFilter = (name: 'q' | 'category', value: string) =>
+  const [query, setQuery] = useState(params.get('q') ?? '');
+
+  // The field leads and the URL follows, late enough to undo the next letter if the field read it
+  // back. Only a link or the back button brings a search of its own.
+  const [visit, setVisit] = useState(key);
+  if (key !== visit) {
+    setVisit(key);
+    if (navigationType !== NavigationType.Replace) setQuery(params.get('q') ?? '');
+  }
+
+  const filter = (nextQuery: string, nextCategory: string) => {
+    setQuery(nextQuery);
     setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (value) next.set(name, value);
-        else next.delete(name);
-        return next;
+      {
+        ...(nextQuery && { q: nextQuery }),
+        ...(nextCategory !== 'all' && { category: nextCategory }),
       },
       { replace: true }
     );
+  };
   const [variant, setVariant] = useState<IconVariant>('outline');
   const [copied, setCopied] = useState('');
   const id = useId();
@@ -114,7 +125,7 @@ function Icons() {
               className="cyber-input"
               placeholder="terminal, lock, arrow"
               value={query}
-              onChange={(event) => setFilter('q', event.target.value)}
+              onChange={(event) => filter(event.target.value, category)}
             />
           </div>
           <div className="cyber-field">
@@ -125,9 +136,7 @@ function Icons() {
               id={`${id}-category`}
               className="cyber-select"
               value={category}
-              onChange={(event) =>
-                setFilter('category', event.target.value === 'all' ? '' : event.target.value)
-              }
+              onChange={(event) => filter(query, event.target.value)}
             >
               <option value="all">All categories</option>
               {CATEGORIES.map((name) => (
@@ -163,11 +172,7 @@ function Icons() {
         {visible.length === 0 ? (
           <div className="site-empty">
             <p>No icon matches "{query}". Try a shorter word, or another category.</p>
-            <button
-              type="button"
-              className="cyber-btn"
-              onClick={() => setParams({}, { replace: true })}
-            >
+            <button type="button" className="cyber-btn" onClick={() => filter('', 'all')}>
               Clear filters
             </button>
           </div>

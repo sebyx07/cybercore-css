@@ -8,6 +8,8 @@ export interface SearchHit extends SearchItem {
 export interface SearchGroup {
   kind: SearchKind;
   hits: SearchHit[];
+  /** How many matched. More than `hits` when the list was cut. */
+  total: number;
 }
 
 export const KIND_LABEL: Record<SearchKind, string> = {
@@ -62,10 +64,11 @@ export function search(items: SearchItem[], query: string): SearchGroup[] {
     .filter(Boolean);
 
   if (terms.length === 0) {
-    return KIND_ORDER.slice(0, 2).map((kind) => ({
-      kind,
-      hits: items.filter((item) => item.kind === kind).slice(0, PER_GROUP),
-    }));
+    return KIND_ORDER.slice(0, 2).map((kind) => {
+      const hits = items.filter((item) => item.kind === kind).slice(0, PER_GROUP);
+      // A selection, not a cut: nothing was asked yet.
+      return { kind, hits, total: hits.length };
+    });
   }
 
   const groups = new Map<SearchKind, { hit: SearchHit; score: number }[]>();
@@ -84,8 +87,13 @@ export function search(items: SearchItem[], query: string): SearchGroup[] {
     .map(([kind, scored]) => {
       // Array.prototype.sort is stable: equal scores keep the order of the docs.
       const ranked = scored.sort((a, b) => b.score - a.score).slice(0, limit);
-      return { kind, best: ranked[0]?.score ?? 0, hits: ranked.map(({ hit }) => hit) };
+      return {
+        kind,
+        best: ranked[0]?.score ?? 0,
+        hits: ranked.map(({ hit }) => hit),
+        total: scored.length,
+      };
     })
     .sort((a, b) => b.best - a.best || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
-    .map(({ kind, hits }) => ({ kind, hits }));
+    .map(({ kind, hits, total }) => ({ kind, hits, total }));
 }

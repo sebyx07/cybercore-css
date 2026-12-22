@@ -57,6 +57,13 @@ $segmented-accent: var(--segmented-accent, var(--color-accent));
         color: var(--color-text-primary);
       }
 
+      // Text alone breaks a word longer than the row here. In a flex box it never
+      // does, and `overflow-wrap: anywhere` would split words that have room.
+      &:not(:has(svg)) {
+        display: grid;
+        grid-template-columns: 100%;
+      }
+
       // Slanted plate that opens from the middle
       &::before {
         content: "";
@@ -111,6 +118,7 @@ $segmented-accent: var(--segmented-accent, var(--color-accent));
       &:has(:checked),
       &[aria-pressed="true"] {
         --segmented-accent: Highlight;
+        --focus-ring-color: CanvasText;
 
         color: HighlightText;
         forced-color-adjust: none;

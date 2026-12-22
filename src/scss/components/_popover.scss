@@ -9,8 +9,8 @@
 // </div>
 // Sits under its button, or `--top`, `--start`, `--end`, and flips when there
 // is no room (CSS anchor positioning). A panel that fits on no side scrolls.
-// Without anchor positioning it opens centred; without `popover` it is a static
-// panel in the page.
+// Without anchor positioning it opens centred, and so does one opened by script
+// without a button; without `popover` it is a static panel in the page.
 // `--menu` drops the padding and takes `cyber-dropdown__item` rows.
 // ============================================================
 
@@ -59,9 +59,10 @@ $popover-accent: var(--popover-accent, var(--color-accent));
     transition:
       opacity var(--duration-fast) ease,
       translate var(--duration-fast) var(--ease-out-expo),
-      display var(--duration-fast) allow-discrete,
-      overlay var(--duration-fast) allow-discrete;
+      display var(--duration-fast),
+      overlay var(--duration-fast);
     overscroll-behavior: contain;
+    transition-behavior: allow-discrete;
 
     // Browsers put a panel that scrolls into the tab order
     &:focus-visible {
@@ -107,6 +108,7 @@ $popover-accent: var(--popover-accent, var(--color-accent));
     @position-try --cyber-popover-fit {
       max-height: max(100% - 2 * var(--popover-gap), min(12rem, 35dvh));
       margin: var(--popover-gap) 0;
+      inset: auto;
       position-area: block-end;
     }
 
@@ -136,6 +138,21 @@ $popover-accent: var(--popover-accent, var(--color-accent));
 
     .cyber-popover--start[popover] {
       position-area: inline-start span-block-end;
+    }
+  }
+
+  // Opened by script there may be no button: `auto` margins centre the panel then,
+  // and the gap is an inset. Beside an anchor they count for nothing, but only in
+  // browsers that know this value; older ones centre the panel in the free area.
+  @supports (position-anchor: normal) {
+    .cyber-popover[popover] {
+      margin: auto;
+      inset: var(--popover-gap) 0;
+    }
+
+    .cyber-popover--start[popover],
+    .cyber-popover--end[popover] {
+      inset: 0 var(--popover-gap);
     }
   }
 }

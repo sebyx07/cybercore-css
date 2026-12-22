@@ -20,7 +20,8 @@ $palette-anchors: (
     500: #00f0ff,
     600: #00c4cc,
     700: #0097a7,
-    800: #007a88,
+    // Lighter than the step of the other hues, which would be darker than the 900 here
+    800: color-mix(in oklab, var(--cyber-cyan-500) 60%, black),
     900: #005d6a,
   ),
   "magenta": (

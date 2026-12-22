@@ -6,6 +6,7 @@ function AccentPicker() {
   const [theme, setTheme] = useTheme();
   // `cyan` restores the default inside another theme. Here it would be the default twice.
   const themes = THEMES.filter((name) => name !== 'cyan');
+  const chosen = theme === 'cyan' ? DEFAULT_THEME : theme;
 
   return (
     <div className="site-accents" role="radiogroup" aria-label="Accent theme">
@@ -16,7 +17,7 @@ function AccentPicker() {
             name="site-accent"
             value={name}
             aria-label={titleCase(name)}
-            checked={theme === name}
+            checked={chosen === name}
             onChange={() => setTheme(name)}
           />
           <span
