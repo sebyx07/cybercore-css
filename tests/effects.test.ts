@@ -231,6 +231,23 @@ describe('marquee', () => {
     }
   });
 
+  it('breaks a word that is wider than the marquee when it stands still', () => {
+    // `break-word`, from the page, is no help: the group would still be as wide as the word
+    const broken: string[] = [];
+    modules.marquee.walkDecls('overflow-wrap', (decl) => {
+      expect(decl.value).toBe('anywhere');
+      broken.push(...conditions(decl), ...(decl.parent as postcss.Rule).selectors);
+    });
+    expect(broken).toEqual([
+      REDUCED,
+      '.cyber-marquee__group',
+      '.cyber-marquee__group:is([data-motion=reduce], [data-motion=reduce] *)',
+      '@media print',
+      '.cyber-marquee__group',
+      '.cyber-marquee:has(:checked) .cyber-marquee__group',
+    ]);
+  });
+
   it('fills the marquee with two copies of a short list', () => {
     const declared = (selector: string, prop: string) => {
       const found: string[] = [];

@@ -54,7 +54,7 @@ Badges, `cyber-status`, tab badges and selected or highlighted table rows are op
 
 ### Long dropdown menus scroll
 
-A `cyber-dropdown__menu` taller than the screen scrolls inside itself, so content that reaches out of a menu is cut off. A menu with a submenu or a tooltip does not scroll while it has at most ten items (six in a popover) and the screen is at least 36rem high. In a longer menu, or on a lower screen, they open inside the scrolling box and can be cut off at its edge.
+A `cyber-dropdown__menu` taller than the screen scrolls inside itself, so content that reaches out of a menu is cut off. A menu with a submenu or a tooltip does not scroll while it has at most eight items (four in a popover) and the screen is at least 36rem high. In a longer menu, or on a lower screen, they open inside the scrolling box and can be cut off at its edge. Labels of more than two lines need a shorter menu.
 
 ### Plain links follow the accent
 
@@ -116,6 +116,8 @@ The mixin `motion-safe` is gone from `components/_kit.scss`, which is internal. 
 ## TypeScript
 
 `import 'cybercore-css'` type-checks without help. Delete a `declare module 'cybercore-css'` of your own if you have one.
+
+The package declares no default export, because most bundlers give plain CSS none. If you need the text of the stylesheet, use the import your bundler has for it, in Vite `import css from 'cybercore-css/dist/cybercore.min.css?inline'`.
 
 ## What 1.0 promises
 

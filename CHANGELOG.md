@@ -66,6 +66,7 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - `cyber-accordion__item` and other elements lost their focus ring and colours without the block around them.
 - `registerIcon()` accepts any name, also `__proto__`.
 - `renderIconRef()` finds icons with a percent sign in their name.
+- Icons with a mask, filter or gradient of their own are drawn with it from `createSpriteSheet()`. Before, Chromium and Safari left it out.
 - `--font-orbitron` had no effect on `cyber-stat__value` and `cyber-nav__brand`.
 - Dialogs: a `<form>` around the body stopped the body from scrolling.
 - Menus and tooltips in a card, toolbar or alert opened below the next one.

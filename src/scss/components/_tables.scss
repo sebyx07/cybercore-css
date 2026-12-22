@@ -245,8 +245,9 @@
     }
 
     // The lighter accent reads on the tint of every row, also where the table has
-    // a colour of its own
-    tbody a[href]:not([class]) {
+    // a colour of its own. Low specificity: a badge or an alert in a cell
+    // colours its links itself
+    :where(tbody a[href]:not([class])) {
       color: var(--color-link-hover);
     }
 

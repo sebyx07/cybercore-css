@@ -109,7 +109,7 @@ document.body.insertAdjacentHTML('beforeend', createSpriteSheet());
 const icon = renderIconRef('terminal', { size: 24 });
 ```
 
-Every function returns the SVG of an icon as it is, with any script or event handler inside it: with `registerIcon()`, register only SVG you trust.
+None of these functions sanitizes an SVG: with `registerIcon()`, register only SVG you trust. `getIcon()` and `getIconSvg()` return it as it is. `renderIcon()` and `renderIconDef()` remove comments and what stands around the `<svg>`, and add attributes to it. `createSpriteSheet()` also drops the attributes of the `<svg>` that do not draw, event handlers among them, and keeps everything inside it, scripts and handlers too.
 
 ## API
 

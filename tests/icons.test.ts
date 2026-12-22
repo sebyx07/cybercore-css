@@ -224,7 +224,9 @@ describe('Sprite Sheet', () => {
   it('should generate valid sprite sheet', () => {
     const sprite = createSpriteSheet();
     expect(sprite).toContain('<svg');
-    expect(sprite).toContain('style="display: none;"');
+    // In an <svg> with `display: none`, Chromium and Safari draw no mask, filter or gradient
+    expect(sprite).toMatch(/^<svg [^>]*width="0" height="0" style="position: absolute;"/);
+    expect(sprite).not.toContain('display: none');
 
     // Should have symbols for each icon
     Object.keys(icons).forEach((name) => {
@@ -282,11 +284,48 @@ describe('The sprite', () => {
   };
 
   it('takes over what draws the icon from its <svg>, and nothing that runs or restyles', () => {
-    const drawing = `viewBox="0 0 24 24" fill='none' stroke-width="2" style="fill-rule:evenodd"`;
+    const drawing = `viewBox="0 0 24 24" fill='none' stroke-width="2" xml:space="preserve" style="fill-rule:evenodd"`;
     expect(
       symbolOf(`<svg onload="alert(1)" ${drawing} class="a" ONCLICK='b()' tabindex="0">x</svg>`)
     ).toBe(` ${drawing}`);
     expect(symbolOf('<svg/onload=alert(1) viewBox="0 0 9 9">x</svg>')).toBe(' viewBox="0 0 9 9"');
+  });
+
+  // SVG 2, "presentation attributes", without the obsolete ones: those an element inherits, and
+  // those that act on the drawing as a whole
+  it.each(
+    `clip-path clip-rule color color-interpolation color-interpolation-filters color-rendering
+    direction dominant-baseline fill fill-opacity fill-rule filter font-family font-size
+    font-size-adjust font-stretch font-style font-variant font-weight image-rendering letter-spacing
+    marker-end marker-mid marker-start mask opacity overflow paint-order shape-rendering stroke
+    stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit
+    stroke-opacity stroke-width text-anchor text-decoration text-rendering visibility white-space
+    word-spacing writing-mode`.split(/\s+/)
+  )('keeps %s', (attribute) => {
+    expect(symbolOf(`<svg ${attribute}="url(#a)">x</svg>`)).toBe(` ${attribute}="url(#a)"`);
+  });
+
+  it('leaves out what does nothing for the drawing, or something else on a <symbol>', () => {
+    const others = [
+      'cursor',
+      'pointer-events',
+      'display',
+      'transform',
+      'transform-origin',
+      'x',
+      'd',
+    ];
+    const attributes = others.map((name) => `${name}="1"`).join(' ');
+    expect(symbolOf(`<svg ${attributes} data-fill="red">x</svg>`)).toBe('');
+  });
+
+  it('takes values without quotes, and a very long one in no time', () => {
+    expect(symbolOf('<svg fill=none data-a=b stroke = red>x</svg>')).toBe(
+      ' fill=none stroke = red'
+    );
+    const start = performance.now();
+    expect(symbolOf(`<svg data-a=${'a'.repeat(200_000)} fill="none">x</svg>`)).toBe(' fill="none"');
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 
   it('reads a value as a value, whatever it contains', () => {

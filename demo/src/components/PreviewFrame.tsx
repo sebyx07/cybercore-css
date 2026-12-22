@@ -23,14 +23,16 @@ const ANSWER_WITHIN = 1000;
 function PreviewFrame(props: PreviewFrameProps) {
   const { stylesheet, html, css, js, fonts, theme } = props;
   // The visitor's code can take the frame to another page. That one does not answer, and a new
-  // frame shows the content then. Once for the same content: it may be what leaves.
+  // frame shows the content then: once after each change of it, also back to an earlier text. Not
+  // again without a change, because the content may be what leaves.
   const content = JSON.stringify([html, css, js, fonts, theme]);
-  const [frame, setFrame] = useState({ madeFor: content, count: 0 });
+  const [frame, setFrame] = useState({ content, retry: false, count: 0 });
+  if (frame.content !== content) setFrame({ ...frame, content, retry: true });
   const onSilence = useCallback(() => {
     setFrame((current) =>
-      current.madeFor === content ? current : { madeFor: content, count: current.count + 1 }
+      current.retry ? { ...current, retry: false, count: current.count + 1 } : current
     );
-  }, [content]);
+  }, []);
 
   // A script can leave listeners and timers behind, so each version gets a fresh frame.
   const version = js ? `${stylesheet}\n${js}\n${html}` : stylesheet;

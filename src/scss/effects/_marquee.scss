@@ -84,6 +84,7 @@
       flex: 1;
       flex-wrap: wrap;
       justify-content: start;
+      overflow-wrap: anywhere; // `break-word` would leave the group as wide as its longest word
 
       &[aria-hidden="true"] {
         display: none;

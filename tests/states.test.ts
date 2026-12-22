@@ -9,6 +9,7 @@ import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { readManifest, ROOT, SCSS } from '../scripts/artifacts/sources.ts';
+import { tokensFor } from './css-color';
 import { compounds, conditions, specificity } from './css-selectors';
 
 const { modules: MODULES, core: CORE } = readManifest();
@@ -182,13 +183,23 @@ describe('panels taller than the screen', () => {
       /:has\(> :nth-child\((\d+)\)\),\s*\[popover\]:has\(> :nth-child\((\d+)\)\)\)$/.exec(
         rule.selector
       ) ?? [];
-    const item = parseFloat(
-      styleOfSelector('components/dropdown', '.cyber-dropdown__item')['min-height'] ?? ''
-    );
-    // The tallest menu that does not scroll, with its padding: under a bar at the top of the
-    // screen, and for a popover on the larger side of a button in the middle of it
-    expect((Number(menu) - 1) * item + 1).toBeLessThanOrEqual(screen - 6);
-    expect((Number(popover) - 1) * item + 1).toBeLessThanOrEqual((screen - 2.75) / 2);
+    // An item with a label of two lines, at the largest size the type and the spacing get
+    const largest = (value = '') => {
+      const token = /^var\((--[\w-]+)\)/.exec(value)?.[1] ?? expect.fail(value);
+      return Number(/, ([\d.]+)rem\)$/.exec(tokens.get(token) ?? '')?.[1]);
+    };
+    const tokens = tokensFor(sass.compileString('@use "core";', { loadPaths: [SCSS] }).css, [
+      ':root',
+    ]);
+    const item = styleOfSelector('components/dropdown', '.cyber-dropdown__item');
+    const lineHeight = Number(styleOfSelector('core/base', 'body')['line-height']);
+    const row = 2 * largest(item['font-size']) * lineHeight + 2 * largest(item['padding']);
+    expect(row).toBeGreaterThan(3.5);
+    // The padding and border of the menu; for a popover its gap as well
+    const frame = 0.75;
+    // Under a bar at the top of the screen, and on the larger side of a button in the middle of it
+    expect((Number(menu) - 1) * row + frame).toBeLessThanOrEqual(screen - 6);
+    expect((Number(popover) - 1) * row + frame + 0.5).toBeLessThanOrEqual((screen - 2.75) / 2);
     // An open submenu or tooltip must not decide: the menu would jump back to its top
     expect(rule.selector).not.toMatch(/open|:hover|:focus/);
   });

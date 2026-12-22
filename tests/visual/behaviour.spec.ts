@@ -72,8 +72,10 @@ test('a new site theme reaches a preview without running its script again', asyn
   await expect(preview.locator('body')).toHaveAttribute('data-runs', '1');
 });
 
-test('a preview that has gone to another page comes back with the next edit', async ({ page }) => {
-  // The other page listens for messages, asks for a channel of its own, and tells what it hears.
+/** A page of another site, and markup that takes a preview there. Returns what that page hears. */
+const LEAVE = `<img src="data:," onerror="location = 'https://elsewhere.test/'">`;
+async function openElsewhere(page: Page) {
+  // It listens for messages, asks for a channel of its own, and tells what it hears.
   const heard: unknown[] = [];
   await page.exposeBinding('tell', (_, message: unknown) => heard.push(message));
   await page.route('https://elsewhere.test/', (route) =>
@@ -88,19 +90,65 @@ test('a preview that has gone to another page comes back with the next edit', as
       </script>`,
     })
   );
+  return heard;
+}
+
+test('a preview that has gone to another page comes back with the next edit', async ({ page }) => {
+  const heard = await openElsewhere(page);
   const preview = await edit(page, 'components/avatar');
   const editor = page.getByLabel('Edit HTML');
-  const leave = `<img src="data:," onerror="location = 'https://elsewhere.test/'">`;
-  await editor.fill(leave);
+  await editor.fill(LEAVE);
   await expect(preview.locator('#elsewhere')).toBeVisible();
   await editor.fill('<p id="draft">private draft</p>');
   await expect(preview.locator('#draft')).toBeVisible();
 
-  await editor.fill(leave);
+  await editor.fill(LEAVE);
   await expect(preview.locator('#elsewhere')).toBeVisible();
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(preview.locator('.cyber-avatar').first()).toBeVisible();
   expect(heard).toEqual([]);
+});
+
+/** Types the way out and goes on as soon as the frame has left, before the site has noticed. */
+async function leavePreview(page: Page) {
+  const left = page.waitForEvent('framenavigated', (frame) => frame.url().includes('elsewhere'));
+  await page.getByLabel('Edit HTML').fill(LEAVE);
+  await left;
+}
+
+test('a preview comes back when Reset follows at once', async ({ page }) => {
+  await openElsewhere(page);
+  const preview = await edit(page, 'components/avatar');
+  await leavePreview(page);
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(preview.locator('.cyber-avatar').first()).toBeVisible();
+});
+
+test('a preview comes back to a draft that it came back to before', async ({ page }) => {
+  await openElsewhere(page);
+  const preview = await edit(page, 'components/avatar');
+  const editor = page.getByLabel('Edit HTML');
+  const draft = '<p id="draft">draft</p>';
+  await leavePreview(page);
+  await page.waitForTimeout(1500); // longer than the page has to answer
+  await editor.fill(draft);
+  await expect(preview.locator('#draft')).toBeVisible();
+  await leavePreview(page);
+  await editor.fill(draft);
+  await expect(preview.locator('#draft')).toBeVisible();
+});
+
+test('a preview that leaves by itself is not opened over and over', async ({ page }) => {
+  await openElsewhere(page);
+  const preview = await edit(page, 'components/avatar');
+  let visits = 0;
+  page.on('framenavigated', (frame) => {
+    if (frame.url().includes('elsewhere')) visits += 1;
+  });
+  await page.getByLabel('Edit HTML').fill(LEAVE);
+  await expect(preview.locator('#elsewhere')).toBeVisible();
+  await page.waitForTimeout(5000);
+  expect(visits).toBeLessThanOrEqual(2);
 });
 
 test('a preview keeps its page from one edit to the next', async ({ page }) => {
@@ -555,30 +603,47 @@ test.describe('scripts of the examples', () => {
       await page.goto('./components/tooltip');
       const example = page.locator(`#${form}`);
       const host = example.locator('.site-example__preview .cyber-tooltip').first();
-      const opacity = () =>
-        host.evaluate((element, part) => {
-          const inside = part.startsWith('.') ? element.querySelector(part) : null;
-          return getComputedStyle(inside ?? element, inside ? null : part).opacity;
-        }, bubble);
-      await page.evaluate(() => {
-        document.addEventListener('transitionend', ({ propertyName }) => {
-          document.body.dataset.ended = `${document.body.dataset.ended ?? ''} ${propertyName}`;
-        });
-      });
-      // More than one try: on a busy machine Chrome cancels a few in a hundred, when a frame takes
-      // longer than the 20ms of the transition.
-      await expect(async () => {
+      const look = (property: 'display' | 'opacity') =>
+        host.evaluate(
+          (element, [part, name]) => {
+            const inside = part.startsWith('.') ? element.querySelector(part) : null;
+            return getComputedStyle(inside ?? element, inside ? null : part)[name];
+          },
+          [bubble, property] as const
+        );
+      // How the bubble's own fade ended. Its button has transitions too.
+      await host.evaluate((element, part) => {
+        const inside = part.startsWith('.') ? element.querySelector(part) : null;
+        for (const type of ['transitionend', 'transitioncancel'] as const) {
+          document.addEventListener(type, ({ target, pseudoElement, propertyName }) => {
+            if (target !== (inside ?? element) || pseudoElement !== (inside ? '' : part)) return;
+            if (propertyName === 'opacity') document.body.dataset.closed = type;
+          });
+        }
+      }, bubble);
+
+      const openAndClose = async () => {
         await example.getByRole('button', { name: /^Edit/ }).focus();
         await page.keyboard.press('Tab');
-        await expect.poll(opacity).toBe('1');
+        await expect.poll(() => look('opacity')).toBe('1');
         await page.evaluate(async () => {
+          // The style is ahead of the picture, and what was never drawn has nothing to fade out.
           for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
-          delete document.body.dataset.ended;
+          delete document.body.dataset.closed;
         });
         await page.keyboard.press('Shift+Tab');
-        const ended = page.locator('body');
-        await expect(ended).toHaveAttribute('data-ended', /opacity/, { timeout: 2000 });
-      }).toPass({ timeout: 30_000 });
+        const body = page.locator('body');
+        await expect(body).toHaveAttribute('data-closed', /^transition(end|cancel)$/);
+        await expect.poll(() => look('display')).toBe('none');
+        return body.getAttribute('data-closed');
+      };
+      // On a busy machine Chrome cancels a few in a hundred, when a frame takes longer than the
+      // 20ms of the transition. The bubble is gone all the same.
+      const closes = [await openAndClose()];
+      while (closes.length < 10 && !closes.includes('transitionend')) {
+        closes.push(await openAndClose());
+      }
+      expect(closes).toContain('transitionend');
     });
   }
 
