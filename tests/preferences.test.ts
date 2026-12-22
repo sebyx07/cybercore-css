@@ -143,4 +143,17 @@ describe('themes/motion', () => {
       ].sort()
     );
   });
+
+  it('still fires transitionend where pages wait for it to remove what closed', () => {
+    const attribute = ':is([data-motion=reduce], [data-motion=reduce] *)';
+    const waiting = [
+      '.cyber-modal',
+      '.cyber-modal__dialog',
+      '.cyber-dropdown__menu',
+      '.cyber-tooltip__content',
+    ];
+    expect(rules('transition-duration', '0.01ms').sort()).toEqual(
+      waiting.flatMap((selector) => [`system ${selector}`, `${selector}${attribute}`]).sort()
+    );
+  });
 });

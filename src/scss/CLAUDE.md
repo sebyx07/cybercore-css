@@ -73,7 +73,7 @@ Order, lowest priority first: `reset, base, theme, components, utilities`. Token
 
 ## Motion
 
-- Time everything with `--duration-*` and `--ease-*`. Under `prefers-reduced-motion: reduce` or `data-motion="reduce"` the duration tokens become `0ms`, and `themes/_motion.scss` zeroes every `transition-duration`: a partial needs no `transition: none` guard.
+- Time everything with `--duration-*` and `--ease-*`. Under `prefers-reduced-motion: reduce` or `data-motion="reduce"` the duration tokens become `0ms`, and `themes/_motion.scss` zeroes every `transition-duration`: a partial needs no `transition: none` guard. Only what pages remove on `transitionend` (modal, dropdown menu, tooltip) keeps `0.01ms` there.
 - That does not stop a keyframe loop. Each rule that animates, or travels on hover, gets `@include cyber.when-reduced-motion { animation: none; }` (`@use "../abstracts/mixins" as cyber;`), with a static end state that still reads: a spinner stays visible, a skeleton keeps its fill. The mixin covers the system setting, the attribute on an ancestor and the attribute on the element itself. Include it in the element's rule and nest `&::after` inside it. `tests/preferences.test.ts` checks every module.
 - Never `transition: all`. Animate `transform` and `opacity`; no layout properties, no large animated `box-shadow`. A pattern that has to repaint does it in `steps()`, not on every frame.
 - Nothing flashes more than three times a second (WCAG 2.3.1): glitch and flicker effects stay under it.

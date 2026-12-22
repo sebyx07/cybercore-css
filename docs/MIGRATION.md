@@ -44,9 +44,15 @@ Muted, magenta and scarlet text now reach 4.5:1 on every surface. For that:
 - `--color-success-soft`, `--color-warning-soft`, `--color-danger-soft`, `--color-info-soft` and `--color-accent-soft` are opaque: 13% of the hue mixed into `--color-bg-primary`. If you lay one over a picture or another surface, use `color-mix(in srgb, var(--color-danger) 13%, transparent)` there.
 - `--cyber-cyan-800` is `#007a88`. It was darker than `--cyber-cyan-900`. No component uses it.
 
+Badges, `cyber-status` and tab badges are opaque for the same reason. You see it where one lies on a picture or a coloured surface.
+
 ### `hidden` always hides
 
 `[hidden]` wins over component and utility classes that set `display`. If a script shows an element by adding a class, let it remove the attribute as well.
+
+### Long dropdown menus scroll
+
+A `cyber-dropdown__menu` taller than the screen scrolls inside itself, so content that reaches out of a menu is cut off. A menu that holds another dropdown or a tooltip is left as it was.
 
 ### Long words break
 
@@ -57,6 +63,8 @@ Muted, magenta and scarlet text now reach 4.5:1 on every surface. For that:
 `cyber-scanlines--scroll` moves, `cyber-scanlines--flicker` no longer fades the lines almost away, and the holo card moves in small steps, which halves its cost.
 
 ### New names
+
+`violet`, `ice` and `scarlet` are now built-in values of `data-theme`. If your own theme has one of these names, rename it, or set `--color-accent`, `--color-accent-light` and `--color-accent-dark` in it.
 
 The framework now also styles these blocks: `cyber-app`, `cyber-avatar`, `cyber-beam`, `cyber-carousel`, `cyber-chip`, `cyber-code`, `cyber-command`, `cyber-crt`, `cyber-dl`, `cyber-drawer`, `cyber-empty`, `cyber-file`, `cyber-grid-floor`, `cyber-hologram`, `cyber-kbd`, `cyber-list`, `cyber-marquee`, `cyber-meter`, `cyber-popover`, `cyber-rating`, `cyber-reveal`, `cyber-segmented`, `cyber-sidebar`, `cyber-stepper`, `cyber-timeline`, `cyber-toolbar`, `cyber-typing`. If you gave one of these names to a class of your own, rename yours: your rules still win, but properties you do not set now come from the framework.
 

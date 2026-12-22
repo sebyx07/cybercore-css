@@ -9,6 +9,7 @@
 // (a hover lift).
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "../abstracts/tokens";
 
 @mixin reduced-motion {
@@ -46,6 +47,17 @@
     *::after,
     *::backdrop {
       transition-duration: 0s;
+    }
+  }
+
+  // Pages take a dialog or a menu out of the document on `transitionend`, which a transition of
+  // zero never fires. These keep one too short to see.
+  .cyber-modal,
+  .cyber-modal__dialog,
+  .cyber-dropdown__menu,
+  .cyber-tooltip__content {
+    @include cyber.when-reduced-motion {
+      transition-duration: 0.01ms;
     }
   }
 }
