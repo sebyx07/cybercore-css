@@ -283,6 +283,50 @@ describe('the edge of a control', () => {
   });
 });
 
+/** Whether an element, the last of `path`, matches: `path` is the element inside its ancestors. */
+function matches(selector: string, path: string[][], hovered: boolean): boolean {
+  const [subject = [], ...outer] = compounds(selector).reverse();
+  const own = path.at(-1) ?? [];
+  const fits = subject.every((simple) => {
+    const [, name, list = ''] = /^:(where|is|not)\((.*)\)$/.exec(simple) ?? [];
+    if (!name) return simple === '*' || own.includes(simple) || (hovered && simple === ':hover');
+    const any = list.split(/,\s*(?![^(]*\))/).some((one) => matches(one, path, hovered));
+    return any === (name !== 'not');
+  });
+  if (!fits) return false;
+  // Any ancestor will do: no rule for links uses a combinator
+  let depth = path.length - 1;
+  return outer.every((compound) => {
+    while (depth > 0) {
+      if (matches(compound.join(''), path.slice(0, depth--), hovered)) return true;
+    }
+    return false;
+  });
+}
+
+/** The colour the cascade gives a link without a class inside the elements of `ancestors`. */
+function linkColour(css: postcss.Root, ancestors: string[][], hovered: boolean): string {
+  const layers = ['base', 'components'];
+  let best = [-1, -1];
+  let colour = '';
+  css.walkDecls('color', (decl) => {
+    const rule = decl.parent as postcss.Rule;
+    if (conditions(rule).some((name) => name !== '@media (hover: hover)' || !hovered)) return;
+    let up: postcss.Node | undefined = rule;
+    while (up && !(up.type === 'atrule' && (up as postcss.AtRule).name === 'layer')) up = up.parent;
+    const layer = layers.indexOf((up as postcss.AtRule | undefined)?.params ?? '');
+    for (const selector of rule.selectors) {
+      if (!matches(selector, [...ancestors, ['a', '[href]']], hovered)) continue;
+      const weight = [layer, specificity(selector)];
+      const [byLayer = 0, bySelector = 0] = weight.map((value, i) => value - (best[i] ?? 0));
+      if ((byLayer || bySelector) < 0) continue;
+      best = weight;
+      colour = decl.value;
+    }
+  });
+  return colour;
+}
+
 describe('text on the fills behind it', () => {
   it.each(COMPONENTS)('%s reads in every state, colour and theme', (module) => {
     expect(failures(module)).toEqual([]);
@@ -357,27 +401,61 @@ describe('text on the fills behind it', () => {
     }
   });
 
-  // Cells hold plain links, in the colour the row is tinted with
-  it.each(['tr.row-highlight', 'tr.row-selected', 'tr[aria-selected=true]'])(
-    'a link reads in %s of a table',
-    (row) => {
-      const table = partsOf('components/tables').get('.cyber-table')?.get('.cyber-table')?.own;
-      const css = sass.compile(join(SCSS, 'components/_tables.scss')).css;
-      const fills: string[] = [];
-      postcss.parse(css).walkRules((rule) => {
-        if (!rule.selectors.includes(`.cyber-table ${row}`)) return;
-        rule.walkDecls('background', (decl) => void fills.push(decl.value));
+  describe('a plain link in a table', () => {
+    const css = postcss.parse(
+      sass.compileString('@use "cybercore"; @use "effects/hologram";', { loadPaths: [SCSS] }).css
+    );
+    const cell = [['table', '.cyber-table'], ['tbody'], ['tr'], ['td']];
+
+    // The colour of the table and the accent of the page are chosen apart, so every link meets the
+    // tint of every row in any combination
+    it.each([false, true])('reads in every row of every table (hovered: %s)', (hovered) => {
+      const accents = ['var(--color-accent)'];
+      const rows: [string, string][] = [['a plain row', 'transparent']];
+      css.walkRules(/^\.cyber-table\b/, (rule) => {
+        rule.each((node) => {
+          if (node.type !== 'decl') return;
+          if (node.prop === '--table-accent') accents.push(node.value);
+          if (node.prop === 'background' && /\btr\b[^ ]*$/.test(rule.selector)) {
+            rows.push([rule.selector, node.value]);
+          }
+        });
       });
-      expect(fills).toHaveLength(1);
+      expect(accents.length).toBeGreaterThan(4);
+      expect(rows.length).toBeGreaterThan(5);
+      const ink = linkColour(css, cell, hovered);
+      const faint: string[] = [];
       for (const [theme, themed] of themes) {
-        const tokens = merge(themed, table);
-        for (const surface of SURFACES) {
-          const ratio = contrast('var(--color-link)', [surface, ...fills], tokens);
-          expect(ratio, `${theme} on ${surface}`).toBeGreaterThanOrEqual(AA_TEXT);
+        for (const accent of accents) {
+          const tokens = merge(themed, new Map([['--table-accent', accent]]));
+          for (const [row, fill] of rows) {
+            const worst = Math.min(...SURFACES.map((one) => contrast(ink, [one, fill], tokens)));
+            if (worst < AA_TEXT) faint.push(`${row}, ${accent}, ${theme}: ${worst.toFixed(2)}`);
+          }
         }
       }
-    }
-  );
+      expect(faint).toEqual([]);
+    });
+
+    // Measured above, on the fill of the component
+    it('keeps the colour of the component it is in', () => {
+      const hosts = new Set<string>();
+      css.walkDecls('color', (decl) => {
+        for (const selector of (decl.parent as postcss.Rule).selectors) {
+          const host = /^(\.cyber-[\w-]+) a(:not\(\[class\]\))?$/.exec(selector)?.[1];
+          if (host) hosts.add(host);
+        }
+      });
+      expect([...hosts]).toEqual(expect.arrayContaining(['.cyber-badge', '.cyber-alert']));
+      for (const host of hosts) {
+        for (const hovered of [false, true]) {
+          const alone = linkColour(css, [['span', host]], hovered);
+          expect(alone, host).not.toContain('--color-link');
+          expect(linkColour(css, [...cell, ['span', host]], hovered), host).toBe(alone);
+        }
+      }
+    });
+  });
 
   it.each(['accent', 'success', 'warning', 'danger', 'info'])(
     '--color-%s reads on its -soft fill in every theme',

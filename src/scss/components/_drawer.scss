@@ -19,6 +19,7 @@
 // the drawer appears and disappears at once.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
 
 @layer components {
@@ -59,6 +60,10 @@
     transition-behavior: allow-discrete;
     translate: var(--drawer-away);
 
+    @include cyber.when-rtl {
+      --drawer-side: -1;
+    }
+
     &:not([open]) {
       display: none;
     }
@@ -69,10 +74,6 @@
       @starting-style {
         translate: var(--drawer-away);
       }
-    }
-
-    &:dir(rtl) {
-      --drawer-side: -1;
     }
 
     // Plate with both inner corners cut: accent sheet below, surface on top,
@@ -140,7 +141,7 @@
       inset-inline: 0 auto;
       padding-inline: 0 0.5rem;
 
-      &:dir(rtl) {
+      @include cyber.when-rtl {
         --drawer-side: 1;
       }
     }

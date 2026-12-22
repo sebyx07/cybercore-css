@@ -38,6 +38,31 @@ function trimSvg(svg: string): string {
   return /<svg\b[^]*<\/svg>/.exec(svg.replace(/<!--[^]*?-->/g, ''))?.[0] ?? svg.trim();
 }
 
+/** An `<svg>`: its attributes, where a quoted value may hold a `>`, and what is inside. */
+const SVG_ELEMENT = /^<svg\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^]*)<\/svg>$/;
+
+/** An attribute: its name, then its value with quotes or without. Reads every character once. */
+const ATTRIBUTE = /([^\s"'=/]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+))?/g;
+
+/**
+ * What a `<symbol>` takes over from the `<svg>` of its icon: the SVG 2 presentation attributes that
+ * children inherit or that act on the whole drawing, and what they are drawn in. Never an event
+ * handler. Left out: `cursor` and `pointer-events`, which draw nothing; `display`, which a symbol
+ * ignores; `transform`, which turns an `<svg>` around its centre, but a symbol around its corner in
+ * Chromium and Firefox; and those that only act on a gradient stop, a filter step, a mask or a run
+ * of text (`stop-color`, `flood-color`, `mask-type`, `baseline-shift`…).
+ */
+const DRAWING_ATTRIBUTES = new Set(
+  `viewBox preserveAspectRatio xml:space style
+  clip-path clip-rule color color-interpolation color-interpolation-filters color-rendering
+  direction dominant-baseline fill fill-opacity fill-rule filter font-family font-size
+  font-size-adjust font-stretch font-style font-variant font-weight image-rendering letter-spacing
+  marker-end marker-mid marker-start mask opacity overflow paint-order shape-rendering stroke
+  stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit
+  stroke-opacity stroke-width text-anchor text-decoration text-rendering visibility white-space
+  word-spacing writing-mode`.split(/\s+/)
+);
+
 /** The class, style and accessibility attributes every render helper puts on its `<svg>`. */
 function svgAttributes(name: string, variantClass: string, options: Partial<IconProps>): string {
   const { className, 'aria-label': ariaLabel, 'aria-hidden': ariaHidden } = options;
@@ -138,31 +163,44 @@ export function getIconSvg(icon: IconDefinition, variant: IconVariant = 'outline
 }
 
 /**
+ * The icon as a `<symbol>`. It keeps the attributes that draw the icon (viewBox, fill, stroke…): a
+ * `<use>` does not inherit them from anywhere else.
+ */
+function symbolOf(name: string, svg: string): string {
+  const [, attributes, content] = SVG_ELEMENT.exec(trimSvg(svg)) ?? [];
+  if (attributes === undefined) {
+    console.warn(`[CyberIcons] Icon "${name}" is not an <svg> element: left out of the sprite`);
+    return '';
+  }
+  const own = [...attributes.matchAll(ATTRIBUTE)]
+    .filter(([, key = '']) => DRAWING_ATTRIBUTES.has(key) || key.startsWith('xmlns:'))
+    .map(([pair]) => ` ${pair}`)
+    .join('');
+  return `<symbol id="cyber-icon-${escapeAttribute(name)}"${own}>${content}</symbol>`;
+}
+
+/**
  * Create a sprite sheet of all icons (for embedding once in HTML)
  */
 export function createSpriteSheet(): string {
   const symbols = Object.entries(icons)
-    .map(([name, def]) => {
-      // The symbol keeps the icon's own attributes (viewBox, fill, stroke…): a <use> does not
-      // inherit them from anywhere else
-      return trimSvg(def.svg)
-        .replace(/^<svg\b([^>]*)>/, (_tag, attributes: string) => {
-          const own = attributes.replace(/\s(id|xmlns|width|height)="[^"]*"/g, '');
-          return `<symbol id="cyber-icon-${escapeAttribute(name)}"${own}>`;
-        })
-        .replace(/<\/svg>$/, '</symbol>');
-    })
+    .map(([name, { svg }]) => symbolOf(name, svg))
+    .filter(Boolean)
     .join('\n');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">\n${symbols}\n</svg>`;
+  // Not `display: none`: Chromium and Safari then draw no mask, clip path, filter or gradient of an
+  // icon that points to its own <defs>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position: absolute;" aria-hidden="true">\n${symbols}\n</svg>`;
 }
 
 /**
  * Render icon using sprite reference (requires sprite sheet in DOM)
  */
 export function renderIconRef(name: string, options: Partial<IconProps> = {}): string {
+  // Browsers decode "%20" in a fragment. No encodeURIComponent(): Firefox does not find "é" that way
+  const fragment = escapeAttribute(name.replace(/%/g, '%25'));
   return `<svg ${svgAttributes(name, '', options)}>
-  <use href="#cyber-icon-${escapeAttribute(name)}"/>
+  <use href="#cyber-icon-${fragment}"/>
 </svg>`;
 }
 

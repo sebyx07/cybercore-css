@@ -72,13 +72,17 @@ test('a new site theme reaches a preview without running its script again', asyn
   await expect(preview.locator('body')).toHaveAttribute('data-runs', '1');
 });
 
-test('a page the preview navigates to is not sent the draft', async ({ page }) => {
-  // It listens for messages, and asks for a channel of its own.
+/** A page of another site, and markup that takes a preview there. Returns what that page hears. */
+const LEAVE = `<img src="data:," onerror="location = 'https://elsewhere.test/'">`;
+async function openElsewhere(page: Page) {
+  // It listens for messages, asks for a channel of its own, and tells what it hears.
+  const heard: unknown[] = [];
+  await page.exposeBinding('tell', (_, message: unknown) => heard.push(message));
   await page.route('https://elsewhere.test/', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<p id="heard">nothing</p><script>
-        const hear = (event) => { document.getElementById('heard').textContent = JSON.stringify(event.data); };
+      body: `<p id="elsewhere">Elsewhere</p><script>
+        const hear = (event) => window.tell(event.data ?? null);
         addEventListener('message', hear);
         const { port1, port2 } = new MessageChannel();
         port1.onmessage = hear;
@@ -86,13 +90,74 @@ test('a page the preview navigates to is not sent the draft', async ({ page }) =
       </script>`,
     })
   );
+  return heard;
+}
+
+test('a preview that has gone to another page comes back with the next edit', async ({ page }) => {
+  const heard = await openElsewhere(page);
   const preview = await edit(page, 'components/avatar');
   const editor = page.getByLabel('Edit HTML');
-  await editor.fill(`<img src="data:," onerror="location = 'https://elsewhere.test/'">`);
-  await expect(preview.locator('#heard')).toBeVisible();
-  await editor.fill('<p>private draft</p>');
-  await page.waitForTimeout(500); // longer than the editor's debounce
-  await expect(preview.locator('#heard')).toHaveText('nothing');
+  await editor.fill(LEAVE);
+  await expect(preview.locator('#elsewhere')).toBeVisible();
+  await editor.fill('<p id="draft">private draft</p>');
+  await expect(preview.locator('#draft')).toBeVisible();
+
+  await editor.fill(LEAVE);
+  await expect(preview.locator('#elsewhere')).toBeVisible();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(preview.locator('.cyber-avatar').first()).toBeVisible();
+  expect(heard).toEqual([]);
+});
+
+/** Types the way out and goes on as soon as the frame has left, before the site has noticed. */
+async function leavePreview(page: Page) {
+  const left = page.waitForEvent('framenavigated', (frame) => frame.url().includes('elsewhere'));
+  await page.getByLabel('Edit HTML').fill(LEAVE);
+  await left;
+}
+
+test('a preview comes back when Reset follows at once', async ({ page }) => {
+  await openElsewhere(page);
+  const preview = await edit(page, 'components/avatar');
+  await leavePreview(page);
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(preview.locator('.cyber-avatar').first()).toBeVisible();
+});
+
+test('a preview comes back to a draft that it came back to before', async ({ page }) => {
+  await openElsewhere(page);
+  const preview = await edit(page, 'components/avatar');
+  const editor = page.getByLabel('Edit HTML');
+  const draft = '<p id="draft">draft</p>';
+  await leavePreview(page);
+  await page.waitForTimeout(1500); // longer than the page has to answer
+  await editor.fill(draft);
+  await expect(preview.locator('#draft')).toBeVisible();
+  await leavePreview(page);
+  await editor.fill(draft);
+  await expect(preview.locator('#draft')).toBeVisible();
+});
+
+test('a preview that leaves by itself is not opened over and over', async ({ page }) => {
+  await openElsewhere(page);
+  const preview = await edit(page, 'components/avatar');
+  let visits = 0;
+  page.on('framenavigated', (frame) => {
+    if (frame.url().includes('elsewhere')) visits += 1;
+  });
+  await page.getByLabel('Edit HTML').fill(LEAVE);
+  await expect(preview.locator('#elsewhere')).toBeVisible();
+  await page.waitForTimeout(5000);
+  expect(visits).toBeLessThanOrEqual(2);
+});
+
+test('a preview keeps its page from one edit to the next', async ({ page }) => {
+  const preview = await edit(page, 'components/avatar');
+  await preview.locator('html').evaluate((root) => (root.dataset.mine = ''));
+  await page.getByLabel('Edit HTML').fill('<p id="draft">draft</p>');
+  await expect(preview.locator('#draft')).toBeVisible();
+  await page.waitForTimeout(2500); // longer than the page has to answer
+  await expect(preview.locator('html')).toHaveAttribute('data-mine');
 });
 
 test('the theme builder previews its own theme, not the accent of the site', async ({ page }) => {
@@ -348,6 +413,15 @@ for (const { name, route, copy } of [
   });
 }
 
+test('the editor of a new component says so too', async ({ page }) => {
+  await edit(page, 'components/command');
+  const buttons = page.getByRole('button', { name: /^Copy edited/ });
+  await expect(buttons).toHaveCount(2);
+  for (const button of await buttons.all()) {
+    await (PENDING ? expect(button).toBeDisabled() : expect(button).toBeEnabled());
+  }
+});
+
 test('what npm has can be copied', async ({ page }) => {
   await page.goto('./components/buttons');
   const buttons = page.getByRole('button', { name: /^Copy .* code$/ });
@@ -487,6 +561,92 @@ test.describe('scripts of the examples', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('app: a sidebar opened on a narrow window becomes its column on a wide one', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 600, height: 700 });
+    await page.goto('./components/app');
+    const shell = page.locator('.site-example__preview .cyber-app');
+    const sidebar = shell.locator('.cyber-app__sidebar');
+    await shell.scrollIntoViewIfNeeded();
+    await shell.getByRole('button', { name: 'Menu' }).click();
+    await expect(sidebar).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Where it is, is where it would have been without the menu.
+    const places = () =>
+      shell.evaluate((element) => {
+        const box = (part: string) => element.querySelector(part)?.getBoundingClientRect();
+        const [panel, body, main] = [
+          box('.cyber-app__sidebar'),
+          box('.cyber-app__body'),
+          box('.cyber-app__main'),
+        ];
+        if (!panel || !body || !main) return null;
+        return {
+          open: element.querySelector('.cyber-app__sidebar')?.matches(':popover-open'),
+          fromStart: Math.round(panel.left - body.left),
+          fromTop: Math.round(panel.top - body.top),
+          toMain: Math.round(main.left - panel.right),
+        };
+      });
+    await expect.poll(places).toEqual({ open: true, fromStart: 0, fromTop: 0, toMain: 0 });
+    await page.keyboard.press('Escape');
+    await expect.poll(places).toEqual({ open: false, fromStart: 0, fromTop: 0, toMain: 0 });
+  });
+
+  // A script may take the bubble out once it has closed.
+  for (const { form, bubble } of [
+    { form: 'attribute', bubble: '::after' },
+    { form: 'element', bubble: '.cyber-tooltip__content' },
+  ]) {
+    test(`tooltip: the ${form} form fires transitionend under reduced motion`, async ({ page }) => {
+      await page.goto('./components/tooltip');
+      const example = page.locator(`#${form}`);
+      const host = example.locator('.site-example__preview .cyber-tooltip').first();
+      const look = (property: 'display' | 'opacity') =>
+        host.evaluate(
+          (element, [part, name]) => {
+            const inside = part.startsWith('.') ? element.querySelector(part) : null;
+            return getComputedStyle(inside ?? element, inside ? null : part)[name];
+          },
+          [bubble, property] as const
+        );
+      // How the bubble's own fade ended. Its button has transitions too.
+      await host.evaluate((element, part) => {
+        const inside = part.startsWith('.') ? element.querySelector(part) : null;
+        for (const type of ['transitionend', 'transitioncancel'] as const) {
+          document.addEventListener(type, ({ target, pseudoElement, propertyName }) => {
+            if (target !== (inside ?? element) || pseudoElement !== (inside ? '' : part)) return;
+            if (propertyName === 'opacity') document.body.dataset.closed = type;
+          });
+        }
+      }, bubble);
+
+      const openAndClose = async () => {
+        await example.getByRole('button', { name: /^Edit/ }).focus();
+        await page.keyboard.press('Tab');
+        await expect.poll(() => look('opacity')).toBe('1');
+        await page.evaluate(async () => {
+          // The style is ahead of the picture, and what was never drawn has nothing to fade out.
+          for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+          delete document.body.dataset.closed;
+        });
+        await page.keyboard.press('Shift+Tab');
+        const body = page.locator('body');
+        await expect(body).toHaveAttribute('data-closed', /^transition(end|cancel)$/);
+        await expect.poll(() => look('display')).toBe('none');
+        return body.getAttribute('data-closed');
+      };
+      // On a busy machine Chrome cancels a few in a hundred, when a frame takes longer than the
+      // 20ms of the transition. The bubble is gone all the same.
+      const closes = [await openAndClose()];
+      while (closes.length < 10 && !closes.includes('transitionend')) {
+        closes.push(await openAndClose());
+      }
+      expect(closes).toContain('transitionend');
+    });
+  }
+
   test('tabs: every tab can be reached with the keyboard', async ({ page }) => {
     await openExamples(page, 'components/tabs');
     const reached = new Set<string>();
@@ -539,6 +699,28 @@ test.describe('scripts of the examples', () => {
 });
 
 test.describe('edit mode', () => {
+  test('keeps the draft while the editor is closed, until Reset', async ({ page }) => {
+    await edit(page, 'components/command');
+    const toggle = page.getByRole('button', { name: 'Edit Command palette' });
+    const html = page.getByLabel('Edit HTML');
+    const js = page.getByLabel('Edit JavaScript');
+    const original = await html.inputValue();
+    await html.fill('<p>my draft</p>');
+    await js.fill('let mine;');
+    await toggle.click();
+    await expect(html).toBeHidden();
+    // The page goes on showing the example itself.
+    await expect(page.getByRole('button', { name: 'Open command palette' })).toBeVisible();
+    await toggle.click();
+    await expect(html).toHaveValue('<p>my draft</p>');
+    await expect(js).toHaveValue('let mine;');
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(html).toHaveValue(original);
+    await toggle.click();
+    await toggle.click();
+    await expect(html).toHaveValue(original);
+  });
+
   test('runs a script as the page does: a return ends it', async ({ page }) => {
     const preview = await edit(page, 'components/command');
     await page

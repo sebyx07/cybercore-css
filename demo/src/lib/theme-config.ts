@@ -468,8 +468,8 @@ const CHECKS: Check[] = [
   },
   {
     label: 'Focus ring',
-    where: 'Every control, on Tab',
-    text: '--color-accent-light',
+    where: 'Buttons, fields and tabs, on Tab',
+    text: '--color-accent',
     on: [PAGE, PANEL],
     min: 3,
     hue: 'accent',

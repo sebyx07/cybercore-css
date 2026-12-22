@@ -14,13 +14,18 @@
 $core: ("core/layers", "core/variables");
 $themes: ("themes/accents", "themes/contrast", "themes/motion", "themes/print");
 $base: ("core/reset", "core/base", "core/typography");
+
+// Where the cascade leaves a choice, a module stands next to one it has rules in
+// common with (chip and badges, drawer and modal): the bundle compresses better.
 $components: (
   "components/buttons",
   "components/cards",
   "components/inputs",
   "components/switch",
   "components/progress",
+  "components/stepper",
   "components/badges",
+  "components/chip",
   "components/alerts",
   "components/toast",
   "components/tables",
@@ -30,12 +35,11 @@ $components: (
   "components/tabs",
   "components/accordion",
   "components/modal",
+  "components/drawer",
   "components/dropdown",
   "components/tooltip",
-  "components/drawer",
   "components/popover",
   "components/command",
-  "components/stepper",
   "components/sidebar",
   "components/toolbar",
   "components/segmented",
@@ -45,7 +49,6 @@ $components: (
   "components/spinner",
   "components/skeleton",
   "components/avatar",
-  "components/chip",
   "components/kbd",
   "components/list",
   "components/dl",

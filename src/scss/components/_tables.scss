@@ -244,6 +244,13 @@
       justify-content: flex-end;
     }
 
+    // The lighter accent reads on the tint of every row, also where the table has
+    // a colour of its own. Low specificity: a badge or an alert in a cell
+    // colours its links itself
+    :where(tbody a[href]:not([class])) {
+      color: var(--color-link-hover);
+    }
+
     // Highlight: accent bar painted inside the first cell (no layout shift)
     tr.row-highlight {
       background: kit.tint(var(--table-accent), 9%);

@@ -8,7 +8,9 @@
 @forward "inputs";
 @forward "switch";
 @forward "progress";
+@forward "stepper";
 @forward "badges";
+@forward "chip";
 @forward "alerts";
 @forward "toast";
 @forward "tables";
@@ -18,12 +20,11 @@
 @forward "tabs";
 @forward "accordion";
 @forward "modal";
+@forward "drawer";
 @forward "dropdown";
 @forward "tooltip";
-@forward "drawer";
 @forward "popover";
 @forward "command";
-@forward "stepper";
 @forward "sidebar";
 @forward "toolbar";
 @forward "segmented";
@@ -33,7 +34,6 @@
 @forward "spinner";
 @forward "skeleton";
 @forward "avatar";
-@forward "chip";
 @forward "kbd";
 @forward "list";
 @forward "dl";

@@ -371,6 +371,14 @@ describe('app', () => {
     const widened = style('app', open, wide);
     expect(panel.get('position')).toBe('fixed');
     expect(widened.get('inset')).toBe('var(--app-header, 3.75rem) auto auto');
+    // Under the header wherever the shell stands: it is as wide as the shell, and sticks like the
+    // column. Browsers without anchor positioning drop these and keep the window's corner.
+    expect(widened.get('inset-block')).toBe('anchor(outside) auto');
+    expect(widened.get('inset-inline')).toBe('anchor(inside) auto');
+    // Only the default anchor takes the panel along when the page scrolls
+    expect(widened.get('position-anchor')).toBe('--cyber-app');
+    expect(style('app', '.cyber-app__header').get('anchor-name')).toBe('--cyber-app');
+    expect(style('app', '.cyber-app').get('anchor-scope')).toBe('--cyber-app');
     // Everything the phone panel sets on the box has to be undone
     for (const property of ['border-inline-end', 'min-width', 'height', 'transition']) {
       expect(panel.has(property), property).toBe(true);

@@ -758,7 +758,7 @@ A ticker. Repeat the group once with `aria-hidden="true"` and keep the checkbox:
     <ul class="cyber-marquee__group"><li>Acid rain until 04:00</li><li>…</li></ul>
     <ul class="cyber-marquee__group" aria-hidden="true"><li>Acid rain until 04:00</li><li>…</li></ul>
   </div>
-  <label class="cyber-chip"><input type="checkbox"> Pause feed</label>
+  <label class="cyber-chip"><input type="checkbox"> Stop feed</label>
 </div>
 ```
 

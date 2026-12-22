@@ -203,15 +203,48 @@ describe('reveal', () => {
 });
 
 describe('marquee', () => {
-  it('pauses on hover, on focus inside and on a checked box', () => {
+  it('pauses on hover and on focus inside', () => {
     const paused: string[] = [];
     modules.marquee.walkRules((rule) => {
       if (valueOf(rule, 'animation-play-state') === 'paused') paused.push(...rule.selectors);
     });
-    expect(paused).toEqual([
-      '.cyber-marquee__track:hover',
-      '.cyber-marquee__track:focus-within',
-      '.cyber-marquee:has(:checked) .cyber-marquee__track',
+    expect(paused).toEqual(['.cyber-marquee__track:hover', '.cyber-marquee__track:focus-within']);
+  });
+
+  it('stands still when the box is checked, laid out as under reduced motion: nothing stays cut off', () => {
+    const rules = (host: string, element: string, media: string[]) => {
+      const found: string[] = [];
+      modules.marquee.walkRules((rule) => {
+        if (conditions(rule).join() !== media.join()) return;
+        for (const selector of rule.selectors) {
+          if (selector.startsWith(host + element)) {
+            found.push(`${selector.slice(host.length)} {${rule.nodes.join('; ')}}`);
+          }
+        }
+      });
+      return found;
+    };
+    for (const element of ['.cyber-marquee__track', '.cyber-marquee__group']) {
+      const reduced = rules('', element, [REDUCED]);
+      expect(reduced.length).toBeGreaterThan(0);
+      expect(rules('.cyber-marquee:has(:checked) ', element, [])).toEqual(reduced);
+    }
+  });
+
+  it('breaks a word that is wider than the marquee when it stands still', () => {
+    // `break-word`, from the page, is no help: the group would still be as wide as the word
+    const broken: string[] = [];
+    modules.marquee.walkDecls('overflow-wrap', (decl) => {
+      expect(decl.value).toBe('anywhere');
+      broken.push(...conditions(decl), ...(decl.parent as postcss.Rule).selectors);
+    });
+    expect(broken).toEqual([
+      REDUCED,
+      '.cyber-marquee__group',
+      '.cyber-marquee__group:is([data-motion=reduce], [data-motion=reduce] *)',
+      '@media print',
+      '.cyber-marquee__group',
+      '.cyber-marquee:has(:checked) .cyber-marquee__group',
     ]);
   });
 
@@ -240,6 +273,7 @@ describe('marquee', () => {
       '.cyber-marquee__group:is([data-motion=reduce], [data-motion=reduce] *)[aria-hidden=true]',
       '@media print',
       '.cyber-marquee__group[aria-hidden=true]',
+      '.cyber-marquee:has(:checked) .cyber-marquee__group[aria-hidden=true]',
     ]);
   });
 });

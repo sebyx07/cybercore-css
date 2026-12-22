@@ -9,6 +9,8 @@ interface CodeEditorProps {
   value: string;
   language: CodeLanguage;
   title: string;
+  /** Why the code does not work yet: CopyButton shows it. */
+  pending?: string;
   onChange: (value: string) => void;
 }
 
@@ -17,7 +19,7 @@ interface CodeEditorProps {
  * scroller, so they cannot drift apart. Tab keeps moving focus: an editor that
  * swallows it is a keyboard trap.
  */
-function CodeEditor({ value, language, title, onChange }: CodeEditorProps) {
+function CodeEditor({ value, language, title, pending, onChange }: CodeEditorProps) {
   const id = useId();
 
   return (
@@ -26,7 +28,7 @@ function CodeEditor({ value, language, title, onChange }: CodeEditorProps) {
         <label className="site-code__title" htmlFor={id}>
           Edit {title}
         </label>
-        <CopyButton text={value} label={`Copy edited ${title} code`} />
+        <CopyButton text={value} label={`Copy edited ${title} code`} pending={pending} />
       </div>
       <div className="site-editor__scroll">
         <pre className="site-editor__layer" aria-hidden="true">

@@ -47,6 +47,7 @@ port.onmessage = (event) => {
     document.body.replaceChildren(draft.content);
     for (const element of autofocus) element.setAttribute('autofocus', '');
   }
+  post({ type: 'shown' });
   // Once per document: a new theme is no reason to run it again.
   if (js && !started) {
     started = true;
@@ -113,11 +114,13 @@ export function previewDocument(stylesheet: string, fonts: string, origin: strin
 </html>`;
 }
 
-export type FrameMessage = { type: 'size'; height: number } | { type: 'error'; message: string };
+export type FrameMessage =
+  { type: 'shown' } | { type: 'size'; height: number } | { type: 'error'; message: string };
 
 /** Checks a message from the frame. The code in it is the visitor's, so nothing is assumed. */
 export function parseFrameMessage(data: unknown): FrameMessage | null {
   if (typeof data !== 'object' || data === null || !('type' in data)) return null;
+  if (data.type === 'shown') return { type: 'shown' };
   if (data.type === 'size' && 'height' in data && typeof data.height === 'number') {
     return Number.isFinite(data.height) ? { type: 'size', height: data.height } : null;
   }

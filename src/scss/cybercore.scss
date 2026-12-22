@@ -28,7 +28,9 @@
 @use "components/inputs";
 @use "components/switch";
 @use "components/progress";
+@use "components/stepper";
 @use "components/badges";
+@use "components/chip";
 @use "components/alerts";
 @use "components/toast";
 @use "components/tables";
@@ -38,12 +40,11 @@
 @use "components/tabs";
 @use "components/accordion";
 @use "components/modal";
+@use "components/drawer";
 @use "components/dropdown";
 @use "components/tooltip";
-@use "components/drawer";
 @use "components/popover";
 @use "components/command";
-@use "components/stepper";
 @use "components/sidebar";
 @use "components/toolbar";
 @use "components/segmented";
@@ -53,7 +54,6 @@
 @use "components/spinner";
 @use "components/skeleton";
 @use "components/avatar";
-@use "components/chip";
 @use "components/kbd";
 @use "components/list";
 @use "components/dl";

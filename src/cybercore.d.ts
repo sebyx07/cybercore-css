@@ -2,24 +2,11 @@
  * CYBERCORE CSS - Type Definitions
  *
  * This is a pure CSS framework. These type definitions are provided
- * for TypeScript projects that import the CSS. Class and token names as string unions:
- * `cybercore-css/classes` and `cybercore-css/tokens`.
+ * for TypeScript projects that import the CSS for its effect: `import 'cybercore-css';`.
+ * Class and token names as string unions: `cybercore-css/classes` and `cybercore-css/tokens`.
  *
  * @packageDocumentation
  */
-
-/**
- * What `import 'cybercore-css'` gives you.
- *
- * @example
- * ```typescript
- * import 'cybercore-css';
- * // or
- * import 'cybercore-css/dist/cybercore.min.css';
- * ```
- */
-declare const styles: string;
-export default styles;
 
 /**
  * The design tokens: every CSS custom property `core/variables` defines on `:root`

@@ -88,7 +88,7 @@ ${TICKER.map((line) => `      <li>${line}</li>`).join('\n')}
 const marquee: ModuleDoc = {
   slug: 'marquee',
   name: 'Marquee',
-  summary: 'An endless ticker that pauses on hover, on focus and with a checkbox.',
+  summary: 'An endless ticker that pauses on hover and on focus, and stops with a checkbox.',
   behaviour: 'no-js',
   thumbnail: `<div class="cyber-marquee cyber-font-mono">
   <div class="cyber-marquee__track">
@@ -101,24 +101,24 @@ ${tickerGroup(' aria-hidden="true"')}
       id: 'basic',
       title: 'Net feed',
       description:
-        'Repeat the group once with `aria-hidden="true"`: the copy fills the gap while the first one leaves. A checkbox anywhere in `cyber-marquee` pauses it.',
+        'Repeat the group once with `aria-hidden="true"`: the copy fills the gap while the first one leaves. A checkbox anywhere in `cyber-marquee` stops it: the copy goes away and the items wrap.',
       html: `<div class="cyber-marquee cyber-font-mono" role="region" aria-label="Net feed">
   <div class="cyber-marquee__track">
 ${tickerGroup('')}
 ${tickerGroup(' aria-hidden="true"')}
   </div>
-  <label class="cyber-chip"><input type="checkbox"> Pause feed</label>
+  <label class="cyber-chip"><input type="checkbox"> Stop feed</label>
 </div>`,
     },
   ],
   accessibility: [
-    'Keep the pause checkbox. Text that moves for more than five seconds needs a way to stop it that works without a mouse (WCAG 2.2.2).',
+    'Keep the checkbox. Text that moves for more than five seconds needs a way to stop it that works without a mouse (WCAG 2.2.2).',
     'Under reduced motion the ticker stops, the copy disappears and the items wrap, so all of them can be read.',
     'The copy is hidden from assistive tech. If the items are links, add `inert` to the copy as well, or the keyboard visits each link twice.',
     'Set `--marquee-duration` so a line can be read comfortably. Longer lists need more time.',
   ],
   keyboard: [
-    { keys: 'Space', action: 'On the checkbox: pauses and resumes.' },
+    { keys: 'Space', action: 'On the checkbox: stops the ticker and starts it again.' },
     { keys: 'Tab', action: 'Focus on a link inside the ticker pauses it until focus leaves.' },
   ],
 };
