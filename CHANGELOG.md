@@ -8,6 +8,72 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 
 ## [Unreleased]
 
+### Added
+
+- **Application components:** app shell whose menu needs no script (`cyber-app`), sidebar with nested groups and an icon rail (`cyber-sidebar`), toolbar (`cyber-toolbar`), stepper (`cyber-stepper`), segmented control (`cyber-segmented`).
+- **Overlays:** drawer on native `<dialog>` (`cyber-drawer`), popover on the native `popover` attribute (`cyber-popover`), command palette (`cyber-command`).
+- **Content components:** `cyber-avatar`, `cyber-chip`, `cyber-kbd`, `cyber-list`, `cyber-dl`, `cyber-timeline`, `cyber-code`, `cyber-empty`, `cyber-carousel`.
+- **Form and data components:** `cyber-rating`, `cyber-file` with a drop area (`cyber-file-zone`), and `cyber-meter` on native `<meter>`.
+- **Effects:** `cyber-beam`, `cyber-reveal` and `cyber-marquee`; loaded on demand, outside the default stylesheet: `cyber-typing`, `cyber-hologram`, `cyber-grid-floor` and `cyber-crt`.
+- **Themes:** `violet`, `ice` and `scarlet` for `data-theme`.
+- **Print stylesheet:** printed pages use dark ink on white, without glows, overlays and animation.
+- `--cut-scale`: one token resizes every cut corner. 0 is square, 1 the default. Set on part of a page it resizes the components there, not the `--clip-*` tokens.
+- `--app-sidebar` sets the width of the app shell's sidebar.
+- Sass mixins `when-reduced-motion` and `when-more-contrast`, for rules that follow both the system setting and the attribute.
+- `dist/cybercore.full.min.css`: one stylesheet with every component, effect and utility.
+- `dist/modules/`: one stylesheet per component, effect and utility family, for pages that load only what they use.
+- `cybercore-css/tailwind.css`: a Tailwind CSS v4 theme on the Cybercore tokens.
+- `cybercore-css/classes` and `cybercore-css/tokens`: the types `CyberClass` and `CyberToken`, so TypeScript reports a misspelt class or token.
+- `dist/vscode/`: VS Code custom data that completes token names and theme attributes.
+- `dist/tokens.json`: the design tokens in the Design Tokens Community Group format.
+- `dist/icons.svg` and `dist/icons/<name>.svg`: the icons as a sprite and as single files, for pages without JavaScript.
+- Demo: a [theme builder](https://sebyx07.github.io/cybercore-css/theme-builder/) with live contrast checks and shareable links, five [page templates](https://sebyx07.github.io/cybercore-css/templates/) (also in `examples/templates/`), site search with Ctrl/Cmd+K, and an editor on every example. The theme builder checks text, tints and control edges against every surface they touch, and exports the font link its theme needs.
+- Documentation: [what each file in `dist/` is for](docs/DISTRIBUTION.md) and [how to move from 0.4 to 1.0](docs/MIGRATION.md).
+
+### Changed
+
+- The default stylesheet is larger, because the new components and three of the effects are in it: 30.0 KB gzipped, 22.1 KB before.
+- Neon border, holo card, scanlines and progress stripes take about half the painting work.
+- `--cyber-cyan-800` is lighter (`#007880`). It was darker than `--cyber-cyan-900`.
+- Muted text is lighter and `--cyber-void-200`, the elevated surface, slightly darker, so muted, magenta and scarlet text reach 4.5:1 on every surface.
+- `--color-border-strong` is lighter, so the edges of inputs, switches and dialogs reach 3:1 on every surface.
+- The `--color-*-soft` tokens are opaque: mixed into the page colour instead of `transparent`.
+- `hidden` hides any element, also one with a class that sets `display`.
+- Long dropdown menus scroll instead of leaving the screen.
+- Read-only fields keep the full border colour, so their edge reaches 3:1. The start edge stays dashed.
+- Small component text follows `--text-xs` exactly. Before, it never got below 11px.
+- A word wider than its box breaks instead of widening the page.
+- Links without a class take `--color-link`, the accent. No rule read that token before.
+- Development uses bun (`bin/setup` installs it). Using the package is unchanged.
+
+### Fixed
+
+- `cyber-transition`, `cyber-transition-fast` and `cyber-transition-slow` never animated, because their duration was set to a value that is not a time.
+- `createSpriteSheet()` dropped each icon's stroke attributes, so sprite icons were drawn as black shapes.
+- `renderIcon()`, `renderIconDef()` and `renderIconRef()` escape `aria-label`, `className` and `color`, and `getIconDataUri()` its colour. Before, a quote in one of them could break out of the attribute.
+- `double-check` was missing from `ICON_LIST`, `getAllIconNames()` and the icon counts. `cybercore-css/icons/individual` now exports it as `DoubleCheckIcon`.
+- `import 'cybercore-css'` type-checks under TypeScript 6.
+- `cybercore.min.css` pasted into a `<style>` tag, or joined to another file, lost its tokens: it started with a byte order mark.
+- Background blur was missing from the minified build in Safari 16.2 to 17 (`-webkit-backdrop-filter`).
+- Text on a tint of its own colour (badges, alerts, tabs, code) reaches 4.5:1 in every theme and on every surface.
+- Parts of fields, terminals, tables, skeletons and effects stayed cyan under another `data-theme`.
+- `--scanline-opacity` and `--noise-opacity` had no effect, and `cyber-scanlines--scroll` did not move.
+- `data-motion="reduce"` and `data-contrast="high"` were ignored on the element that carries them, and `data-motion` on `<html>` did not stop smooth scrolling.
+- Under reduced motion, cards, checkboxes, navigation links and accordions still moved when a page set its own `--duration-*`.
+- A tooltip closed when the pointer crossed the gap to it.
+- `--glow-intensity` scales every glow. Before, most components ignored it, so 0 did not turn them off, and high contrast did not dim them.
+- A link in a selected or highlighted table row reaches 4.5:1 in every theme.
+- `cyber-accordion__item` and other elements lost their focus ring and colours without the block around them.
+- `registerIcon()` accepts any name, also `__proto__`.
+- `--font-orbitron` had no effect on `cyber-stat__value` and `cyber-nav__brand`.
+- Dialogs: a `<form>` around the body stopped the body from scrolling.
+- Menus and tooltips in a card, toolbar or alert opened below the next one.
+- Badges, dialogs, toolbars, alerts and toasts inside a card or alert inherited its bar, scanlines or border colour.
+- Scanlines and other patterns were drawn unevenly in Firefox.
+- Printed pages lost fills, glyphs and the hidden part of scrolling boxes.
+- `getIcon()` and the render functions took names such as `constructor` for icons, `color` and `size` could add CSS declarations, and an icon without a label could be announced as "undefined".
+- `getIconDataUri()` works in a `url()` without quotes, and `createSpriteSheet()` accepts files that start with an XML declaration.
+
 ## [0.4.0] - 2026-11-23
 
 ### Added

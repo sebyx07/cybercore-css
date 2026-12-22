@@ -2,6 +2,8 @@
 // Minimal CSS Reset
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer reset {
   *,
   *::before,
@@ -18,9 +20,17 @@
     scroll-behavior: smooth;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    html {
+  html {
+    @include cyber.when-reduced-motion {
       scroll-behavior: auto;
     }
+  }
+}
+
+// `hidden` is only a default of the browser: every `display` of a component or a
+// utility would show the element again
+@layer utilities {
+  [hidden]:not([hidden="until-found" i]) {
+    display: none;
   }
 }

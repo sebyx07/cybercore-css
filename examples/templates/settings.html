@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-theme="violet" style="scroll-padding: 5rem 0 6rem">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings | Chromeline</title>
+
+  <!-- Fonts: Orbitron, Rajdhani, Exo 2, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Cybercore CSS -->
+  <link rel="stylesheet" href="../../dist/cybercore.css">
+</head>
+<body>
+  <a class="cyber-btn cyber-btn--filled cyber-sr-only cyber-sr-only-focusable" href="#main">Skip to content</a>
+
+  <div class="cyber-app">
+    <header class="cyber-app__header cyber-justify-between">
+      <div class="cyber-flex cyber-items-center cyber-gap-xs">
+        <button class="cyber-app__toggle" type="button" popovertarget="sections" aria-label="Sections"></button>
+        <a class="cyber-nav__brand" href="#" style="font-size: min(4.5vw, var(--text-lg))">Chromeline</a>
+      </div>
+      <a class="cyber-btn cyber-btn--sm cyber-btn--ghost" href="#">Done</a>
+    </header>
+
+    <div class="cyber-app__body">
+      <div class="cyber-app__sidebar" id="sections" popover>
+        <nav class="cyber-sidebar" aria-label="Settings">
+          <ul class="cyber-sidebar__list">
+            <li><a class="cyber-sidebar__link" href="#profile" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/><line x1="9" y1="7" x2="9" y2="7.5"/><line x1="15" y1="7" x2="15" y2="7.5"/></svg><span class="cyber-sidebar__label">Profile</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#interface"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span class="cyber-sidebar__label">Interface</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="10" y1="4" x2="14" y2="4"/></svg><span class="cyber-sidebar__label">Alerts</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#devices"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L4 7v5c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V7l-8-4z"/><line x1="9" y1="12" x2="9.5" y2="12"/><line x1="14.5" y1="12" x2="15" y2="12"/></svg><span class="cyber-sidebar__label">Devices</span><span class="cyber-sidebar__badge">3</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#danger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="16.5" r="0.5" fill="currentColor"/></svg><span class="cyber-sidebar__label">Danger zone</span></a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <main class="cyber-app__main" id="main" style="padding-block-end: 0">
+        <div style="max-width: 52rem">
+          <h1 class="cyber-mb-lg" style="font-size: var(--text-4xl)">Settings</h1>
+
+          <!-- Set action to the URL that saves the settings -->
+          <form id="settings" action="#" method="post" enctype="multipart/form-data">
+            <section class="cyber-card cyber-mb-lg" id="profile" aria-labelledby="profile-title">
+              <div class="cyber-card__header">
+                <h2 class="cyber-card__title" id="profile-title">Profile</h2>
+                <span class="cyber-card__subtitle">Visible to your crew</span>
+              </div>
+              <div class="cyber-flex cyber-flex-wrap cyber-items-center cyber-gap-md cyber-mb-md">
+                <span class="cyber-avatar cyber-avatar--lg" aria-hidden="true">VQ</span>
+                <div class="cyber-flex-1">
+                  <label class="cyber-field__label" for="portrait">Portrait</label>
+                  <input class="cyber-file" id="portrait" name="portrait" type="file" accept="image/png, image/webp">
+                </div>
+              </div>
+              <div class="cyber-grid--2">
+                <div class="cyber-field">
+                  <label class="cyber-field__label" for="name">Name</label>
+                  <input class="cyber-input" id="name" name="name" type="text" value="Vesper Quill" autocomplete="name" required>
+                </div>
+                <div class="cyber-field">
+                  <label class="cyber-field__label" for="handle">Handle</label>
+                  <div class="cyber-input-group">
+                    <span class="cyber-input-group__addon" aria-hidden="true">@</span>
+                    <input class="cyber-input" id="handle" name="handle" type="text" value="vesper" autocomplete="username" pattern="[a-z0-9_]{3,20}" aria-describedby="handle-hint" required>
+                  </div>
+                  <p class="cyber-field__hint" id="handle-hint">3 to 20 lower-case letters, digits or underscores.</p>
+                </div>
+              </div>
+              <div class="cyber-field cyber-mb-0">
+                <label class="cyber-field__label" for="bio">About</label>
+                <textarea class="cyber-textarea" id="bio" name="bio" rows="3">Relay engineer, harbour district. Night shift by choice.</textarea>
+              </div>
+            </section>
+
+            <section class="cyber-card cyber-mb-lg" id="interface" aria-labelledby="interface-title">
+              <div class="cyber-card__header"><h2 class="cyber-card__title" id="interface-title">Interface</h2></div>
+              <div class="cyber-grid--2">
+                <fieldset class="cyber-field" style="border: 0">
+                  <legend class="cyber-field__label cyber-mb-xs">Density</legend>
+                  <div class="cyber-segmented">
+                    <label class="cyber-segmented__option"><input type="radio" name="density" value="compact"> Compact</label>
+                    <label class="cyber-segmented__option"><input type="radio" name="density" value="normal" checked> Normal</label>
+                  </div>
+                </fieldset>
+                <div class="cyber-field">
+                  <label class="cyber-field__label" for="language">Language</label>
+                  <select class="cyber-select" id="language" name="language">
+                    <option>English</option><option>Deutsch</option><option>Français</option><option>Română</option>
+                  </select>
+                </div>
+              </div>
+              <div class="cyber-field cyber-mb-0">
+                <label class="cyber-field__label" for="glow">Glow</label>
+                <input class="cyber-range" id="glow" name="glow" type="range" min="0" max="100" value="70" style="--range-value: 70%">
+              </div>
+            </section>
+
+            <section class="cyber-card cyber-mb-lg" id="alerts" aria-labelledby="alerts-title">
+              <div class="cyber-card__header"><h2 class="cyber-card__title" id="alerts-title">Alerts</h2></div>
+              <ul class="cyber-list" role="list">
+                <li class="cyber-list__item">
+                  <span class="cyber-list__body"><span id="alert-incidents">Incidents</span> <span class="cyber-list__meta">When a relay you own goes down</span></span>
+                  <label class="cyber-switch"><input type="checkbox" role="switch" name="incidents" aria-labelledby="alert-incidents" checked><span class="cyber-switch__track"></span></label>
+                </li>
+                <li class="cyber-list__item">
+                  <span class="cyber-list__body"><span id="alert-mentions">Mentions</span> <span class="cyber-list__meta">When someone writes your handle</span></span>
+                  <label class="cyber-switch"><input type="checkbox" role="switch" name="mentions" aria-labelledby="alert-mentions" checked><span class="cyber-switch__track"></span></label>
+                </li>
+                <li class="cyber-list__item">
+                  <span class="cyber-list__body"><span id="alert-digest">Weekly digest</span> <span class="cyber-list__meta">Mondays, 09:00</span></span>
+                  <label class="cyber-switch"><input type="checkbox" role="switch" name="digest" aria-labelledby="alert-digest"><span class="cyber-switch__track"></span></label>
+                </li>
+              </ul>
+            </section>
+
+            <section class="cyber-card cyber-mb-lg" id="devices" aria-labelledby="devices-title">
+              <div class="cyber-card__header">
+                <h2 class="cyber-card__title" id="devices-title">Devices</h2>
+                <button class="cyber-btn cyber-btn--sm" type="button">Sign out the others</button>
+              </div>
+              <ul class="cyber-list" role="list">
+                <li class="cyber-list__item">
+                  <span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="6 9 9 12 6 15"/><line x1="12" y1="15" x2="18" y2="15"/></svg></span>
+                  <span class="cyber-list__body">Deck, Firefox <span class="cyber-list__meta">Harbour, active now</span></span>
+                  <span class="cyber-badge cyber-badge--green">This one</span>
+                </li>
+                <li class="cyber-list__item">
+                  <span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><line x1="15" y1="3" x2="15.01" y2="3"/><line x1="18" y1="6" x2="18.01" y2="6"/></svg></span>
+                  <span class="cyber-list__body">Handheld <span class="cyber-list__meta">North arc, 2 hours ago</span></span>
+                  <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="button" aria-label="Sign out Handheld">Sign out</button>
+                </li>
+                <li class="cyber-list__item">
+                  <span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="6" rx="2"/><rect x="3" y="11" width="18" height="6" rx="2"/><rect x="3" y="19" width="18" height="2" rx="1"/><circle cx="7" cy="6" r="0.5"/><circle cx="7" cy="14" r="0.5"/></svg></span>
+                  <span class="cyber-list__body">Build box <span class="cyber-list__meta">Underline, 3 days ago</span></span>
+                  <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="button" aria-label="Sign out Build box">Sign out</button>
+                </li>
+              </ul>
+            </section>
+
+          </form>
+
+          <section class="cyber-card cyber-card--magenta cyber-mb-lg" id="danger" aria-labelledby="danger-title">
+            <div class="cyber-card__header"><h2 class="cyber-card__title" id="danger-title">Danger zone</h2></div>
+            <p class="cyber-mb-md" style="max-width: 32rem">Deleting the account removes your keys, routes and history. Your crew keeps what you shared with it.</p>
+            <details class="cyber-accordion__item">
+              <summary class="cyber-accordion__trigger">Delete account</summary>
+              <div class="cyber-accordion__content">
+                <p class="cyber-mb-md">This cannot be undone. 3 devices will be signed out at once.</p>
+                <!-- Set action to the URL that deletes the account -->
+                <form action="#" method="post"><button class="cyber-btn cyber-btn--magenta" type="submit" name="delete" value="account">Delete it for good</button></form>
+              </div>
+            </details>
+          </section>
+
+          <div style="position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: var(--space-sm); background: var(--color-bg-primary)">
+            <div class="cyber-toolbar">
+              <div class="cyber-toolbar__group"><span class="cyber-badge cyber-badge--yellow">2 unsaved changes</span></div>
+              <div class="cyber-toolbar__group cyber-toolbar__group--end">
+                <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="reset" form="settings">Discard</button>
+                <button class="cyber-btn cyber-btn--sm cyber-btn--filled" type="submit" form="settings">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

@@ -20,10 +20,19 @@
   ],
   "exports": {
     ".": {
+      "types": "./src/cybercore.d.ts",
       "style": "./dist/cybercore.css",
       "sass": "./src/scss/cybercore.scss",
       "default": "./dist/cybercore.css"
     },
+    "./classes": {
+      "types": "./dist/classes.d.ts"
+    },
+    "./tokens": {
+      "types": "./dist/tokens.d.ts"
+    },
+    "./tailwind.css": "./dist/tailwind.css",
+    "./icons.svg": "./dist/icons.svg",
     "./icons": {
       "types": "./src/icons/index.ts",
       "import": "./src/icons/index.ts",
@@ -106,10 +115,11 @@
     "dev:css": "sass --watch src/scss/cybercore.scss:dist/cybercore.css --style=expanded",
     "dev:demo": "vite --config demo/vite.config.ts",
     "build": "bun run build:css && bun run build:demo",
-    "build:css": "node scripts/build-css.ts",
+    "build:css": "node scripts/build-css.ts && node scripts/build-artifacts.ts",
     "build:css:expanded": "node scripts/build-css.ts expanded",
     "build:css:minified": "node scripts/build-css.ts minified",
     "build:css:optimize": "node scripts/build-css.ts optimize",
+    "build:artifacts": "node scripts/build-artifacts.ts",
     "build:demo": "vite build --config demo/vite.config.ts",
     "preview": "vite preview --config demo/vite.config.ts",
     "check": "bin/check",
@@ -172,6 +182,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.1",
     "autoprefixer": "^10.7.0",
+    "axe-core": "^4.14.1",
     "cssnano": "^10.0.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
@@ -192,7 +203,7 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
-    "vite": "^8.3.8",
+    "vite": "^8.4.2",
     "vitest": "^5.1.1"
   },
   "overrides": {
@@ -204,7 +215,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": ">=24",
+      "version": ">=24.2",
       "onFail": "error"
     },
     "packageManager": {

@@ -2,6 +2,8 @@
 // Datastream Effect - Animated vertical data flow
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer components {
   .cyber-datastream {
     position: relative;
@@ -12,9 +14,8 @@
       z-index: 1;
       border-radius: inherit;
       background: linear-gradient(
-        180deg,
         transparent 0%,
-        color-mix(in srgb, var(--cyber-cyan-500) 30%, transparent) 50%,
+        color-mix(in srgb, var(--color-accent) 30%, transparent) 50%,
         transparent 100%
       );
       background-size: 100% 200%;
@@ -35,9 +36,11 @@
   }
 
   // Respect reduced motion preference
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-datastream::before {
-      animation: none;
+  .cyber-datastream {
+    @include cyber.when-reduced-motion {
+      &::before {
+        animation: none;
+      }
     }
   }
 }

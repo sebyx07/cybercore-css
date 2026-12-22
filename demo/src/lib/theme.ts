@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { meta } from './meta';
+import { shell } from './shell';
 
 /**
  * Theme state lives on <html data-theme="…">, the same hook the framework's
@@ -11,7 +11,7 @@ export const DEFAULT_THEME = 'default';
 const STORAGE_KEY = 'cybercore-theme';
 const listeners = new Set<() => void>();
 
-export const THEMES: string[] = [DEFAULT_THEME, ...meta.themes.map((theme) => theme.name)].filter(
+export const THEMES: string[] = [DEFAULT_THEME, ...shell.themes].filter(
   (name, index, all) => all.indexOf(name) === index
 );
 

@@ -9,53 +9,42 @@
 // Indeterminate: add `.cyber-progress--indeterminate` and omit aria-valuenow.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
 
-// Reduced motion: stripes stop; the indeterminate bar pulses in place so
-// "working" is still communicated
-@mixin -reduced-motion {
-  .cyber-progress__bar,
-  .cyber-progress-circle__bar {
-    transition: none;
-  }
-
-  .cyber-progress__bar::before {
-    animation: none;
-  }
-
-  .cyber-progress--indeterminate .cyber-progress__bar {
-    width: 100%;
-    animation: cyber-progress-breathe 1.6s ease-in-out infinite;
-  }
-}
+// Read by the elements: one of them may be used without the block around it
+$progress-value: var(--progress-value, 0%);
+$progress-color: var(--progress-color, var(--color-accent));
+$progress-stroke: var(--progress-stroke, 6px);
 
 @layer components {
   .cyber-progress {
     --progress-value: 0%;
-    --progress-color: var(--color-accent, var(--cyber-cyan-500));
+    --progress-color: var(--color-accent);
     --progress-height: 0.625rem;
 
     position: relative;
     height: var(--progress-height);
-    border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+    border: 1px solid var(--color-border-strong);
     overflow: hidden;
     background: var(--color-bg-tertiary);
 
     // Fill
     &__bar {
       position: relative;
-      width: var(--progress-value);
+      width: $progress-value;
       max-width: 100%;
       height: 100%;
+      overflow: hidden;
       background: linear-gradient(
         90deg,
-        color-mix(in srgb, var(--progress-color) 75%, var(--cyber-void-500)),
-        var(--progress-color)
+        color-mix(in srgb, $progress-color 75%, var(--cyber-void-500)),
+        $progress-color
       );
-      box-shadow: 0 0 0.75rem color-mix(in srgb, var(--progress-color) 70%, transparent);
+      box-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $progress-color 70%, transparent);
       transition: width var(--duration-slow) var(--ease-cyber);
 
-      // Travelling diagonal stripes
+      // Travelling diagonal stripes: one period wider than the bar, slid by that period
       &::before {
         content: "";
         position: absolute;
@@ -66,7 +55,7 @@
         );
         background-size: 14.14px 100%;
         animation: cyber-progress-stripes 0.6s linear infinite;
-        inset: 0;
+        inset: 0 0 0 -14.14px;
       }
 
       // Bright leading edge
@@ -161,7 +150,7 @@
       .cyber-progress__segment {
         flex: 1;
         height: 100%;
-        border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+        border: 1px solid var(--color-border-strong);
         background: var(--color-bg-tertiary);
         transform: skewX(-20deg);
         transition:
@@ -169,9 +158,9 @@
           border-color var(--duration-fast) ease;
 
         &--active {
-          border-color: var(--progress-color);
-          background: var(--progress-color);
-          box-shadow: 0 0 0.5rem color-mix(in srgb, var(--progress-color) 60%, transparent);
+          border-color: $progress-color;
+          background: $progress-color;
+          box-shadow: 0 0 kit.glow(0.5rem) color-mix(in srgb, $progress-color 60%, transparent);
         }
       }
     }
@@ -186,7 +175,7 @@
     --progress-value: 0;
     --progress-size: 5rem;
     --progress-stroke: 6px;
-    --progress-color: var(--color-accent, var(--cyber-cyan-500));
+    --progress-color: var(--color-accent);
 
     position: relative;
     display: inline-block;
@@ -202,18 +191,18 @@
     &__track {
       fill: none;
       stroke: var(--color-bg-elevated);
-      stroke-width: var(--progress-stroke);
+      stroke-width: $progress-stroke;
     }
 
     &__bar {
       transition: stroke-dashoffset var(--duration-slow) var(--ease-out-expo);
       fill: none;
-      filter: drop-shadow(0 0 4px var(--progress-color));
-      stroke: var(--progress-color);
+      filter: drop-shadow(0 0 kit.glow(4px) $progress-color);
+      stroke: $progress-color;
       stroke-dasharray: 251.2;
-      stroke-dashoffset: calc(251.2 - (251.2 * var(--progress-value) / 100));
+      stroke-dashoffset: calc(251.2 - (251.2 * var(--progress-value, 0) / 100));
       stroke-linecap: butt;
-      stroke-width: var(--progress-stroke);
+      stroke-width: $progress-stroke;
     }
 
     &__value {
@@ -243,7 +232,7 @@
 
   @keyframes cyber-progress-stripes {
     to {
-      background-position: 14.14px 0;
+      transform: translateX(14.14px);
     }
   }
 
@@ -263,17 +252,21 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
+  // Stripes stop; the indeterminate bar pulses in place, so "working" still shows
+  .cyber-progress {
+    &__bar {
+      @include cyber.when-reduced-motion {
+        &::before {
+          animation: none;
+        }
+      }
+    }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-progress {
-      border-color: var(--cyber-chrome-300);
+    &--indeterminate .cyber-progress__bar {
+      @include cyber.when-reduced-motion {
+        width: 100%;
+        animation: cyber-progress-breathe 1.6s ease-in-out infinite;
+      }
     }
   }
 

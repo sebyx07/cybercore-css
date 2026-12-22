@@ -5,8 +5,9 @@ import Example from '../components/Example';
 import RichText from '../components/RichText';
 import ScrollTable from '../components/ScrollTable';
 import { GROUP_LABEL } from '../data/entries';
+import { MODULES_SINCE_1_0 } from '../data/unreleased';
 import { ENTRIES, findEntry } from '../lib/entries';
-import { ISSUES_URL, REPO_URL } from '../site';
+import { ISSUES_URL, moduleSnippet, PENDING, REPO_URL } from '../site';
 
 import NotFound from './NotFound';
 
@@ -63,6 +64,7 @@ function ModulePage({ group }: { group: ModuleGroup }) {
   }
 
   const { doc, module } = entry;
+  const pending = MODULES_SINCE_1_0.has(`${group}/${entry.slug}`) ? PENDING : undefined;
   const sourceUrl = module ? `${REPO_URL}/blob/main/src/scss/${group}/_${module.slug}.scss` : null;
 
   return (
@@ -78,12 +80,15 @@ function ModulePage({ group }: { group: ModuleGroup }) {
           {module && (
             <li>
               {module.inBundle
-                ? 'In the default bundle and the CDN build'
-                : 'Sass module only, not in the CDN build'}
+                ? (pending ?? 'In the default bundle and the CDN build')
+                : 'Not in the default stylesheet: load it as a file of its own'}
             </li>
           )}
           {doc?.behaviour === 'no-js' && <li>No JavaScript needed</li>}
           {doc?.behaviour === 'needs-js' && <li>Bring a few lines of JavaScript for state</li>}
+          {doc?.behaviour === 'fallback-js' && (
+            <li>JavaScript only for browsers without command buttons</li>
+          )}
           {sourceUrl && (
             <li>
               <a href={sourceUrl}>View source</a>
@@ -98,14 +103,31 @@ function ModulePage({ group }: { group: ModuleGroup }) {
             Import
           </h2>
           <p>
-            {module.inBundle
-              ? 'Already included when you load the whole framework. To compile only this module with Sass:'
-              : 'Compile this module with Sass alongside the framework:'}
+            {module.inBundle ? (
+              'Already included when you load the whole framework. To compile only this module with Sass:'
+            ) : (
+              <>
+                Load this file next to the default stylesheet, or{' '}
+                <code>cybercore.full.min.css</code> in place of it:
+              </>
+            )}
           </p>
+          {!module.inBundle && (
+            <>
+              <CodeBlock
+                language="html"
+                title="HTML"
+                code={moduleSnippet(module.id)}
+                pending={PENDING}
+              />
+              <p>With Sass, alongside the framework:</p>
+            </>
+          )}
           <CodeBlock
             language="scss"
             title="SCSS"
             code={`@use "cybercore-css/scss/${module.id}";`}
+            pending={pending}
           />
         </section>
       )}
@@ -116,7 +138,7 @@ function ModulePage({ group }: { group: ModuleGroup }) {
             Examples
           </h2>
           {doc.examples.map((example) => (
-            <Example key={example.id} example={example} />
+            <Example key={example.id} example={example} pending={pending} />
           ))}
         </section>
       )}
@@ -235,7 +257,11 @@ function ModulePage({ group }: { group: ModuleGroup }) {
           <h2 className="site-section__title" id="props-title">
             Custom properties
           </h2>
-          <p>Set these on the element, or on any ancestor, to restyle it without new CSS.</p>
+          <p>
+            Set these in a <code>style</code> attribute or a rule of your own, on the element that
+            declares them. A value on an ancestor does not reach it: the component&apos;s own
+            declaration is nearer.
+          </p>
           <ScrollTable label="Custom properties table">
             <thead>
               <tr>
@@ -251,7 +277,9 @@ function ModulePage({ group }: { group: ModuleGroup }) {
                     <code>{property.name}</code>
                   </td>
                   <td className="site-table__value">{property.value}</td>
-                  <td className="site-table__value">{property.selector}</td>
+                  <td className="site-table__value">
+                    {property.selector ?? 'Nothing: any ancestor works too'}
+                  </td>
                 </tr>
               ))}
             </tbody>

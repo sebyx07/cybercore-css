@@ -1,0 +1,91 @@
+// ============================================================
+// Meter Component
+// <label for="ice">ICE integrity</label>
+// <meter class="cyber-meter" id="ice" min="0" max="100" low="30" high="70"
+//        optimum="100" value="82">82%</meter>
+// The native element, drawn as slanted cells. The browser compares `value`
+// with `low`, `high` and `optimum` and picks the colour: accent, warning or
+// danger. Print the number beside it, colour and length are not exact.
+// A background of its own already turns the native look off. `appearance: none`
+// would make Chrome before 130 show the text inside instead of the bar.
+// Use .cyber-progress for a task that is running, a meter for a measurement.
+// ============================================================
+
+@layer components {
+  .cyber-meter {
+    --meter-color: var(--color-accent);
+    --meter-height: 1rem;
+    --meter-cell: 0.5rem;
+
+    display: block;
+    width: 100%;
+    height: var(--meter-height);
+    border: 0;
+    background: var(--cyber-chrome-800);
+    border-block-end: 2px solid var(--cyber-chrome-500);
+    mask: repeating-linear-gradient(
+      110deg,
+      #000 0 var(--meter-cell),
+      transparent 0 calc(var(--meter-cell) + 3px)
+    );
+
+    // WebKit and Blink parts. One rule per pseudo-element: a browser drops the
+    // whole list when it does not know one selector in it. Blink lays the bar
+    // out in the middle row of a grid: span all of them.
+    &::-webkit-meter-bar {
+      grid-row: 1 / -1;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+
+    &::-webkit-meter-optimum-value {
+      background: var(--meter-color);
+    }
+
+    &::-webkit-meter-suboptimum-value {
+      background: var(--color-warning);
+    }
+
+    &::-webkit-meter-even-less-good-value {
+      background: var(--color-danger);
+    }
+
+    // Firefox
+    &::-moz-meter-bar {
+      background: var(--meter-color);
+    }
+
+    &:-moz-meter-sub-optimum::-moz-meter-bar {
+      background: var(--color-warning);
+    }
+
+    &:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+      background: var(--color-danger);
+    }
+
+    &--sm {
+      --meter-height: 0.625rem;
+      --meter-cell: 0.25rem;
+    }
+
+    &--lg {
+      --meter-height: 1.75rem;
+      --meter-cell: 0.75rem;
+    }
+  }
+
+  // Backgrounds are dropped here, and the bar is one: paint it in system colours
+  @media (forced-colors: active) {
+    .cyber-meter {
+      --meter-color: Highlight;
+      --color-warning: Highlight;
+      --color-danger: Highlight;
+
+      border-color: CanvasText;
+      background: Canvas;
+      forced-color-adjust: none;
+    }
+  }
+}

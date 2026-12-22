@@ -1,88 +1,32 @@
+import { Link } from 'react-router';
+import home from 'virtual:cybercore-home';
+
 import CodeBlock from '../components/CodeBlock';
 import ScrollTable from '../components/ScrollTable';
 import ThemeShowcase from '../components/ThemeShowcase';
-import { meta, titleCase } from '../lib/meta';
+import { TOKEN_SECTIONS, tokenAnchor, tokenSection } from '../data/token-sections';
+import { titleCase } from '../lib/format';
+import { meta } from '../lib/meta';
 import { THEMES } from '../lib/theme';
 
+import type { TokenSection } from '../data/token-sections';
 import type { TokenMeta } from '../lib/meta-types';
 import type { CSSProperties, ReactNode } from 'react';
 
-interface Category {
-  id: string;
-  title: string;
-  text: string;
-  test: RegExp;
-}
-
-// First match wins, so the catch-all stays last.
-const CATEGORIES: Category[] = [
-  {
-    id: 'palette',
-    title: 'Palette',
-    text: 'The raw colour scales. Reach for the semantic tokens below first, and for these when you need a specific step.',
-    test: /^--cyber-/,
-  },
-  {
-    id: 'semantic',
-    title: 'Semantic colours',
-    text: 'Surfaces, text and borders by role. These are the tokens a theme usually moves.',
-    test: /^--color-/,
-  },
-  {
-    id: 'glow',
-    title: 'Glows',
-    text: 'Ready-made neon shadows for boxes and text.',
-    test: /^--glow-/,
-  },
-  {
-    id: 'type',
-    title: 'Type',
-    text: 'Font families, the fluid type scale and letter spacing.',
-    test: /^--(font|text|tracking|leading)-/,
-  },
-  {
-    id: 'spacing',
-    title: 'Spacing',
-    text: 'A fluid scale shared by padding, margins and gaps.',
-    test: /^--space-/,
-  },
-  {
-    id: 'shape',
-    title: 'Borders and radii',
-    text: 'Stroke widths and corner shapes.',
-    test: /^--(radius|border)-/,
-  },
-  {
-    id: 'motion',
-    title: 'Motion',
-    text: 'Easing curves and durations behind every transition.',
-    test: /^--(ease|duration|transition)-/,
-  },
-  {
-    id: 'other',
-    title: 'Everything else',
-    text: 'Layering, sizing and effect strength.',
-    test: /./,
-  },
-];
-
-function categorise(tokens: TokenMeta[]): Map<Category, TokenMeta[]> {
-  const groups = new Map<Category, TokenMeta[]>(CATEGORIES.map((category) => [category, []]));
+function groupTokens(tokens: TokenMeta[]): Map<TokenSection, TokenMeta[]> {
+  const groups = new Map<TokenSection, TokenMeta[]>(TOKEN_SECTIONS.map((section) => [section, []]));
   for (const token of tokens) {
-    const category = CATEGORIES.find((candidate) => candidate.test.test(token.name));
-    if (category) {
-      groups.get(category)?.push(token);
-    }
+    groups.get(tokenSection(token.name))?.push(token);
   }
   return groups;
 }
 
 /** A live sample that reads the token itself, so it follows the active theme. */
-function preview(categoryId: string, name: string): ReactNode {
+function preview(sectionId: string, name: string): ReactNode {
   const value = `var(${name})`;
   const box = (style: CSSProperties) => <span className="site-token__box" style={style} />;
 
-  switch (categoryId) {
+  switch (sectionId) {
     case 'palette':
     case 'semantic':
       return box({ background: value });
@@ -132,22 +76,25 @@ function preview(categoryId: string, name: string): ReactNode {
 
 const OVERRIDE = `/* Loaded after Cybercore. Unlayered, so it wins over the theme layer. */
 :root {
-  --cyber-cyan-500: #7df9ff;
+  --color-accent: #7df9ff;
+  --color-accent-light: #c4fcff; /* focus rings, hovered links */
+  --color-accent-dark: #2b8a91;
   --color-bg-primary: #05070d;
   --font-display: "Orbitron", system-ui, sans-serif;
 }`;
 
-const CUSTOM_THEME = `[data-theme="acid"] {
-  --cyber-cyan-500: #b6ff00;
-  --cyber-magenta-500: #ff5e00;
+const CUSTOM_THEME = `[data-theme="toxic"] {
+  --color-accent: #7cff4f;
+  --color-accent-light: #b9ffa1;
+  --color-accent-dark: #3f8a26;
   --color-bg-primary: #0b0f05;
 }`;
 
 const SCOPED = `<!-- Tokens are inherited, so a token set on one element restyles its subtree -->
-<button class="cyber-btn" style="--cyber-cyan-500: #b6ff00">Acid</button>`;
+<button class="cyber-btn" style="--color-accent: #7cff4f">Toxic</button>`;
 
 function Theming() {
-  const groups = categorise(meta.tokens);
+  const groups = groupTokens(meta.tokens);
   const themeNames = meta.themes.map((theme) => theme.name);
 
   return (
@@ -177,7 +124,7 @@ function Theming() {
             further down.
           </p>
         )}
-        <ThemeShowcase />
+        <ThemeShowcase swatches={home.swatches} />
       </section>
 
       <section className="site-section" id="override" aria-labelledby="override-title">
@@ -186,7 +133,8 @@ function Theming() {
         </h2>
         <p>
           Tokens are declared on <code>:root</code> inside the <code>theme</code> cascade layer.
-          Redeclare them in your own stylesheet to restyle everything at once.
+          Redeclare them in your own stylesheet to restyle everything at once, or let the{' '}
+          <Link to="/theme-builder">theme builder</Link> write the block for you.
         </p>
         <CodeBlock code={OVERRIDE} language="css" title="Global override" />
         <p>Group overrides under an attribute to make a theme of your own:</p>
@@ -211,18 +159,18 @@ function Theming() {
 
         {[...groups.entries()]
           .filter(([, tokens]) => tokens.length > 0)
-          .map(([category, tokens]) => (
+          .map(([section, tokens]) => (
             <section
-              key={category.id}
-              id={`tokens-${category.id}`}
+              key={section.id}
+              id={`tokens-${section.id}`}
               className="site-tokens"
-              aria-labelledby={`tokens-${category.id}-title`}
+              aria-labelledby={`tokens-${section.id}-title`}
             >
-              <h3 className="site-tokens__title" id={`tokens-${category.id}-title`}>
-                {category.title}
+              <h3 className="site-tokens__title" id={`tokens-${section.id}-title`}>
+                {section.title}
               </h3>
-              <p>{category.text}</p>
-              <ScrollTable label={`${category.title} tokens`}>
+              <p>{section.text}</p>
+              <ScrollTable label={`${section.title} tokens`}>
                 <thead>
                   <tr>
                     <th scope="col">Token</th>
@@ -233,11 +181,11 @@ function Theming() {
                 </thead>
                 <tbody>
                   {tokens.map((token) => (
-                    <tr key={token.name}>
+                    <tr key={token.name} id={tokenAnchor(token.name)} className="site-token-row">
                       <th scope="row" className="site-table__key">
                         <code>{token.name}</code>
                       </th>
-                      <td className="site-token">{preview(category.id, token.name)}</td>
+                      <td className="site-token">{preview(section.id, token.name)}</td>
                       <td className="site-table__value">{token.value || 'Set by themes only'}</td>
                       {themeNames.length > 0 && (
                         <td className="site-table__value">

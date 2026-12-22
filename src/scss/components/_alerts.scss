@@ -5,15 +5,19 @@
 // errors that block. The glyph is decorative; say the severity in the text.
 // ============================================================
 
+@use "../shared/surfaces";
 @use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$alert-color: var(--alert-color, var(--color-accent));
 
 @layer components {
   .cyber-alert {
-    --alert-color: var(--color-accent, var(--cyber-cyan-500));
+    --alert-color: var(--color-accent);
     --alert-icon: #{kit.icon-url(kit.$icon-info)};
 
     // Frame wiring
-    --frame-cut: 12px;
+    --frame-cut: #{kit.cut(12px)};
     --frame-border-color: color-mix(in srgb, var(--alert-color) 55%, transparent);
     --frame-bg: color-mix(in srgb, var(--alert-color) 8%, var(--color-bg-secondary));
 
@@ -21,7 +25,8 @@
     --frame-bg-image: linear-gradient(var(--alert-color), var(--alert-color));
     --frame-bg-size: 4px 100%;
 
-    @include kit.cut-frame;
+    @extend %cut-frame;
+    @extend %raised-while-open;
 
     padding: var(--space-sm) var(--space-md);
     font-size: var(--text-sm);
@@ -31,6 +36,8 @@
 
     // Status glyph knocked out of a filled badge
     &::after {
+      @include kit.knocked-out(var(--alert-icon), 0.875rem);
+
       content: "";
       position: absolute;
       top: var(--space-sm);
@@ -38,10 +45,6 @@
       height: 1.5rem;
       background-color: var(--alert-color);
       inset-inline-start: var(--space-md);
-      mask:
-        var(--alert-icon) center / 0.875rem no-repeat,
-        linear-gradient(#000, #000);
-      mask-composite: exclude;
     }
 
     &:dir(rtl) {
@@ -60,7 +63,7 @@
     &__title {
       @include kit.label-text(var(--text-sm), 0.06em);
 
-      color: var(--alert-color);
+      color: $alert-color;
     }
 
     &__body {
@@ -94,8 +97,8 @@
       inset-inline-end: var(--space-xs);
 
       @include kit.hover {
-        border-color: var(--alert-color);
-        color: var(--alert-color);
+        border-color: $alert-color;
+        color: $alert-color;
       }
 
       &::before {
@@ -105,7 +108,7 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--alert-color), 1px);
+        @include kit.focus-ring($alert-color, 1px);
       }
     }
 

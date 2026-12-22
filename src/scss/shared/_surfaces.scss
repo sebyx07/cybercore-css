@@ -1,0 +1,48 @@
+// ============================================================
+// Shared surfaces
+// Large rules that several components draw, written once. A component extends
+// the placeholder instead of including the mixin, so the bundle carries one
+// rule with a list of selectors. A component compiled alone gets the rule with
+// only its own selector.
+// The rule comes out where this file is first loaded, before every component:
+// whatever a component sets itself still wins.
+// Not a module: it emits nothing until something extends it.
+// ============================================================
+
+@use "../components/kit";
+
+@layer components {
+  %cut-surface {
+    @include kit.cut-surface;
+  }
+
+  // Custom properties are inherited: without this, a badge in an alert draws the
+  // alert's accent bar. A component's own settings come later and win.
+  %cut-reset {
+    @each $name in (bg-image, bg-size, bg-position, bg-repeat, border-width, border-style) {
+      --frame-#{$name}: initial;
+    }
+  }
+
+  %cut-frame {
+    @extend %cut-reset;
+
+    @include kit.cut-host {
+      @extend %cut-surface;
+    }
+  }
+
+  // Each frame is a stacking context of its own, so the next one in the page
+  // would cover a menu or a tooltip that hangs out of this one
+  %raised-while-open {
+    &:has(
+      .cyber-dropdown--open,
+      .cyber-dropdown[open],
+      .cyber-dropdown--css-only:focus-within,
+      .cyber-tooltip:hover,
+      .cyber-tooltip:focus-within
+    ) {
+      z-index: var(--z-dropdown, 50);
+    }
+  }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="scarlet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Blackvault</title>
+
+  <!-- Fonts: Orbitron, Rajdhani, Exo 2, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Cybercore CSS -->
+  <link rel="stylesheet" href="../../dist/cybercore.css">
+</head>
+<body>
+  <main class="cyber-grid--auto-lg" style="min-height: 100dvh; gap: 0">
+    <section class="cyber-flex cyber-flex-col cyber-justify-between cyber-gap-lg cyber-p-lg" aria-labelledby="title">
+      <a class="cyber-nav__brand" href="#" style="--nav-accent: var(--color-accent)">Blackvault</a>
+
+      <div style="width: 100%; max-width: 26rem; margin-inline: auto">
+        <h1 class="cyber-mb-xs" id="title" style="font-size: var(--text-4xl)">Sign in</h1>
+        <p class="cyber-text-secondary cyber-mb-lg">Use the handle on your access shard.</p>
+
+        <!-- Set action to your sign-in URL -->
+        <form class="cyber-mb-md" action="#" method="post">
+          <div class="cyber-field">
+            <label class="cyber-field__label" for="handle">Handle</label>
+            <input class="cyber-input" id="handle" name="handle" type="text" autocomplete="username webauthn" autocapitalize="none" spellcheck="false" required>
+          </div>
+          <div class="cyber-field">
+            <label class="cyber-field__label" for="passphrase">Passphrase</label>
+            <input class="cyber-input" id="passphrase" name="passphrase" type="password" autocomplete="current-password" minlength="12" aria-describedby="passphrase-hint" required>
+            <p class="cyber-field__hint" id="passphrase-hint">12 characters or more.</p>
+          </div>
+          <div class="cyber-flex cyber-flex-wrap cyber-items-center cyber-justify-between cyber-gap-sm cyber-mb-md">
+            <label class="cyber-checkbox">
+              <input type="checkbox" name="remember">
+              <span class="cyber-checkbox__box"></span>
+              <span class="cyber-checkbox__label">Trust this deck</span>
+            </label>
+            <a href="#" style="color: var(--color-link)">Lost your shard?</a>
+          </div>
+          <button class="cyber-btn cyber-btn--filled cyber-btn--lg cyber-btn--block" type="submit">Open the vault</button>
+        </form>
+
+        <hr class="cyber-divider cyber-mb-md">
+
+        <button class="cyber-btn cyber-btn--chrome cyber-btn--block" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c0-5.5 4.5-10 10-10 1.6 0 3.2.4 4.5 1"/><path d="M7 3.8A10 10 0 0 0 2 12"/><path d="M22 12c0 5.5-4.5 10-10 10"/><path d="M17 20.2A10 10 0 0 0 22 12"/><path d="M12 6a6 6 0 0 0-6 6c0 1.5.5 2.8 1.3 3.8"/><path d="M15.5 7A6 6 0 0 1 18 12c0 1.5-.5 2.8-1.3 3.8"/><path d="M12 10a2 2 0 0 0-2 2c0 2.2.5 4.5 1.5 6.5"/><path d="M14 12a2 2 0 0 0-2-2"/></svg> Use a passkey</button>
+      </div>
+
+      <p class="cyber-font-mono cyber-text-secondary" style="font-size: var(--text-xs)">No account? <a href="#" style="color: var(--color-link)">Ask your fixer for an invite</a>.</p>
+    </section>
+
+    <aside class="cyber-noise cyber-flex cyber-flex-col cyber-justify-center cyber-p-lg" aria-label="Vault status" style="background: linear-gradient(160deg, var(--color-accent-soft), transparent 60%), var(--color-bg-inset); border-inline-start: 1px solid var(--color-accent)">
+      <div style="width: 100%; max-width: 34rem; margin-inline: auto">
+        <div class="cyber-scanlines cyber-mb-xl">
+          <p class="cyber-glitch cyber-glitch--subtle cyber-font-display cyber-font-bold cyber-uppercase" data-text="Nobody gets in by accident" style="font-size: var(--text-5xl); line-height: var(--leading-none)">Nobody gets in by accident</p>
+        </div>
+
+        <section class="cyber-hud" aria-labelledby="handshake" style="--hud-label-bg: var(--color-bg-inset)">
+          <h2 class="cyber-hud__label" id="handshake">Handshake</h2>
+          <span class="cyber-hud__scan" aria-hidden="true"></span>
+          <dl class="cyber-dl">
+            <div><dt>Channel</dt><dd>TLS 1.3, pinned</dd></div>
+            <div><dt>Node</dt><dd>07, harbour</dd></div>
+            <div><dt>Key exchange</dt><dd>X25519 + ML-KEM-768</dd></div>
+            <div><dt>Session length</dt><dd>30 min</dd></div>
+          </dl>
+        </section>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

@@ -1,0 +1,120 @@
+// ============================================================
+// Chip Component
+// .cyber-chip — a tag drawn as an integrated circuit, contact pins included.
+// Static:     <span class="cyber-chip">ICE breaker</span>
+// Selectable: <label class="cyber-chip"><input type="checkbox"> Stealth</label>
+// Removable:  <span class="cyber-chip">Kiroshi
+//   <button class="cyber-chip__remove" type="button" aria-label="Remove Kiroshi"></button></span>
+// The checkbox is the native one, so selection needs no script. Removing does.
+// ============================================================
+
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$chip-color: var(--chip-color, var(--color-accent));
+
+@layer components {
+  .cyber-chip {
+    --chip-color: var(--color-accent);
+    --chip-edge: color-mix(in srgb, var(--chip-color) 78%, transparent);
+    --chip-pins: linear-gradient(var(--chip-edge) 2px, transparent 0);
+
+    position: relative;
+    display: inline-flex;
+    gap: var(--space-2xs);
+    align-items: center;
+    min-height: 2rem;
+    border: 1px solid var(--chip-edge);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-primary);
+    background: var(--color-bg-tertiary);
+    margin-inline: 4px;
+    padding-inline: var(--space-xs);
+
+    // Contact pins on both sides
+    &::before {
+      content: "";
+      position: absolute;
+      background:
+        var(--chip-pins) 0 0 / 4px 5px repeat-y,
+        var(--chip-pins) 100% 0 / 4px 5px repeat-y;
+      pointer-events: none;
+      inset: 6px -5px;
+    }
+
+    // Selectable
+    &:has(input) {
+      cursor: pointer;
+    }
+
+    &:has(input:hover, :checked) {
+      --chip-edge: var(--chip-color);
+    }
+
+    &:has(:checked) {
+      background: color-mix(in srgb, var(--chip-color) 16%, var(--color-bg-tertiary));
+    }
+
+    &:has(input:focus-visible) {
+      @include kit.focus-ring;
+    }
+
+    &:has(:disabled) {
+      opacity: 50%;
+      cursor: not-allowed;
+    }
+
+    // The native box is the chip's status light. Lit with border, not
+    // background, so forced colours keep it lit.
+    input {
+      width: 0.75rem;
+      height: 0.75rem;
+      border: 1px solid var(--cyber-chrome-400);
+      cursor: inherit;
+      appearance: none;
+      outline: 0;
+
+      &:checked {
+        border: 0.375rem solid var(--chip-color);
+        box-shadow: 0 0 kit.glow(0.6rem) var(--chip-color);
+      }
+    }
+
+    &__remove {
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 0;
+      font-size: var(--text-lg);
+      line-height: 1;
+      color: inherit;
+      background: none;
+      cursor: pointer;
+      margin-inline-end: calc(var(--space-2xs) * -1);
+
+      @include kit.hover {
+        color: $chip-color;
+      }
+
+      &::before {
+        content: "\d7";
+      }
+
+      &:focus-visible {
+        @include kit.focus-ring($offset: 0);
+      }
+    }
+
+    &--magenta {
+      --chip-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --chip-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --chip-color: var(--cyber-green-500);
+    }
+  }
+}

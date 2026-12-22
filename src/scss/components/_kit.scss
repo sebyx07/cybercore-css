@@ -13,12 +13,6 @@
 // Media guards
 // --------------------------------------------------------
 
-@mixin motion-safe {
-  @media (prefers-reduced-motion: no-preference) {
-    @content;
-  }
-}
-
 // Hover only where a real pointer exists, so touch never gets a stuck state
 @mixin hover {
   @media (hover: hover) {
@@ -34,7 +28,7 @@
 // survives forced-colors and is never clipped by the frame.
 // --------------------------------------------------------
 
-@mixin focus-ring($color: var(--focus-ring-color, var(--cyber-cyan-300)), $offset: null) {
+@mixin focus-ring($color: var(--focus-ring-color), $offset: null) {
   outline: var(--focus-ring-width, 2px) solid $color;
 
   @if $offset {
@@ -48,9 +42,26 @@
 // Typography helpers
 // --------------------------------------------------------
 
-// Smallest text a component may set. --text-xs is fluid and dips to ~10px
-// on phones; labels, hints and badges stay readable with an 11px floor.
-$text-xs: max(var(--text-xs), 0.6875rem);
+// A tint behind text of its own hue. Mixed into the page colour, not into
+// `transparent`: a translucent tint gets lighter with the surface below it, and
+// magenta or scarlet text on it then falls under 4.5:1.
+@function tint($color, $amount) {
+  @return color-mix(in srgb, #{$color} #{$amount}, var(--color-bg-primary));
+}
+
+// The blur of a glow. --glow-intensity dims every one of them; 0 turns them off.
+@function glow($blur) {
+  @return calc(#{$blur} * var(--glow-intensity, 1));
+}
+
+// The default size of a cut corner. --cut-scale resizes every one of them; a
+// component's own variable (--btn-cut: 4px) is taken as it is written.
+@function cut($size) {
+  @return calc(#{$size} * var(--cut-scale, 1));
+}
+
+// Smallest text a component may set: the token never gets below 11px
+$text-xs: var(--text-xs);
 
 @mixin label-text($size: var(--text-sm), $tracking: 0.08em) {
   font-family: var(--font-display);
@@ -77,74 +88,80 @@ $text-xs: max(var(--text-xs), 0.6875rem);
 //   --frame-bg-size / --frame-bg-position / --frame-bg-repeat
 // --------------------------------------------------------
 
-@mixin cut-frame {
+// The painting alone, for a box that carries it itself (a panel that scrolls: a
+// frame on ::before would scroll away with the content)
+@mixin cut-surface {
+  border: var(--frame-border-width, 1px) var(--frame-border-style, solid)
+    var(--frame-border-color, var(--color-border-default));
+  background-color: var(--frame-bg, transparent);
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default))
+        calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default)) 50%,
+      transparent 50%
+    ),
+    linear-gradient(
+      to bottom left,
+      transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default))
+        calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default)) 50%,
+      transparent 50%
+    ),
+    var(--frame-bg-image, none);
+  background-repeat: no-repeat, no-repeat, var(--frame-bg-repeat, no-repeat);
+  background-position:
+    top right,
+    bottom left,
+    var(--frame-bg-position, 0 0);
+  background-size:
+    var(--frame-cut, 12px) var(--frame-cut, 12px),
+    var(--frame-cut, 12px) var(--frame-cut, 12px),
+    var(--frame-bg-size, 100% 100%);
+  background-origin: border-box;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--frame-cut, 12px)) 0,
+    100% var(--frame-cut, 12px),
+    100% 100%,
+    var(--frame-cut, 12px) 100%,
+    0 calc(100% - var(--frame-cut, 12px))
+  );
+
+  // Forced colours repaint the border but not the painted corner strokes:
+  // fall back to a plain rectangle with a full system-colour border
+  @media (forced-colors: active) {
+    background-image: none;
+    clip-path: none;
+  }
+}
+
+// The host and an empty ::before, which @content paints
+@mixin cut-host {
   position: relative;
   isolation: isolate;
 
   &::before {
+    @content;
+
     content: "";
     position: absolute;
     z-index: -1;
-    border: var(--frame-border-width, 1px) var(--frame-border-style, solid)
-      var(--frame-border-color, var(--color-border-default));
-    background-color: var(--frame-bg, transparent);
-    background-image:
-      linear-gradient(
-        to top right,
-        transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default))
-          calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default)) 50%,
-        transparent 50%
-      ),
-      linear-gradient(
-        to bottom left,
-        transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default))
-          calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default)) 50%,
-        transparent 50%
-      ),
-      var(--frame-bg-image, none);
-    background-repeat: no-repeat, no-repeat, var(--frame-bg-repeat, no-repeat);
-    background-position:
-      top right,
-      bottom left,
-      var(--frame-bg-position, 0 0);
-    background-size:
-      var(--frame-cut, 12px) var(--frame-cut, 12px),
-      var(--frame-cut, 12px) var(--frame-cut, 12px),
-      var(--frame-bg-size, 100% 100%);
     transition:
       background-color var(--duration-fast) ease,
       border-color var(--duration-fast) ease,
       background-size var(--duration-normal) var(--ease-cyber);
     pointer-events: none;
-    background-origin: border-box;
-    clip-path: polygon(
-      0 0,
-      calc(100% - var(--frame-cut, 12px)) 0,
-      100% var(--frame-cut, 12px),
-      100% 100%,
-      var(--frame-cut, 12px) 100%,
-      0 calc(100% - var(--frame-cut, 12px))
-    );
     inset: 0;
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    &::before {
-      transition-duration: 0.01ms;
-    }
-  }
-
-  // Forced colours repaint the border but not the painted corner strokes:
-  // fall back to a plain rectangle with a full system-colour border
-  @media (forced-colors: active) {
-    &::before {
-      background-image: none;
-      clip-path: none;
-    }
+@mixin cut-frame {
+  @include cut-host {
+    @include cut-surface;
   }
 }
 
@@ -173,6 +190,8 @@ $text-xs: max(var(--text-xs), 0.6875rem);
 // Scrollbar
 // --------------------------------------------------------
 
+// The ::-webkit- parts are for Chrome before 121 and Safari before 18.2. There a
+// track without a rule of its own is not painted.
 @mixin scrollbar($size: 6px) {
   scrollbar-color: var(--cyber-chrome-600) transparent;
   scrollbar-width: thin;
@@ -180,10 +199,6 @@ $text-xs: max(var(--text-xs), 0.6875rem);
   &::-webkit-scrollbar {
     width: $size;
     height: $size;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
   }
 
   &::-webkit-scrollbar-thumb {
@@ -196,6 +211,7 @@ $text-xs: max(var(--text-xs), 0.6875rem);
 // so it follows component colour variables.
 // --------------------------------------------------------
 
+// A hole runs against the outline around it, so the paths need no fill rule
 $icon-info: "M7 3h2v2H7zM7 7h2v6H7z";
 $icon-warning: "M8 1l7 13H1zM7 6v4h2V6zM7 11v2h2v-2z";
 $icon-error: "M3.3 2L8 6.6 12.7 2 14 3.3 9.4 8 14 12.7 12.7 14 8 9.4 3.3 14 2 12.7 6.6 8 2 3.3z";
@@ -203,7 +219,20 @@ $icon-success: "M6.2 12.6L1.8 8.2l1.5-1.5 2.9 2.9 6.5-6.5 1.5 1.5z";
 $icon-chevron: "M4.5 2.5L6 1l7 7-7 7-1.5-1.5L10 8z";
 
 @function icon-url($path) {
-  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='#{$path}'/%3E%3C/svg%3E");
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='#{$path}'/%3E%3C/svg%3E");
+}
+
+// A glyph cut out of the box: what is behind shows through it. PDF export ignores
+// `exclude`, which would leave a blank plate: paper gets the glyph alone.
+@mixin knocked-out($glyph, $size) {
+  mask:
+    $glyph center / $size no-repeat,
+    linear-gradient(#000, #000);
+  mask-composite: exclude;
+
+  @media print {
+    mask: $glyph center / $size no-repeat;
+  }
 }
 
 @mixin mask-icon($path, $size: 1em) {

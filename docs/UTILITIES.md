@@ -4,20 +4,26 @@ Every utility class in Cybercore CSS, by family. Live examples: [the demo's util
 
 `bin/docs-check` (part of `bin/check`) fails when this file names a class the Sass sources do not define, so the lists below are the classes that exist.
 
-## What is in the CDN stylesheet
+## Which stylesheet has them
 
-`dist/cybercore.css` includes the families that `src/scss/cybercore.scss` loads. The others are Sass modules only: they ship as source, and you load the ones you use. [`llms.txt`](../llms.txt) marks each family, and each demo page says whether its classes are in the bundle.
+| Family                                                                                                                       | Default stylesheet | On demand |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------- |
+| `display`, `flex`, `grid`, `spacing`, `text`, `animation`, `accessibility`, `icons`                                          | yes                | yes       |
+| `backgrounds`, `borders`, `shadows`, `transforms`, `transitions`, `position`, `sizing`, `layout`, `interactivity`, `filters` | no                 | yes       |
 
-## Loading one family with Sass
+On demand means one of these, next to the default stylesheet:
 
-```scss
-// Bundlers that read package exports (Vite, webpack)
-@use 'cybercore-css/scss/utilities/display';
-@use 'cybercore-css/scss/utilities/backgrounds';
-@use 'cybercore-css/scss/utilities/transforms';
-```
+- `dist/cybercore.full.min.css` instead of the default stylesheet: every family in one file.
+- `dist/modules/utilities/<family>.min.css`: one family, one more `<link>`. See [DISTRIBUTION.md](DISTRIBUTION.md#only-the-modules-a-page-uses).
+- The Sass module, in a bundler that reads package exports (Vite, webpack):
 
-The module name is the file name under `src/scss/utilities/`: `display`, `flex`, `grid`, `spacing`, `text`, `backgrounds`, `borders`, `shadows`, `transforms`, `animation`, `transitions`, `position`, `sizing`, `layout`, `interactivity`, `filters`, `accessibility`, `icons`. Utilities read the design tokens, so load the framework (or at least its tokens) first.
+  ```scss
+  @use 'cybercore-css';
+  @use 'cybercore-css/scss/utilities/backgrounds';
+  @use 'cybercore-css/scss/utilities/transforms';
+  ```
+
+Utilities read the design tokens, so load the framework, or at least its core, first.
 
 ---
 
@@ -516,7 +522,7 @@ The module name is the file name under `src/scss/utilities/`: `display`, `flex`,
 
 - `cyber-transition-none` - transition-property: none
 - `cyber-transition-all` - transition all properties
-- `cyber-transition` - transition common properties
+- `cyber-transition` - transition common properties, 300ms (default stylesheet)
 - `cyber-transition-colors` - transition color properties
 - `cyber-transition-opacity` - transition opacity only
 - `cyber-transition-shadow` - transition box-shadow only
@@ -536,6 +542,8 @@ The module name is the file name under `src/scss/utilities/`: `display`, `flex`,
 - `cyber-duration-fast` - transition-duration: var(--duration-fast)
 - `cyber-duration-base` - transition-duration: var(--duration-base)
 - `cyber-duration-slow` - transition-duration: var(--duration-slow)
+- `cyber-transition-fast` - transition-duration: var(--duration-fast), next to `cyber-transition` (default stylesheet)
+- `cyber-transition-slow` - transition-duration: var(--duration-slow), next to `cyber-transition` (default stylesheet)
 
 ### Transition Timing
 
@@ -914,3 +922,23 @@ The module name is the file name under `src/scss/utilities/`: `display`, `flex`,
 - `cyber-focus-visible` - outline on keyboard focus only
 - `cyber-motion-safe` - disable animations when reduced motion preferred
 - `cyber-motion-reduce` - disable animations when motion is acceptable
+
+---
+
+## Icons
+
+On the element that holds the `<svg>`, or on the `<svg>` itself. More: [the icons README](../src/icons/README.md).
+
+- `cyber-icon` - inline-flex box, centred on the text line
+- `cyber-icon--inline` - the same alignment without `cyber-icon`
+- `cyber-icon--sm` - 1rem
+- `cyber-icon--md` - 1.5rem
+- `cyber-icon--lg` - 2rem
+- `cyber-icon--xl` - 3rem
+- `cyber-icon--cyan` - color: var(--cyber-cyan-500)
+- `cyber-icon--magenta` - color: var(--cyber-magenta-500)
+- `cyber-icon--yellow` - color: var(--cyber-yellow-500)
+- `cyber-icon--green` - color: var(--cyber-green-500)
+- `cyber-icon--spin` - continuous rotation
+- `cyber-icon--pulse` - pulsing opacity and size
+- `cyber-icon--glitch` - glitch animation

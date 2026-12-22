@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import { titleCase } from '../lib/meta';
+import { titleCase } from '../lib/format';
 import { THEMES, useTheme } from '../lib/theme';
 
 /**
@@ -17,12 +17,12 @@ function ThemeSwitcher() {
 
   return (
     <div className="site-theme">
-      <label className="site-theme__label" htmlFor={id}>
+      <label className="cyber-sr-only" htmlFor={id}>
         Theme
       </label>
       <select
         id={id}
-        className="cyber-select site-theme__select"
+        className="cyber-select cyber-select--sm site-theme__select"
         value={theme}
         onChange={(event) => setTheme(event.target.value)}
       >

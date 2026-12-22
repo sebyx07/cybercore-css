@@ -11,6 +11,18 @@
     line-height: 1.6;
     color: var(--color-text-primary);
     background-color: var(--color-bg-primary);
+    overflow-wrap: break-word;
+  }
+
+  // Links in running text. A link with a class is styled by that class.
+  :where(a[href]:not([class])) {
+    color: var(--color-link);
+  }
+
+  @media (hover: hover) {
+    :where(a[href]:not([class]):hover) {
+      color: var(--color-link-hover);
+    }
   }
 
   code {

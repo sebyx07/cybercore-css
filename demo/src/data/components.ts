@@ -1,3 +1,5 @@
+import { CONTENT_DOCS } from './components-content';
+import { STRUCTURE_DOCS } from './components-structure';
 import { icon } from './icon';
 
 import type { ModuleDoc } from './types';
@@ -499,8 +501,14 @@ const toast: ModuleDoc = {
 
 <div class="cyber-toast-region" id="toast-region" role="region" aria-label="Notifications"></div>`,
       js: `const region = document.querySelector('#toast-region');
+const trigger = document.querySelector('#toast-trigger');
 
-document.querySelector('#toast-trigger').addEventListener('click', () => {
+// A held Enter key clicks again and again.
+trigger.addEventListener('keydown', (event) => {
+  if (event.repeat) event.preventDefault();
+});
+
+trigger.addEventListener('click', () => {
   const toast = document.createElement('div');
   toast.className = 'cyber-toast cyber-toast--success';
   toast.setAttribute('role', 'status');
@@ -508,9 +516,22 @@ document.querySelector('#toast-trigger').addEventListener('click', () => {
     <div class="cyber-toast__title">Uplink stable</div>
     <div class="cyber-toast__message">All nodes synced.</div>
     <button class="cyber-toast__close" type="button" aria-label="Dismiss"></button>\`;
-  toast.querySelector('button').addEventListener('click', () => toast.remove());
+  toast.querySelector('button').addEventListener('click', () => {
+    toast.remove();
+    trigger.focus();
+  });
+  // Three at most: the oldest one that nobody is reading makes room.
+  if (region.children.length === 3) {
+    [...region.children].find((old) => !old.matches(':hover, :focus-within')).remove();
+  }
   region.append(toast);
-  setTimeout(() => toast.remove(), 6000);
+
+  // It waits as long as the pointer or the focus is on it.
+  const expire = () => {
+    if (toast.matches(':hover, :focus-within')) setTimeout(expire, 2000);
+    else toast.remove();
+  };
+  setTimeout(expire, 6000);
 });`,
     },
     {
@@ -536,7 +557,8 @@ document.querySelector('#toast-trigger').addEventListener('click', () => {
   accessibility: [
     'Mount `cyber-toast-region` empty, then insert toasts. A live region only announces changes.',
     'Use `role="status"` for routine news and `role="alert"` for errors.',
-    'A toast that disappears on a timer must pause on hover and focus, and must never hold the only copy of important information.',
+    'A toast that disappears on a timer must wait while it is hovered or focused, and must never hold the only copy of important information.',
+    'Dismissing a toast removes the focused button. Move the focus on, for instance back to the control that caused it.',
     'Give people enough time: at least five seconds, longer for longer text.',
   ],
   aria: [
@@ -855,7 +877,14 @@ tablist.addEventListener('click', (event) => {
 
 tablist.addEventListener('keydown', (event) => {
   const index = tabs.indexOf(document.activeElement);
-  const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+  // In a right-to-left page the next tab is on the left.
+  const forward = getComputedStyle(tablist).direction === 'rtl' ? -1 : 1;
+  const next = {
+    ArrowRight: index + forward,
+    ArrowLeft: index - forward,
+    Home: 0,
+    End: tabs.length - 1,
+  }[event.key];
   if (next === undefined) return;
   event.preventDefault();
   select(tabs[(next + tabs.length) % tabs.length]);
@@ -864,11 +893,13 @@ tablist.addEventListener('keydown', (event) => {
     {
       id: 'pills',
       title: 'Pills, colours and badges',
-      html: `<div class="cyber-tabs cyber-tabs--pills" role="tablist" aria-label="Alert filter">
-  <button class="cyber-tab cyber-tab--magenta" type="button" role="tab" aria-selected="true">Critical <span class="cyber-tab__badge">3</span></button>
-  <button class="cyber-tab cyber-tab--magenta" type="button" role="tab" aria-selected="false" tabindex="-1">Resolved</button>
-  <button class="cyber-tab cyber-tab--magenta" type="button" role="tab" aria-selected="false" tabindex="-1" aria-disabled="true">Archived</button>
-</div>`,
+      description:
+        'The variants look the same on tabs and on links, as here. A link with nowhere to go loses its `href` and gains `aria-disabled="true"`.',
+      html: `<nav class="cyber-tabs cyber-tabs--pills" aria-label="Alerts">
+  <a class="cyber-tab cyber-tab--magenta cyber-tab--active" href="#pills" aria-current="page">Critical <span class="cyber-tab__badge">3</span></a>
+  <a class="cyber-tab cyber-tab--magenta" href="#pills">Resolved</a>
+  <a class="cyber-tab cyber-tab--magenta" aria-disabled="true">Archived</a>
+</nav>`,
     },
     {
       id: 'links',
@@ -1250,7 +1281,7 @@ const nav: ModuleDoc = {
       id: 'bar',
       title: 'Navigation bar',
       description:
-        'The toggle button appears on narrow screens. Its script flips one class and one attribute.',
+        'The toggle button appears on narrow screens. Its script flips one class and one attribute, and closes the menu on Esc.',
       html: `<nav class="cyber-nav" aria-label="Example" id="example-nav">
   <a class="cyber-nav__brand" href="#bar">Netwatch</a>
   <button class="cyber-nav__toggle" type="button" aria-expanded="false" aria-controls="example-nav-menu" aria-label="Menu">
@@ -1272,9 +1303,17 @@ const nav: ModuleDoc = {
       js: `const nav = document.querySelector('#example-nav');
 const toggle = nav.querySelector('.cyber-nav__toggle');
 
-toggle.addEventListener('click', () => {
-  const open = nav.classList.toggle('cyber-nav--open');
+function setOpen(open) {
+  nav.classList.toggle('cyber-nav--open', open);
   toggle.setAttribute('aria-expanded', String(open));
+}
+
+toggle.addEventListener('click', () => setOpen(!nav.classList.contains('cyber-nav--open')));
+
+nav.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !nav.classList.contains('cyber-nav--open')) return;
+  setOpen(false);
+  toggle.focus();
 });`,
     },
     {
@@ -1307,6 +1346,10 @@ toggle.addEventListener('click', () => {
       on: '`cyber-nav__toggle`',
       why: 'Ties the button to the menu it opens.',
     },
+  ],
+  keyboard: [
+    { keys: 'Enter / Space', action: 'On the menu button, opens or closes the menu.' },
+    { keys: 'Esc', action: 'Closes the menu and returns focus to its button.' },
   ],
 };
 
@@ -1364,7 +1407,7 @@ const pagination: ModuleDoc = {
         'On the first page, "Previous" has nowhere to go: drop its `href` and add `aria-disabled="true"`.',
       html: `<nav class="cyber-pagination" aria-label="Pagination">
   <ul class="cyber-pagination__list">
-    <li><a class="cyber-pagination__link" aria-disabled="true" aria-label="Previous page">&lt;</a></li>
+    <li><a class="cyber-pagination__link" role="link" aria-disabled="true" aria-label="Previous page">&lt;</a></li>
     <li><a class="cyber-pagination__link" href="#basic" aria-current="page" aria-label="Page 1">1</a></li>
     <li><a class="cyber-pagination__link" href="#basic" aria-label="Page 2">2</a></li>
     <li><a class="cyber-pagination__link" href="#basic" aria-label="Page 3">3</a></li>
@@ -1568,4 +1611,6 @@ export const COMPONENT_DOCS: ModuleDoc[] = [
   pagination,
   terminal,
   hud,
+  ...STRUCTURE_DOCS,
+  ...CONTENT_DOCS,
 ];

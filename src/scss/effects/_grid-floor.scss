@@ -1,0 +1,133 @@
+// ============================================================
+// Grid Floor Effect - a synthwave floor running to the horizon behind a
+// section. `--sun` adds the striped sun.
+//   <section class="cyber-grid-floor cyber-grid-floor--sun">…</section>
+// Set --grid-floor-height (how far up the horizon sits), --grid-floor-cell and
+// --grid-floor-color. Content stays above the floor.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  .cyber-grid-floor {
+    --grid-floor-color: var(--color-accent);
+    --grid-floor-height: 45%;
+    --grid-floor-cell: 4rem;
+    --grid-floor-haze: color-mix(in srgb, var(--grid-floor-color) 7%, var(--color-bg-inset));
+
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(
+          transparent,
+          color-mix(in srgb, var(--grid-floor-color) 30%, transparent) 97%,
+          var(--grid-floor-color)
+        )
+        0 0 / 100% calc(100% - var(--grid-floor-height)) no-repeat,
+      linear-gradient(
+        color-mix(in srgb, var(--grid-floor-color) 16%, var(--color-bg-inset)),
+        var(--color-bg-inset)
+      );
+    isolation: isolate;
+
+    // The plane: a grid tilted away from the viewer around the horizon line
+    // and slid by exactly one cell, which loops without a seam
+    &::before {
+      content: "";
+      position: absolute;
+      top: calc(100% - var(--grid-floor-height));
+      z-index: -1;
+      height: 40rem;
+      background-image:
+        linear-gradient(var(--grid-floor-color) 0 2px, transparent 0),
+        linear-gradient(90deg, var(--grid-floor-color) 0 2px, transparent 0);
+      background-position: 50% 0;
+      background-size: var(--grid-floor-cell) var(--grid-floor-cell);
+      opacity: 70%;
+      transform: perspective(14rem) rotateX(68deg);
+      animation: cyber-grid-floor 3s linear infinite;
+      pointer-events: none;
+      inset-inline: -60%;
+      transform-origin: top;
+    }
+
+    // Haze below the horizon, still while the plane moves under it. Solid over
+    // the first cell, where the plane has nothing to show for part of the loop.
+    // The box starts 8rem above the horizon, which is where the sun stands.
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      background:
+        var(--grid-floor-sun, linear-gradient(transparent, transparent)) 50% 0 / 16rem 8rem
+          no-repeat,
+        linear-gradient(
+            var(--grid-floor-haze) calc(var(--grid-floor-cell) * 0.62),
+            color-mix(in srgb, var(--grid-floor-haze) 45%, transparent)
+              calc(var(--grid-floor-cell) * 0.62 + 3rem),
+            transparent calc(var(--grid-floor-cell) * 0.62 + 12rem)
+          )
+          0 8rem no-repeat;
+      pointer-events: none;
+      inset: calc(100% - var(--grid-floor-height) - 8rem) 0 0;
+    }
+
+    // A half disc cut into stripes, next to the haze
+    &--sun::after {
+      --grid-floor-sun: linear-gradient(var(--cyber-yellow-500), var(--cyber-magenta-500));
+
+      mask:
+        linear-gradient(#000 0 0) 0 8rem no-repeat add,
+        radial-gradient(circle at 50% 100%, #000 calc(8rem - 1px), transparent 8rem) 50% 0 / 16rem
+          8rem no-repeat intersect,
+        linear-gradient(#000 45%, transparent 0) 50% 0 / 16rem 8rem no-repeat add,
+        repeating-linear-gradient(transparent 0 0.3rem, #000 0 1rem) 50% 0 / 16rem 8rem no-repeat;
+    }
+
+    &--magenta {
+      --grid-floor-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --grid-floor-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --grid-floor-color: var(--cyber-green-500);
+    }
+  }
+
+  @keyframes cyber-grid-floor {
+    to {
+      transform: perspective(14rem) rotateX(68deg) translateY(var(--grid-floor-cell));
+    }
+  }
+
+  .cyber-grid-floor {
+    @include cyber.when-reduced-motion {
+      &::before {
+        animation: none;
+      }
+    }
+  }
+
+  .cyber-grid-floor {
+    @include cyber.when-more-contrast {
+      &::before {
+        opacity: 25%;
+      }
+    }
+  }
+
+  // A backdrop is all ink and no information
+  @media print {
+    .cyber-grid-floor {
+      background: none;
+
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+  }
+}

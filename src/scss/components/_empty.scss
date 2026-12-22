@@ -1,0 +1,83 @@
+// ============================================================
+// Empty Component
+// What a list, table or search shows when it has nothing: a radar with no
+// contacts, a reason and a way out.
+// <div class="cyber-empty">
+//   <span class="cyber-empty__icon"><svg …></span>
+//   <h3 class="cyber-empty__title">No gigs in range</h3>
+//   <p>Widen the search, or wait for a fixer to call.</p>
+//   <button class="cyber-btn" type="button">Scan again</button>
+// </div>
+// ============================================================
+
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$empty-color: var(--empty-color, var(--color-accent));
+
+// A ring every 2rem, as the stops of one gradient. Written out: Firefox misdraws
+// a repeating gradient that has a color-mix() in it.
+@function -rings() {
+  $stops: transparent 0;
+
+  @each $radius in (2rem, 4rem, 6rem, 8rem, 10rem) {
+    $stops:
+      #{$stops},
+      transparent 0 calc(#{$radius} - 1px),
+      var(--empty-ring) 0 $radius;
+  }
+
+  @return #{$stops}, transparent 0;
+}
+
+@layer components {
+  .cyber-empty {
+    --empty-color: var(--color-accent);
+    --empty-ring: color-mix(in srgb, var(--empty-color) 24%, transparent);
+
+    display: grid;
+    grid-template-columns: 100%; // breaks a word wider than the box, which 1fr would let out
+    gap: var(--space-sm);
+    justify-items: center;
+    padding: var(--space-xl) var(--space-md) var(--space-lg);
+    border: 1px solid var(--color-border-default);
+    text-align: center;
+    color: var(--color-text-secondary);
+
+    // Range rings and a crosshair, centred on the icon and faded by the page
+    // colour laid over them
+    background:
+      radial-gradient(
+        circle at 50% calc(var(--space-xl) + 1.5rem),
+        transparent 2rem,
+        var(--empty-bg, var(--color-bg-primary)) 11rem
+      ),
+      radial-gradient(circle at 50% calc(var(--space-xl) + 1.5rem), -rings()),
+      linear-gradient(var(--empty-ring) 0 0) 50% / 1px 100% no-repeat,
+      linear-gradient(var(--empty-ring) 0 0) 0 calc(var(--space-xl) + 1.5rem) / 100% 1px no-repeat;
+
+    > p {
+      max-width: 44ch;
+    }
+
+    &__icon {
+      display: grid;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      color: $empty-color;
+      background: var(--empty-bg, var(--color-bg-primary));
+
+      svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+    }
+
+    &__title {
+      @include kit.label-text(var(--text-xl), 0.04em);
+
+      color: var(--color-text-primary);
+    }
+  }
+}

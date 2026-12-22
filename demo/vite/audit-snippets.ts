@@ -1,3 +1,5 @@
+import { classesIn } from '../src/lib/snippet-classes.ts';
+
 import type { ModuleDoc } from '../src/data/types.ts';
 import type { CybercoreMeta } from '../src/lib/meta-types.ts';
 
@@ -19,17 +21,12 @@ export function auditSnippets(
 
   const problems: string[] = [];
   const check = (where: string, html: string) => {
-    const missing = new Set<string>();
-    for (const attribute of html.matchAll(/class="([^"]*)"/g)) {
-      for (const name of (attribute[1] ?? '').split(/\s+/)) {
-        // renderIcon() adds a `cyber-icon--<name>` hook per icon; those are not framework classes.
-        if (name.startsWith('cyber-') && !name.startsWith('cyber-icon--') && !known.has(name)) {
-          missing.add(name);
-        }
-      }
-    }
-    if (missing.size > 0) {
-      problems.push(`${where}: ${[...missing].join(', ')}`);
+    // renderIcon() adds a `cyber-icon--<name>` hook per icon; those are not framework classes.
+    const missing = classesIn(html).filter(
+      (name) => !name.startsWith('cyber-icon--') && !known.has(name)
+    );
+    if (missing.length > 0) {
+      problems.push(`${where}: ${missing.join(', ')}`);
     }
   };
 

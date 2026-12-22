@@ -12,6 +12,9 @@ const Theming = lazy(() => import('./pages/Theming'));
 const ModuleIndex = lazy(() => import('./pages/ModuleIndex'));
 const ModulePage = lazy(() => import('./pages/ModulePage'));
 const Icons = lazy(() => import('./pages/Icons'));
+const ThemeBuilder = lazy(() => import('./pages/ThemeBuilder'));
+const Templates = lazy(() => import('./pages/Templates'));
+const TemplatePage = lazy(() => import('./pages/TemplatePage'));
 const OgCard = lazy(() => import('./pages/OgCard'));
 
 // Where the tabs of the old single-page docs live now.
@@ -52,6 +55,9 @@ function App() {
           <Route path="utilities/:slug" element={<ModulePage group="utilities" />} />
           <Route path="icons" element={<Icons />} />
         </Route>
+        <Route path="theme-builder" element={<ThemeBuilder />} />
+        <Route path="templates" element={<Templates />} />
+        <Route path="templates/:slug" element={<TemplatePage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route

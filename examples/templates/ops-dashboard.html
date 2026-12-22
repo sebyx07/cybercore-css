@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" style="scroll-padding-top: 5rem">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay network | Nightgrid</title>
+
+  <!-- Fonts: Orbitron, Rajdhani, Exo 2, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Cybercore CSS -->
+  <link rel="stylesheet" href="../../dist/cybercore.css">
+</head>
+<body>
+  <a class="cyber-btn cyber-btn--filled cyber-sr-only cyber-sr-only-focusable" href="#main">Skip to content</a>
+
+  <div class="cyber-app">
+    <header class="cyber-app__header cyber-justify-between">
+      <div class="cyber-flex cyber-items-center cyber-gap-xs">
+        <button class="cyber-app__toggle" type="button" popovertarget="sidebar" aria-label="Menu"></button>
+        <a class="cyber-nav__brand" href="#">Nightgrid</a>
+      </div>
+      <div>
+        <button class="cyber-btn cyber-btn--ghost cyber-btn--icon" type="button" popovertarget="account" aria-label="VQ, account menu">
+          <span class="cyber-avatar cyber-avatar--sm" aria-hidden="true">VQ</span>
+        </button>
+        <div class="cyber-popover cyber-popover--menu" id="account" popover>
+          <a class="cyber-dropdown__item" href="#">Profile</a>
+          <a class="cyber-dropdown__item" href="#">Shift handover</a>
+          <a class="cyber-dropdown__item" href="#">Sign out</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="cyber-app__body">
+      <div class="cyber-app__sidebar" id="sidebar" popover>
+        <nav class="cyber-sidebar" aria-label="Console">
+          <h2 class="cyber-sidebar__heading" id="nav-operate">Operate</h2>
+          <ul class="cyber-sidebar__list" aria-labelledby="nav-operate">
+            <li><a class="cyber-sidebar__link" href="#" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.24 7.76a6 6 0 0 1 0 8.48"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M7.76 16.24a6 6 0 0 1 0-8.48"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/><circle cx="12" cy="12" r="2"/></svg><span class="cyber-sidebar__label">Network</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#incidents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="16.5" r="0.5" fill="currentColor"/></svg><span class="cyber-sidebar__label">Incidents</span><span class="cyber-sidebar__badge">4</span></a></li>
+            <li>
+              <details class="cyber-sidebar__group" open>
+                <summary class="cyber-sidebar__link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="6" rx="2"/><rect x="3" y="11" width="18" height="6" rx="2"/><rect x="3" y="19" width="18" height="2" rx="1"/><circle cx="7" cy="6" r="0.5"/><circle cx="7" cy="14" r="0.5"/></svg><span class="cyber-sidebar__label">Relays</span></summary>
+                <ul class="cyber-sidebar__list">
+                  <li><a class="cyber-sidebar__link" href="#">North arc</a></li>
+                  <li><a class="cyber-sidebar__link" href="#">Harbour</a></li>
+                  <li><a class="cyber-sidebar__link" href="#">Underline</a></li>
+                </ul>
+              </details>
+            </li>
+            <li><a class="cyber-sidebar__link" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span class="cyber-sidebar__label">Deploys</span></a></li>
+          </ul>
+          <h2 class="cyber-sidebar__heading" id="nav-secure">Secure</h2>
+          <ul class="cyber-sidebar__list" aria-labelledby="nav-secure">
+            <li><a class="cyber-sidebar__link" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L4 7v5c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V7l-8-4z"/><polyline points="9 12 11 14 15 10"/></svg><span class="cyber-sidebar__label">Policies</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.5 14.5l9-9"/><path d="M19.5 5.5l-1.5 1.5"/><path d="M17 7l-1.5 1.5"/><line x1="21" y1="4" x2="19.5" y2="5.5"/></svg><span class="cyber-sidebar__label">Access keys</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><circle cx="17" cy="7" r="3"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg><span class="cyber-sidebar__label">Crew</span></a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <main class="cyber-app__main" id="main">
+        <div class="cyber-flex cyber-flex-wrap cyber-items-end cyber-justify-between cyber-gap-sm cyber-mb-lg">
+          <div>
+            <p class="cyber-status cyber-status--warning cyber-mb-xs"><span class="cyber-status__dot"></span>Harbour 12 is down</p>
+            <h1 style="font-size: var(--text-4xl)">Relay network</h1>
+          </div>
+          <div class="cyber-flex cyber-flex-wrap cyber-items-center cyber-gap-xs">
+            <fieldset class="cyber-segmented">
+              <legend class="cyber-sr-only">Time range</legend>
+              <label class="cyber-segmented__option"><input type="radio" name="range" value="1h"> 1 h</label>
+              <label class="cyber-segmented__option"><input type="radio" name="range" value="24h" checked> 24 h</label>
+              <label class="cyber-segmented__option"><input type="radio" name="range" value="7d"> 7 d</label>
+            </fieldset>
+            <button class="cyber-btn cyber-btn--filled" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Deploy</button>
+          </div>
+        </div>
+
+        <section class="cyber-hud cyber-hud--grid cyber-mb-lg" aria-labelledby="readout">
+          <h2 class="cyber-hud__label" id="readout">Last 24 hours</h2>
+          <div class="cyber-grid--auto-sm">
+            <div class="cyber-stat cyber-stat--start">
+              <span class="cyber-stat__value">99.2%</span>
+              <span class="cyber-stat__label">Uptime</span>
+              <span class="cyber-stat__delta cyber-stat__delta--up">0.4 points</span>
+            </div>
+            <div class="cyber-stat cyber-stat--start">
+              <span class="cyber-stat__value">18 ms</span>
+              <span class="cyber-stat__label">Median hop</span>
+              <span class="cyber-stat__delta">Unchanged</span>
+            </div>
+            <div class="cyber-stat cyber-stat--start">
+              <span class="cyber-stat__value">4.1 TB</span>
+              <span class="cyber-stat__label">Relayed</span>
+              <span class="cyber-stat__delta cyber-stat__delta--up">12%</span>
+            </div>
+            <div class="cyber-stat cyber-stat--start cyber-stat--magenta">
+              <span class="cyber-stat__value">231</span>
+              <span class="cyber-stat__label">Dropped packets</span>
+              <span class="cyber-stat__delta cyber-stat__delta--down">57 since 02:00</span>
+            </div>
+          </div>
+          <span class="cyber-hud__meta">updated 04:12:09</span>
+        </section>
+
+        <section class="cyber-card cyber-card--scanlines cyber-mb-lg" aria-labelledby="traffic">
+          <div class="cyber-card__header">
+            <h2 class="cyber-card__title" id="traffic">Traffic</h2>
+            <span class="cyber-badge">Relayed</span>
+            <span class="cyber-badge cyber-badge--magenta">Dropped</span>
+          </div>
+          <svg viewBox="0 0 720 200" preserveAspectRatio="none" role="img" aria-label="Relayed traffic peaked at 23:00. Dropped packets rose sharply at 02:00, when Harbour 12 went down." style="display: block; width: 100%; height: 13rem">
+            <defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--color-accent)" stop-opacity="0.35"/><stop offset="1" stop-color="var(--color-accent)" stop-opacity="0"/></linearGradient></defs>
+            <path d="M0 50H720M0 100H720M0 150H720M0 199H720" stroke="var(--color-border-default)" vector-effect="non-scaling-stroke"/>
+            <path d="M0 124L31 131L63 145L94 153L125 144L157 118L188 95L219 80L250 69L282 73L313 58L344 47L376 55L407 40L438 33L470 44L501 56L532 49L563 36L595 25L626 40L657 73L689 95L720 84V200H0Z" fill="url(#fill)"/>
+            <path d="M0 124L31 131L63 145L94 153L125 144L157 118L188 95L219 80L250 69L282 73L313 58L344 47L376 55L407 40L438 33L470 44L501 56L532 49L563 36L595 25L626 40L657 73L689 95L720 84" fill="none" stroke="var(--color-accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            <path d="M0 193L31 195L63 195L94 196L125 195L157 191L188 189L219 191L250 187L282 189L313 185L344 187L376 184L407 185L438 182L470 185L501 187L532 185L563 184L595 178L626 175L657 145L689 125L720 160" fill="none" stroke="var(--color-danger)" stroke-width="2" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="cyber-flex cyber-justify-between cyber-font-mono cyber-text-secondary" aria-hidden="true" style="font-size: var(--text-xs)">
+            <span>04:00</span><span>10:00</span><span>16:00</span><span>22:00</span><span>04:00</span>
+          </div>
+        </section>
+
+        <section aria-labelledby="incidents">
+          <h2 class="cyber-mb-sm" id="incidents" style="font-size: var(--text-2xl)">Open incidents</h2>
+          <div class="cyber-table-wrapper" role="region" aria-label="Incident table" tabindex="0">
+            <table class="cyber-table">
+              <thead>
+                <tr>
+                  <th scope="col">Relay</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Opened</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Harbour 12</th>
+                  <td>No heartbeat for 14 minutes</td>
+                  <td><span class="cyber-badge cyber-badge--magenta">Critical</span></td>
+                  <td><span class="cell-status cell-status--error">Down</span></td>
+                  <td class="cyber-font-mono">03:58</td>
+                </tr>
+                <tr>
+                  <th scope="row">North arc 03</th>
+                  <td>Clock drift above 200 ms</td>
+                  <td><span class="cyber-badge cyber-badge--yellow">Warning</span></td>
+                  <td><span class="cell-status cell-status--pending">Resyncing</span></td>
+                  <td class="cyber-font-mono">02:41</td>
+                </tr>
+                <tr>
+                  <th scope="row">Underline 07</th>
+                  <td>Fan speed at maximum</td>
+                  <td><span class="cyber-badge cyber-badge--yellow">Warning</span></td>
+                  <td><span class="cell-status cell-status--active">Watching</span></td>
+                  <td class="cyber-font-mono">01:17</td>
+                </tr>
+                <tr>
+                  <th scope="row">Harbour 04</th>
+                  <td>Certificate expires in 6 days</td>
+                  <td><span class="cyber-badge">Notice</span></td>
+                  <td><span class="cell-status cell-status--inactive">Queued</span></td>
+                  <td class="cyber-font-mono">00:09</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <aside class="cyber-app__aside" aria-label="Right now">
+        <h2 class="cyber-mb-sm" style="font-size: var(--text-lg)">Sector load</h2>
+        <div class="cyber-grid cyber-mb-lg">
+          <label class="cyber-flex cyber-justify-between cyber-font-mono cyber-text-secondary" for="load-north">North arc <span class="cyber-text-primary">38%</span></label>
+          <meter class="cyber-meter cyber-mb-sm" id="load-north" min="0" max="100" low="60" high="85" optimum="0" value="38">38%</meter>
+          <label class="cyber-flex cyber-justify-between cyber-font-mono cyber-text-secondary" for="load-harbour">Harbour <span class="cyber-text-primary">91%</span></label>
+          <meter class="cyber-meter cyber-mb-sm" id="load-harbour" min="0" max="100" low="60" high="85" optimum="0" value="91">91%</meter>
+          <label class="cyber-flex cyber-justify-between cyber-font-mono cyber-text-secondary" for="load-underline">Underline <span class="cyber-text-primary">72%</span></label>
+          <meter class="cyber-meter" id="load-underline" min="0" max="100" low="60" high="85" optimum="0" value="72">72%</meter>
+        </div>
+
+        <h2 class="cyber-mb-sm" style="font-size: var(--text-lg)">Event log</h2>
+        <ol class="cyber-timeline cyber-mb-md" role="list">
+          <li class="cyber-timeline__item cyber-timeline__item--error">
+            <time class="cyber-timeline__time" datetime="03:58">03:58</time>
+            <p class="cyber-timeline__title">Harbour 12 lost</p>
+            <p>Traffic moved to Harbour 04.</p>
+          </li>
+          <li class="cyber-timeline__item cyber-timeline__item--done">
+            <time class="cyber-timeline__time" datetime="03:30">03:30</time>
+            <p class="cyber-timeline__title">Firmware 2.4 rolled out</p>
+            <p>126 of 128 nodes answered.</p>
+          </li>
+          <li class="cyber-timeline__item cyber-timeline__item--done">
+            <time class="cyber-timeline__time" datetime="02:41">02:41</time>
+            <p class="cyber-timeline__title">Clock resync started</p>
+            <p>North arc 03, by policy.</p>
+          </li>
+        </ol>
+
+        <h2 class="cyber-mb-sm" style="font-size: var(--text-lg)">On shift</h2>
+        <ul class="cyber-list" role="list">
+          <li class="cyber-list__item">
+            <span class="cyber-list__lead"><span class="cyber-avatar cyber-avatar--sm"><span aria-hidden="true">VQ</span><span class="cyber-avatar__status cyber-avatar__status--online" role="img" aria-label="Online"></span></span></span>
+            <span class="cyber-list__body">Vesper Quill <span class="cyber-list__meta">Lead</span></span>
+          </li>
+          <li class="cyber-list__item">
+            <span class="cyber-list__lead"><span class="cyber-avatar cyber-avatar--sm cyber-avatar--magenta"><span aria-hidden="true">TO</span><span class="cyber-avatar__status cyber-avatar__status--busy" role="img" aria-label="Busy"></span></span></span>
+            <span class="cyber-list__body">Tamsin Okoro <span class="cyber-list__meta">Harbour, on site</span></span>
+          </li>
+        </ul>
+      </aside>
+    </div>
+
+    <footer class="cyber-app__footer">
+      <span>Build 4.2.0</span><span>Region eu-north</span><span>128 nodes</span>
+    </footer>
+  </div>
+</body>
+</html>

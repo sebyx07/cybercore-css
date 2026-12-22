@@ -31,6 +31,29 @@ describe('CSS Build', () => {
     }).not.toThrow();
   });
 
+  // Sass marks compressed output that is not ASCII with a byte order mark. Pasted into a <style>,
+  // the mark becomes part of the first rule, which is dropped, and the tokens with it.
+  it('writes plain ASCII, so the file also works inlined or joined to another', () => {
+    const minified = readFileSync(join(DIST_DIR, 'cybercore.min.css'), 'utf-8');
+    expect(minified.match(/[\u0080-\u{10FFFF}]/gu) ?? []).toEqual([]);
+    expect(minified.startsWith('@layer ')).toBe(true);
+  });
+
+  it('escapes characters without merging them into the text that follows', () => {
+    const dir = join(DIST_DIR, 'escapes');
+    mkdirSync(dir);
+    writeFileSync(
+      join(dir, 'cybercore.min.css'),
+      '.a::before{content:"→"}.b::before{content:"→b"}.c::before{content:"× 2"}.d::before{content:"sKk"}'
+    );
+    buildCss(dir, 'optimize');
+    const css = readFileSync(join(dir, 'cybercore.min.css'), 'utf-8');
+    expect(css).toContain('.a:before{content:"\\2192"}');
+    expect(css).toContain('.b:before{content:"\\2192 b"}');
+    expect(css).toContain('.c:before{content:"\\d7  2"}');
+    expect(css).toContain('.d:before{content:"sKk"}');
+  });
+
   it('optimizes production CSS while preserving layers and values', () => {
     const input = `@charset "UTF-8";
       /*! remove this comment */

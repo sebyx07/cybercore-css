@@ -3,11 +3,23 @@
  * Validates icon registry, structure, and rendering
  */
 
+import { join } from 'node:path';
+
+import * as sass from 'sass';
 import { describe, it, expect } from 'vitest';
+
+import { SCSS } from '../scripts/artifacts/sources.ts';
 import {
   icons,
   getIcon,
+  getIconDefinition,
+  getIconSvg,
+  getVariants,
+  hasVariant,
+  registerIcon,
   renderIcon,
+  renderIconDef,
+  renderIconRef,
   iconExists,
   getRegisteredIcons,
   createSpriteSheet,
@@ -16,6 +28,7 @@ import {
   getIconCount,
   getAllIconNames,
 } from '../src/icons';
+import * as individual from '../src/icons/individual';
 
 describe('Icon Registry', () => {
   it('should have icons registered', () => {
@@ -43,6 +56,25 @@ describe('Icon Registry', () => {
 
   it('should return null for nonexistent icons', () => {
     expect(getIcon('nonexistent-icon-xyz')).toBeNull();
+  });
+
+  // The registry is a plain object, which inherits members of its own
+  it.each(['constructor', 'toString', '__proto__'])('has no icon named %s', (name) => {
+    expect(iconExists(name)).toBe(false);
+    expect(getIconDefinition(name)).toBeUndefined();
+    expect(getIcon(name)).toBeNull();
+    expect(getVariants(name)).toEqual([]);
+    expect(hasVariant(name, 'outline')).toBe(false);
+  });
+
+  it('falls back to the outline for a variant that does not exist', () => {
+    const chip = icons['chip']!;
+    for (const variant of ['constructor', 'nope'] as never[]) {
+      expect(hasVariant('chip', variant)).toBe(false);
+      expect(getIcon('chip', variant)).toBe(chip.svg);
+      expect(getIconSvg(chip, variant)).toBe(chip.svg);
+      expect(renderIcon('chip', { variant })).toContain('<svg class="cyber-icon ');
+    }
   });
 });
 
@@ -127,6 +159,61 @@ describe('Icon Rendering', () => {
     expect(html).not.toContain('aria-hidden');
   });
 
+  it.each([
+    ['renderIcon', (options: object) => renderIcon('chip', options)],
+    ['renderIconDef', (options: object) => renderIconDef(icons['chip']!, options)],
+    ['renderIconRef', (options: object) => renderIconRef('chip', options)],
+  ])('%s escapes the strings it is given', (_name, render) => {
+    const hostile = '"><img src=x onerror=alert(1)>';
+    for (const option of ['aria-label', 'className', 'color']) {
+      const html = render({ [option]: hostile });
+      expect(html, option).not.toContain('<img');
+      expect(html, option).toContain('&quot;&gt;&lt;img');
+    }
+    expect(render({ 'aria-label': 'Save & "quit"' })).toContain(
+      'aria-label="Save &amp; &quot;quit&quot;"'
+    );
+  });
+
+  it.each([
+    ['renderIcon', (options: object) => renderIcon('chip', options)],
+    ['renderIconRef', (options: object) => renderIconRef('chip', options)],
+  ])('%s writes a size and a colour, and no other declaration', (_name, render) => {
+    const styleOf = (options: object) => render(options).match(/style="([^"]*)"/)?.[1];
+    const plain = 'width: 24px; height: 24px; color: currentColor;';
+
+    expect(styleOf({ color: 'red; position: fixed; inset: 0' })).toBe(
+      'width: 24px; height: 24px; color: red;'
+    );
+    for (const size of ['1px; position: fixed', NaN, null, undefined]) {
+      expect(styleOf({ size }), String(size)).toBe(plain);
+    }
+    for (const color of [null, undefined, '', 'toString']) {
+      expect(styleOf({ color }), String(color)).not.toMatch(/null|undefined|function/);
+    }
+    expect(styleOf({ size: '32' })).toContain('width: 32px');
+  });
+
+  it('is named by its label or hidden, never announced as "undefined"', () => {
+    for (const options of [{}, { 'aria-hidden': false }, { 'aria-label': '' }]) {
+      const html = renderIcon('chip', options);
+      expect(html).toContain('aria-hidden="true"');
+      expect(html).not.toContain('aria-label');
+    }
+    expect(renderIcon('chip', { 'aria-hidden': true, 'aria-label': 'Chip' })).not.toContain(
+      'aria-label'
+    );
+  });
+
+  it('falls back to the colours of the framework when its stylesheet is not there', () => {
+    const { css } = sass.compile(join(SCSS, 'cybercore.scss'));
+    for (const color of ['cyan', 'magenta', 'yellow', 'green'] as const) {
+      const token = css.match(new RegExp(`--cyber-${color}-500: (#[0-9a-f]{6})`))?.[1];
+      expect(token).toBeDefined();
+      expect(renderIcon('chip', { color })).toContain(`var(--cyber-${color}-500, ${token})`);
+    }
+  });
+
   it('should return empty string for nonexistent icon', () => {
     const html = renderIcon('nonexistent-icon-xyz');
     expect(html).toBe('');
@@ -144,9 +231,68 @@ describe('Sprite Sheet', () => {
       expect(sprite).toContain(`id="cyber-icon-${name}"`);
     });
   });
+
+  // A <use> inherits nothing from the icon's own <svg>: without these on the symbol, a stroke
+  // icon is drawn with the default black fill and no stroke.
+  it('keeps the drawing attributes of every icon on its symbol', () => {
+    const attributesOf = (tag: string) =>
+      [...tag.matchAll(/([\w-]+)="([^"]*)"/g)]
+        .filter(([, key]) => !['id', 'xmlns', 'width', 'height'].includes(key ?? ''))
+        .map(([pair]) => pair)
+        .sort();
+    const sprite = createSpriteSheet();
+    for (const [name, { svg }] of Object.entries(icons)) {
+      const symbol = sprite.match(new RegExp(`<symbol id="cyber-icon-${name}"[^>]*>`))?.[0] ?? '';
+      const own = svg.match(/<svg[^>]*>/)?.[0] ?? '';
+      expect(attributesOf(symbol), name).toEqual(attributesOf(own));
+      expect(attributesOf(symbol).join(' '), name).toContain('viewBox="0 0 24 24"');
+    }
+  });
+});
+
+describe('A registered icon', () => {
+  // What a drawing program exports, under a name nobody checked
+  const name = 'my "icon"';
+  const svg =
+    '<?xml version="1.0"?>\n<!-- made by hand -->\n<svg xmlns="http://www.w3.org/2000/svg" id="Layer_1" viewBox="0 0 24 24"><path d="M0 0h9"/></svg>\n<!-- end -->\n';
+
+  it('becomes one symbol of the sprite, which renderIconRef() points at', () => {
+    registerIcon({ name, svg, category: 'tech', description: '', tags: [] });
+    try {
+      const symbol = createSpriteSheet().split('</symbol>').at(-2)?.trim();
+      expect(symbol).toBe(
+        '<symbol id="cyber-icon-my &quot;icon&quot;" viewBox="0 0 24 24"><path d="M0 0h9"/>'
+      );
+      expect(renderIconRef(name)).toContain('href="#cyber-icon-my &quot;icon&quot;"');
+      expect(renderIcon(name)).toMatch(/^<svg class="cyber-icon /);
+    } finally {
+      delete icons[name];
+    }
+  });
+});
+
+describe('An icon with a reserved name', () => {
+  it('is registered like any other, and leaves the registry itself alone', () => {
+    const before = Object.getPrototypeOf(icons) as object;
+    const svg = '<svg viewBox="0 0 24 24"></svg>';
+    registerIcon({ name: '__proto__', svg, category: 'tech', description: '', tags: [] });
+    try {
+      expect(Object.getPrototypeOf(icons)).toBe(before);
+      expect(iconExists('svg')).toBe(false);
+      expect(getIcon('__proto__')).toBe(svg);
+      expect(getRegisteredIcons()).toContain('__proto__');
+    } finally {
+      Reflect.deleteProperty(icons, '__proto__');
+      Object.setPrototypeOf(icons, before);
+    }
+  });
 });
 
 describe('Data URI', () => {
+  it('stays whole inside an unquoted url()', () => {
+    expect(getIconDataUri('chip', 'rgb(255, 0, 0)')).not.toMatch(/[()'"\s]/);
+  });
+
   it('should generate valid data URI', () => {
     const uri = getIconDataUri('chip');
     expect(uri).toMatch(/^data:image\/svg\+xml,/);
@@ -196,18 +342,15 @@ describe('Icon List (Specs)', () => {
 });
 
 describe('Icon Coverage', () => {
-  it('should track implementation progress', () => {
-    const specNames = getAllIconNames();
-    const implementedNames = getRegisteredIcons();
+  it('lists exactly the icons that are registered', () => {
+    expect(getAllIconNames().sort()).toEqual(getRegisteredIcons().sort());
+  });
 
-    const implemented = implementedNames.length;
-    const total = specNames.length;
-    const percentage = ((implemented / total) * 100).toFixed(1);
-
-    console.log(`\n📊 Icon Implementation Progress: ${implemented}/${total} (${percentage}%)`);
-    console.log(`   Implemented: ${implementedNames.join(', ')}`);
-
-    // This test always passes - it's for reporting
-    expect(true).toBe(true);
+  it('exports every one of them by name: double-check is DoubleCheckIcon', () => {
+    const exportOf = (name: string) =>
+      name.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase()) + 'Icon';
+    expect({ ...individual }).toEqual(
+      Object.fromEntries(getAllIconNames().map((name) => [exportOf(name), icons[name]?.svg]))
+    );
   });
 });

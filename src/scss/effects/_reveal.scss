@@ -1,0 +1,32 @@
+// ============================================================
+// Reveal Effect - a block rises and fades in as it scrolls into view
+//   <section class="cyber-reveal">…</section>
+// Driven by the scroll position (`animation-timeline: view()`), no script.
+// Without support, on paper and under reduced motion the block is simply
+// there. --reveal-from sets where it comes from: "0 3rem", "-3rem 0".
+// ============================================================
+
+@layer components {
+  @supports (animation-timeline: view()) {
+    @media screen and (prefers-reduced-motion: no-preference) {
+      // With focus inside it is there at once: the page may have scrolled only far
+      // enough to show the focused link
+      .cyber-reveal:not(:focus-within) {
+        animation: cyber-reveal linear both;
+        animation-range-end: entry 75%;
+        animation-timeline: view();
+      }
+    }
+
+    .cyber-reveal:is([data-motion="reduce"], [data-motion="reduce"] *) {
+      animation: none;
+    }
+  }
+
+  @keyframes cyber-reveal {
+    from {
+      opacity: 0%;
+      translate: var(--reveal-from, 0 3rem);
+    }
+  }
+}

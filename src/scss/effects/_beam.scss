@@ -1,0 +1,71 @@
+// ============================================================
+// Beam Effect - light travelling along the border of any box
+//   <div class="cyber-beam">…</div>
+// Set --beam-color, --beam-width, --beam-duration. Uses ::before, so put it on
+// a wrapper when the box is a component that draws its own frame.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  @property --beam-angle {
+    inherits: false;
+    initial-value: 45deg;
+    syntax: "<angle>";
+  }
+
+  .cyber-beam {
+    --beam-color: var(--color-accent);
+
+    position: relative;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--beam-color) 35%, transparent);
+
+    // Without mask-composite the gradient would cover the box: keep the hairline
+    @supports (mask-composite: exclude) {
+      &::before {
+        content: "";
+        position: absolute;
+        padding: var(--beam-width, 2px);
+        border-radius: inherit;
+        background: conic-gradient(
+          from var(--beam-angle, 45deg),
+          transparent 70%,
+          var(--beam-color) 97%,
+          white
+        );
+        animation: cyber-beam var(--beam-duration, 5s) linear infinite;
+        pointer-events: none;
+        inset: 0;
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+      }
+    }
+
+    &--magenta {
+      --beam-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --beam-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --beam-color: var(--cyber-green-500);
+    }
+  }
+
+  @keyframes cyber-beam {
+    to {
+      --beam-angle: 405deg;
+    }
+  }
+
+  .cyber-beam {
+    @include cyber.when-reduced-motion {
+      &::before {
+        animation: none;
+      }
+    }
+  }
+}

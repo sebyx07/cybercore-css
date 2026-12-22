@@ -1,18 +1,14 @@
+import { titleCase } from '../lib/format';
+
 import type { ModuleDoc, ModuleEntry, ModuleGroup } from './types';
 import type { ModuleMeta } from '../lib/meta-types';
+import type { ModuleTile } from '../lib/site-types';
 
 export const GROUP_LABEL: Record<ModuleGroup, string> = {
   components: 'Components',
   effects: 'Effects',
   utilities: 'Utilities',
 };
-
-function titleCase(slug: string): string {
-  return slug
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
 
 function firstSentence(notes: string): string {
   const body = notes.split('\n').slice(1).join(' ').replace(/\s+/g, ' ').trim();
@@ -56,4 +52,15 @@ export function buildEntries(
     }));
 
   return [...documented, ...discovered];
+}
+
+/** The gallery card of a module. */
+export function toTile(entry: ModuleEntry): ModuleTile {
+  return {
+    path: `/${entry.group}/${entry.slug}`,
+    name: entry.name,
+    summary: entry.summary,
+    thumbnail: entry.doc?.thumbnail ?? entry.doc?.examples[0]?.html,
+    classCount: entry.module?.classes.length ?? 0,
+  };
 }

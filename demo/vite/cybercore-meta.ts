@@ -5,6 +5,8 @@ import { gzipSync } from 'node:zlib';
 import postcss from 'postcss';
 import * as sass from 'sass';
 
+import { readManifest } from '../../scripts/artifacts/sources.ts';
+
 import type { AtRule, Container, Rule } from 'postcss';
 import type { Plugin } from 'vite';
 
@@ -25,8 +27,12 @@ import type {
 
 const VIRTUAL_ID = 'virtual:cybercore-meta';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
-const THEME_SELECTOR = /\[data-theme=["']?([\w-]+)["']?\]/g;
-const CLASS_SELECTOR = /\.(cyber-[\w-]+)/g;
+const THEME_NAME = /(?<=\[data-theme=["']?)[\w-]+(?=["']?\])/g;
+const CLASS_NAME = /(?<=\.)cyber-[\w-]+/g;
+/** `:has(…)`, `:is(…)` and the like, with one level of brackets inside. */
+const FUNCTIONAL_PSEUDO = /:[\w-]+\((?:[^()]|\([^()]*\))*\)/g;
+/** `var(--name, fallback)`, with up to two levels of brackets in the fallback. */
+const WITH_FALLBACK = /var\(\s*(--[\w-]+)\s*,((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g;
 const GROUPS = ['components', 'effects', 'utilities'] as const;
 
 function isConditional(rule: Rule): boolean {
@@ -44,25 +50,62 @@ function isConditional(rule: Rule): boolean {
 function classesOf(css: string): string[] {
   const found = new Set<string>();
   postcss.parse(css).walkRules((rule) => {
-    for (const match of rule.selector.matchAll(CLASS_SELECTOR)) found.add(match[1]);
+    for (const name of rule.selector.match(CLASS_NAME) ?? []) found.add(name);
   });
   return [...found].sort();
 }
 
-function customPropertiesOf(css: string): CustomPropertyMeta[] {
-  const seen = new Map<string, CustomPropertyMeta>();
+/**
+ * The classes a stylesheet has rules of its own for: the first class of a selector. In
+ * `.cyber-card:has(.cyber-tooltip)` and `.cyber-toolbar .cyber-btn` the second one is a visitor.
+ */
+function leadingClassesOf(css: string): Set<string> {
+  const found = new Set<string>();
   postcss.parse(css).walkRules((rule) => {
+    for (const selector of rule.selectors) {
+      const compound = selector
+        .replace(FUNCTIONAL_PSEUDO, '')
+        .split(/[\s>+~]+/)
+        .map((part) => part.match(CLASS_NAME) ?? [])
+        .find((names) => names.length > 0);
+      if (compound?.length === 1 && compound[0]) found.add(compound[0]);
+    }
+  });
+  return found;
+}
+
+/**
+ * What a page can set on a module. Most are declared by the component: they are set on that
+ * element, and a value on an ancestor never arrives. One that is only read, with a fallback,
+ * is inherited.
+ */
+function customPropertiesOf(css: string, tokens: Set<string>): CustomPropertyMeta[] {
+  const seen = new Map<string, CustomPropertyMeta>();
+  const root = postcss.parse(css);
+  // Not the module's own: the theme's tokens, and what an animation moves.
+  const foreign = new Set(tokens);
+  root.walkAtRules('keyframes', (steps) => {
+    steps.walkDecls(/^--/, (decl) => void foreign.add(decl.prop));
+  });
+  root.walkRules((rule) => {
     if (/(^|,)\s*(:root|html)\b/.test(rule.selector) || rule.selector.includes('[data-theme')) {
       return;
     }
     rule.walkDecls(/^--/, (decl) => {
-      if (decl.parent !== rule || seen.has(decl.prop)) return;
+      if (decl.parent !== rule || seen.has(decl.prop) || foreign.has(decl.prop)) return;
       seen.set(decl.prop, {
         name: decl.prop,
         value: decl.value.replace(/\s+/g, ' ').trim(),
-        selector: rule.selector.split(',')[0].trim(),
+        selector: rule.selector.replace(/,[^]*$/, '').trim(),
       });
     });
+  });
+  root.walkDecls((decl) => {
+    for (const [, name = '', fallback = ''] of decl.value.matchAll(WITH_FALLBACK)) {
+      // The frame mixin's own levers would reach every frame inside, too.
+      if (seen.has(name) || foreign.has(name) || name.startsWith('--frame-')) continue;
+      seen.set(name, { name, value: fallback.replace(/\s+/g, ' ').trim(), selector: null });
+    }
   });
   return [...seen.values()];
 }
@@ -86,7 +129,7 @@ function readThemesAndTokens(css: string): Pick<CybercoreMeta, 'themes' | 'token
   const tokens = new Map<string, TokenMeta>();
 
   postcss.parse(css).walkRules((rule) => {
-    const themeNames = [...rule.selector.matchAll(THEME_SELECTOR)].map((match) => match[1]);
+    const themeNames: string[] = rule.selector.match(THEME_NAME) ?? [];
     for (const name of themeNames) {
       if (!themes.has(name)) themes.set(name, { name, colorScheme: null });
     }
@@ -139,9 +182,13 @@ function compileMeta(repoRoot: string, warn: (message: string) => void): Cyberco
     logger: sass.Logger.silent,
   }).css;
   const bundleClasses = classesOf(bundle);
-  const inBundle = new Set(bundleClasses);
+  const sassOnly = new Set(readManifest().sassOnly);
+
+  const { themes, tokens } = readThemesAndTokens(bundle);
+  const tokenNames = new Set(tokens.map((token) => token.name));
 
   const modules: ModuleMeta[] = [];
+  const leading = new Map<string, Set<string>>();
   for (const group of GROUPS) {
     const dir = resolve(scssRoot, group);
     const files = readdirSync(dir).filter((file) => /^_[\w-]+\.scss$/.test(file));
@@ -154,14 +201,16 @@ function compileMeta(repoRoot: string, warn: (message: string) => void): Cyberco
         const classes = classesOf(css);
         // Shared partials (mixins, placeholders) emit no classes of their own.
         if (classes.length === 0) continue;
+        const id = `${group}/${slug}`;
+        leading.set(id, leadingClassesOf(css));
         modules.push({
-          id: `${group}/${slug}`,
+          id,
           group,
           slug,
           classes,
-          customProperties: customPropertiesOf(css),
+          customProperties: customPropertiesOf(css, tokenNames),
           notes: leadingNotes(readFileSync(path, 'utf8')),
-          inBundle: classes.some((name) => inBundle.has(name)),
+          inBundle: !sassOnly.has(id),
         });
       } catch (error) {
         warn(`cybercore-meta: could not compile ${group}/${file}: ${(error as Error).message}`);
@@ -169,17 +218,27 @@ function compileMeta(repoRoot: string, warn: (message: string) => void): Cyberco
     }
   }
 
+  // A class another module defines is only a visitor here.
+  for (const module of modules) {
+    module.classes = module.classes.filter(
+      (name) =>
+        leading.get(module.id)?.has(name) || ![...leading.values()].some((own) => own.has(name))
+    );
+  }
+
   // core/_index.scss forwards the layer order, tokens, themes, reset and element defaults:
   // one line loads everything a single component module builds on.
   const coreModules = ['core'];
-  const layers = /@layer\s+([\w-]+(?:\s*,\s*[\w-]+)+)\s*;/.exec(bundle)?.[1].split(/\s*,\s*/) ?? [];
+  const order = /@layer\s+([\w-]+(?:\s*,\s*[\w-]+)+)\s*;/.exec(bundle)?.[1];
+  const layers = order?.split(/\s*,\s*/) ?? [];
 
   return {
     version: pkg.version,
     coreModules,
     layers,
     css: { bytes: Buffer.byteLength(bundle), gzipBytes: gzipSync(bundle).byteLength },
-    ...readThemesAndTokens(bundle),
+    themes,
+    tokens,
     bundleClasses,
     modules,
   };

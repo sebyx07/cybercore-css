@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import CodeBlock from '../components/CodeBlock';
 import InstallTabs from '../components/InstallTabs';
 import { meta } from '../lib/meta';
-import { CHARTS_URL, FONTS_SNIPPET, starterPage } from '../site';
+import { CHARTS_URL, FONTS_SNIPPET, PENDING, starterPage } from '../site';
 
 const BUNDLER_IMPORT = `// main.js, main.ts or any entry your bundler reads
 import 'cybercore-css';`;
@@ -92,8 +92,10 @@ function GettingStarted() {
         <CodeBlock code={SASS_MODULES} language="scss" title="Selected modules" />
         <p>
           Each <Link to="/components">component</Link>, <Link to="/effects">effect</Link> and{' '}
-          <Link to="/utilities">utility</Link> page shows its own import line. Some utility modules
-          are Sass-only and are not part of the CDN build. Their pages say so.
+          <Link to="/utilities">utility</Link> page shows its own import line. Without Sass, the
+          package has one file per module in <code>dist/modules</code>, and{' '}
+          <code>dist/cybercore.full.min.css</code> is the default stylesheet plus every module it
+          leaves out.{PENDING && ` ${PENDING}`}
         </p>
       </section>
 
@@ -119,10 +121,18 @@ function GettingStarted() {
         </h2>
         <ul className="site-list">
           <li>
+            <Link to="/templates">Templates</Link>: five complete pages to start from.
+          </li>
+          <li>
+            <Link to="/theme-builder">Theme builder</Link>: tune a theme, check its contrast, copy
+            the CSS.
+          </li>
+          <li>
             <Link to="/docs/theming">Theming and tokens</Link>: change colours, type and spacing.
           </li>
           <li>
-            <Link to="/components">Components</Link>: markup, states and ARIA for each one.
+            <Link to="/components">Components</Link>: markup, states and ARIA for each one. Press
+            Edit on any example to try a change.
           </li>
           <li>
             <Link to="/icons">Icons</Link>: search the set and copy what you need.

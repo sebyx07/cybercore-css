@@ -1,4 +1,4 @@
-import { docsBundle } from '../lib/docs';
+import hero from 'virtual:cybercore-hero';
 
 /**
  * Source of demo/public/og.png: demo/scripts/make-og.mjs screenshots this
@@ -17,7 +17,7 @@ function OgCard() {
         </p>
       </div>
       {/* Markup comes from the docs data files in this repo, never from users. */}
-      <div className="site-og__panel" dangerouslySetInnerHTML={{ __html: docsBundle.heroPanel }} />
+      <div className="site-og__panel" dangerouslySetInnerHTML={{ __html: hero.panel }} />
     </div>
   );
 }

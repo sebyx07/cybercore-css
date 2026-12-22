@@ -1,0 +1,128 @@
+// ============================================================
+// Segmented Control Component
+// .cyber-segmented — one choice out of a few, side by side.
+// Radio group (one value, submits with a form, arrow keys are native):
+//   <fieldset class="cyber-segmented">
+//     <legend class="cyber-sr-only">Time range</legend>
+//     <label class="cyber-segmented__option">
+//       <input type="radio" name="range" value="1h" checked> 1 h
+//     </label>
+//     …
+//   </fieldset>
+// Buttons (the page's script moves `aria-pressed`):
+//   <div class="cyber-segmented" role="group" aria-label="View">
+//     <button class="cyber-segmented__option" aria-pressed="true">Grid</button>
+//   </div>
+// ============================================================
+
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$segmented-accent: var(--segmented-accent, var(--color-accent));
+
+@layer components {
+  .cyber-segmented {
+    --segmented-accent: var(--color-accent);
+
+    display: inline-flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 3px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-bg-inset);
+
+    &__option {
+      @include kit.label-text(var(--text-sm), 0.06em);
+
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      gap: var(--space-2xs);
+      align-items: center;
+      justify-content: center;
+      min-width: 0; // a label folds only when a row of its own is too narrow
+      min-height: 2.25rem;
+      padding: 0 var(--space-md);
+      border: 0;
+      text-align: center;
+      color: var(--color-text-secondary);
+      background: none;
+      transition: color var(--duration-fast) ease;
+      cursor: pointer;
+      isolation: isolate;
+
+      @include kit.hover {
+        color: var(--color-text-primary);
+      }
+
+      // Text alone breaks a word longer than the row here. In a flex box it never
+      // does, and `overflow-wrap: anywhere` would split words that have room.
+      &:not(:has(svg)) {
+        display: grid;
+        grid-template-columns: 100%;
+      }
+
+      // Slanted plate that opens from the middle
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        background: $segmented-accent;
+        transform: skewX(-14deg) scaleX(0);
+        transition: transform var(--duration-normal) var(--ease-out-expo);
+        inset: 0 0.375rem;
+      }
+
+      &:has(:checked),
+      &[aria-pressed="true"] {
+        color: var(--color-text-on-accent);
+
+        &::before {
+          transform: skewX(-14deg);
+        }
+      }
+
+      &:focus-visible,
+      &:has(:focus-visible) {
+        @include kit.focus-ring;
+      }
+
+      &:disabled,
+      &:has(:disabled) {
+        opacity: 50%;
+        cursor: not-allowed;
+      }
+
+      // The radio covers its label: invisible, still there for touch and AT
+      input {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0%;
+        cursor: inherit;
+        inset: 0;
+      }
+
+      svg {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-segmented__option {
+      &:has(:checked),
+      &[aria-pressed="true"] {
+        --segmented-accent: Highlight;
+        --focus-ring-color: CanvasText;
+
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+}

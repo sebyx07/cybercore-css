@@ -38,8 +38,11 @@ export interface ModuleDoc {
   name: string;
   /** One sentence for index cards, the page lead and the meta description. */
   summary: string;
-  /** `no-js` renders a "pure CSS" marker, `needs-js` a note that state needs script. */
-  behaviour?: 'no-js' | 'needs-js';
+  /**
+   * `no-js` renders a "pure CSS" marker, `needs-js` a note that state needs script, `fallback-js`
+   * a note that only browsers without `command` on buttons do.
+   */
+  behaviour?: 'no-js' | 'needs-js' | 'fallback-js';
   examples: Example[];
   /**
    * Markup for index cards, when the first example would not make a good
@@ -62,12 +65,7 @@ export interface ModuleEntry {
   module?: ModuleMeta;
 }
 
-/** What `virtual:cybercore-docs` hands the app: docs with every icon already rendered. */
+/** What `virtual:cybercore-docs` hands the documentation pages: docs with every icon already rendered. */
 export interface DocsBundle {
   docs: Record<ModuleGroup, ModuleDoc[]>;
-  heroPanel: string;
-  iconCount: number;
-  /** A row of icon SVGs for the home page. */
-  iconSample: string;
-  chartSample: string;
 }

@@ -1,0 +1,68 @@
+// ============================================================
+// Description List Component
+// <dl class="cyber-dl">
+//   <div><dt>Handle</dt><dd>Vesper</dd></div>
+//   …
+// </dl>
+// A spec sheet: term and value on one line joined by a dotted leader.
+// `--stacked` puts the value under its term, in as many columns as fit.
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-dl {
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-2xs);
+      align-items: baseline;
+      padding-block: var(--space-3xs);
+    }
+
+    dt {
+      @include kit.label-text(kit.$text-xs, 0.1em);
+
+      display: flex;
+      flex: 1;
+      gap: var(--space-2xs);
+      align-items: baseline;
+      color: var(--color-text-secondary);
+
+      // Leader
+      &::after {
+        content: "";
+        flex: 1;
+        min-width: 1rem;
+        border-bottom: 2px dotted var(--cyber-chrome-600);
+      }
+    }
+
+    dd {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--color-text-primary);
+      overflow-wrap: anywhere;
+    }
+
+    &--stacked {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+      gap: var(--space-sm);
+
+      > div {
+        display: block;
+        border-inline-start: 2px solid var(--color-accent);
+        padding-inline-start: var(--space-xs);
+      }
+
+      dt::after {
+        display: none;
+      }
+
+      dd {
+        font-size: var(--text-lg);
+      }
+    }
+  }
+}

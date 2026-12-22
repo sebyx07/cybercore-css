@@ -43,6 +43,45 @@
   }
 }
 
+// Preferences: the system setting, or the attribute that forces it, set on the
+// element itself or on anything around it. Include them in a rule that names
+// the element, after the rules they override:
+//   .panel { @include cyber.when-reduced-motion { animation: none; } }
+@mixin when-reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+
+  &:is([data-motion="reduce"], [data-motion="reduce"] *) {
+    @content;
+  }
+}
+
+@mixin when-more-contrast {
+  @media (prefers-contrast: more) {
+    @content;
+  }
+
+  &:is([data-contrast="high"], [data-contrast="high"] *) {
+    @content;
+  }
+}
+
+// Right-to-left text, for what must not break in browsers without `:dir()`
+// (Chrome before 120, Safari before 16.4); elsewhere `:dir(rtl)` is enough. They
+// go by the attribute, on the element or around it, turned back at most once.
+@mixin when-rtl {
+  &:dir(rtl) {
+    @content;
+  }
+
+  @supports not selector(:dir(rtl)) {
+    &:is([dir="rtl"], [dir="rtl"] *):not([dir="ltr"], [dir="rtl"] [dir="ltr"] *) {
+      @content;
+    }
+  }
+}
+
 // Self-hosted web font. Cybercore ships no font files: the stacks in
 // --font-display / --font-body / --font-mono fall back to system fonts.
 // font-display: swap paints fallback text immediately (no invisible text);

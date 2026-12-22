@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-theme="acid" style="scroll-padding: 5rem 0 11rem">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay 12 outage | Murmur</title>
+
+  <!-- Fonts: Orbitron, Rajdhani, Exo 2, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Cybercore CSS -->
+  <link rel="stylesheet" href="../../dist/cybercore.css">
+</head>
+<body>
+  <a class="cyber-btn cyber-btn--filled cyber-sr-only cyber-sr-only-focusable" href="#prompt">Skip to the prompt</a>
+
+  <div class="cyber-app" style="--app-aside: 17rem">
+    <header class="cyber-app__header cyber-justify-between">
+      <div class="cyber-flex cyber-items-center cyber-gap-xs">
+        <button class="cyber-app__toggle" type="button" popovertarget="sessions" aria-label="Sessions"></button>
+        <a class="cyber-nav__brand" href="#" style="font-size: min(5.5vw, var(--text-lg))">Murmur</a>
+      </div>
+      <span class="cyber-status"><span class="cyber-status__dot"></span>Linked</span>
+    </header>
+
+    <div class="cyber-app__body">
+      <div class="cyber-app__sidebar" id="sessions" popover>
+        <nav class="cyber-sidebar" aria-label="Sessions">
+          <div class="cyber-px-sm cyber-mb-sm">
+            <button class="cyber-btn cyber-btn--block" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg> New session</button>
+          </div>
+          <h2 class="cyber-sidebar__heading" id="today">Today</h2>
+          <ul class="cyber-sidebar__list" aria-labelledby="today">
+            <li><a class="cyber-sidebar__link" href="#" aria-current="page"><span class="cyber-sidebar__label">Relay 12 outage</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#"><span class="cyber-sidebar__label">Rotate vault keys</span></a></li>
+          </ul>
+          <h2 class="cyber-sidebar__heading" id="earlier">Earlier</h2>
+          <ul class="cyber-sidebar__list" aria-labelledby="earlier">
+            <li><a class="cyber-sidebar__link" href="#"><span class="cyber-sidebar__label">Firmware 2.4 notes</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#"><span class="cyber-sidebar__label">Packet loss, harbour</span></a></li>
+            <li><a class="cyber-sidebar__link" href="#"><span class="cyber-sidebar__label">Parse shard dump</span></a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <main class="cyber-app__main cyber-flex cyber-flex-col" style="padding-block-end: 0">
+        <h1 class="cyber-mb-md" style="font-size: var(--text-2xl)">Relay 12 outage</h1>
+
+        <ol class="cyber-flex cyber-flex-col cyber-gap-lg cyber-flex-1 cyber-mb-lg" role="list" aria-label="Transcript" style="list-style: none; max-width: 54rem">
+          <li class="cyber-flex cyber-gap-sm cyber-items-start">
+            <span class="cyber-avatar cyber-avatar--sm cyber-avatar--magenta" aria-hidden="true">VQ</span>
+            <div class="cyber-flex-1" style="min-width: 0">
+              <h2 class="cyber-font-mono cyber-text-secondary cyber-mb-xs" style="font-size: var(--text-sm)">You <time datetime="04:12">04:12</time></h2>
+              <p>Harbour 12 went dark at 03:58. Find out why and tell me what it takes to bring it back.</p>
+            </div>
+          </li>
+
+          <li class="cyber-flex cyber-gap-sm cyber-items-start">
+            <span class="cyber-avatar cyber-avatar--sm" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="15" y1="2" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="22"/><line x1="15" y1="20" x2="15" y2="22"/><line x1="20" y1="9" x2="22" y2="9"/><line x1="20" y1="15" x2="22" y2="15"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="2" y1="15" x2="4" y2="15"/></svg></span>
+            <div class="cyber-flex-1" style="min-width: 0">
+              <h2 class="cyber-font-mono cyber-mb-xs" style="font-size: var(--text-sm); color: var(--color-accent)">Murmur <time class="cyber-text-secondary" datetime="04:12">04:12</time></h2>
+              <p class="cyber-mb-sm">I checked the relay from both neighbours and read its last log lines.</p>
+              <div class="cyber-terminal cyber-terminal--sm cyber-mb-sm">
+                <div class="cyber-terminal__header"><span class="cyber-terminal__title">3 commands, 4.1 s</span></div>
+                <div class="cyber-terminal__body">
+                  <div class="cyber-terminal__line"><span class="cyber-terminal__prompt">$</span><span class="cyber-terminal__command">trace harbour-12 --from harbour-04</span></div>
+                  <div class="cyber-terminal__line cyber-terminal__line--error">no answer after 5 probes</div>
+                  <div class="cyber-terminal__line"><span class="cyber-terminal__prompt">$</span><span class="cyber-terminal__command">logs harbour-12 --tail 2</span></div>
+                  <div class="cyber-terminal__line cyber-terminal__line--output">03:57:51 rebooting into firmware 2.4</div>
+                  <div class="cyber-terminal__line cyber-terminal__line--warning">03:57:58 uplink.mtu 9000 rejected by carrier</div>
+                  <div class="cyber-terminal__line"><span class="cyber-terminal__prompt">$</span><span class="cyber-terminal__command">diff harbour-04 harbour-12 --config</span></div>
+                  <div class="cyber-terminal__line cyber-terminal__line--success">1 difference</div>
+                </div>
+              </div>
+              <p class="cyber-mb-sm">The new firmware restored a default of 9000 for the link MTU. The carrier on that dock caps it at 1500, so the uplink never came back. One line fixes it:</p>
+              <figure class="cyber-code">
+                <figcaption class="cyber-code__header">harbour-12/uplink.toml <button class="cyber-btn cyber-btn--sm" type="button">Apply</button></figcaption>
+                <pre class="cyber-code__body" tabindex="0" role="group" aria-label="Change to uplink.toml"><code><span class="cyber-code__line">[uplink]</span>
+<span class="cyber-code__line">carrier = "dockside"</span>
+<span class="cyber-code__line cyber-code__line--removed">mtu = 9000</span>
+<span class="cyber-code__line cyber-code__line--added">mtu = 1500</span></code></pre>
+              </figure>
+            </div>
+          </li>
+
+          <li class="cyber-flex cyber-gap-sm cyber-items-start">
+            <span class="cyber-avatar cyber-avatar--sm cyber-avatar--magenta" aria-hidden="true">VQ</span>
+            <div class="cyber-flex-1" style="min-width: 0">
+              <h2 class="cyber-font-mono cyber-text-secondary cyber-mb-xs" style="font-size: var(--text-sm)">You <time datetime="04:14">04:14</time></h2>
+              <p>Apply it, then check the other docks for the same default.</p>
+            </div>
+          </li>
+
+          <li class="cyber-flex cyber-gap-sm cyber-items-start">
+            <span class="cyber-avatar cyber-avatar--sm" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="15" y1="2" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="22"/><line x1="15" y1="20" x2="15" y2="22"/><line x1="20" y1="9" x2="22" y2="9"/><line x1="20" y1="15" x2="22" y2="15"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="2" y1="15" x2="4" y2="15"/></svg></span>
+            <div class="cyber-flex-1" style="min-width: 0">
+              <h2 class="cyber-font-mono cyber-mb-xs" style="font-size: var(--text-sm); color: var(--color-accent)">Murmur <time class="cyber-text-secondary" datetime="04:14">04:14</time></h2>
+              <p class="cyber-mb-xs" role="status">Relay 12 is back. Checking 7 docks, 3 to go <span class="cyber-terminal__cursor" aria-hidden="true" style="--terminal-color: var(--color-accent)"></span></p>
+              <div class="cyber-progress cyber-progress--sm" role="progressbar" aria-label="Docks checked" aria-valuenow="4" aria-valuemin="0" aria-valuemax="7"><div class="cyber-progress__bar" style="width: 57%"></div></div>
+            </div>
+          </li>
+        </ol>
+
+        <!-- Set action to the URL that takes the message -->
+        <form action="#" method="post" style="position: sticky; bottom: 0; max-width: 54rem; padding-block: var(--space-sm); background: var(--color-bg-primary)">
+          <div class="cyber-flex cyber-flex-wrap cyber-gap-xs cyber-mb-xs" role="group" aria-label="Suggestions">
+            <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="button">Write the incident report</button>
+            <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="button">Page the dock crew</button>
+          </div>
+          <div class="cyber-input-group">
+            <span class="cyber-input-group__addon" aria-hidden="true">&gt;_</span>
+            <input class="cyber-input" id="prompt" name="prompt" type="text" aria-label="Message Murmur" placeholder="Ask, or type / for commands" autocomplete="off">
+            <button class="cyber-btn cyber-btn--filled" type="submit">Send</button>
+          </div>
+        </form>
+      </main>
+
+      <aside class="cyber-app__aside" aria-label="Session">
+        <h2 class="cyber-mb-sm" style="font-size: var(--text-lg)">Session</h2>
+        <dl class="cyber-dl cyber-mb-md">
+          <div><dt>Model</dt><dd>MM-4</dd></div>
+          <div><dt>Started</dt><dd>04:12</dd></div>
+          <div><dt>Commands</dt><dd>11</dd></div>
+          <div><dt>Writes</dt><dd>1</dd></div>
+        </dl>
+        <label class="cyber-flex cyber-justify-between cyber-font-mono cyber-text-secondary" for="memory">Memory used <span class="cyber-text-primary">34%</span></label>
+        <meter class="cyber-meter cyber-meter--sm cyber-mb-lg" id="memory" min="0" max="100" low="70" high="90" optimum="0" value="34">34%</meter>
+
+        <h2 class="cyber-mb-sm" style="font-size: var(--text-lg)">May run</h2>
+        <div class="cyber-flex cyber-flex-col cyber-items-start cyber-gap-sm">
+          <label class="cyber-switch cyber-switch--sm"><input type="checkbox" role="switch" checked><span class="cyber-switch__track"></span><span class="cyber-switch__label">Read logs</span></label>
+          <label class="cyber-switch cyber-switch--sm"><input type="checkbox" role="switch" checked><span class="cyber-switch__track"></span><span class="cyber-switch__label">Change config</span></label>
+          <label class="cyber-switch cyber-switch--sm"><input type="checkbox" role="switch"><span class="cyber-switch__track"></span><span class="cyber-switch__label">Reboot nodes</span></label>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

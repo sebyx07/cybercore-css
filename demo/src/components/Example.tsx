@@ -1,26 +1,35 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { auditSnippet } from '../lib/meta';
+import { PENDING, SITE_URL } from '../site';
 
 import CodeBlock from './CodeBlock';
+import PageFallback from './PageFallback';
 import RichText from './RichText';
 
 import type { Example as ExampleData } from '../data/types';
+
+const Playground = lazy(() => import('./Playground'));
 
 interface ExampleProps {
   example: ExampleData;
   /** Heading level of the example title. */
   as?: 'h2' | 'h3';
+  /** Why its code does not work yet. */
+  pending?: string;
 }
 
 /**
  * One example, from one string: the preview is the snippet's own markup, so
- * the code below it is exactly what produced what the reader sees.
+ * the code below it is what produced what the reader sees. Pictures of this
+ * site get their full address there, so a copy shows them too.
  */
-function Example({ example, as: Heading = 'h3' }: ExampleProps) {
+function Example({ example, as: Heading = 'h3', pending }: ExampleProps) {
   const previewRef = useRef<HTMLDivElement>(null);
+  const [editing, setEditing] = useState(false);
   const { html, js } = example;
   const { optionalModules } = auditSnippet(html);
+  const code = html.split(`src="${new URL(SITE_URL).pathname}/`).join(`src="${SITE_URL}/`);
 
   useEffect(() => {
     const element = previewRef.current;
@@ -34,38 +43,57 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
     } catch (error) {
       console.error(`Example "${example.id}" script failed`, error);
     }
-  }, [html, js, example.id]);
+    // Until here the markup is replaced once more. tests/visual/behaviour.spec.ts waits for this.
+    element.dataset.live = '';
+  }, [html, js, example.id, editing]);
 
   return (
     <section className="site-example" id={example.id} aria-labelledby={`${example.id}-title`}>
-      <Heading className="site-example__title" id={`${example.id}-title`}>
-        <a href={`#${example.id}`}>{example.title}</a>
-      </Heading>
+      <div className="site-example__head">
+        <Heading className="site-example__title" id={`${example.id}-title`}>
+          <a href={`#${example.id}`}>{example.title}</a>
+        </Heading>
+        <button
+          type="button"
+          className="cyber-btn cyber-btn--sm"
+          aria-pressed={editing}
+          aria-label={`Edit ${example.title}`}
+          onClick={() => setEditing(!editing)}
+        >
+          Edit
+        </button>
+      </div>
       {example.description && (
         <p className="site-example__text">
           <RichText text={example.description} />
         </p>
       )}
-      <div
-        ref={previewRef}
-        className="site-example__preview"
-        // Markup comes from the docs data files in this repo, never from users.
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      {editing ? (
+        <Suspense fallback={<PageFallback />}>
+          <Playground example={example} />
+        </Suspense>
+      ) : (
+        <div
+          ref={previewRef}
+          className="site-example__preview"
+          // Markup comes from the docs data files in this repo, never from users.
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      )}
       {optionalModules.length > 0 && (
         <p className="site-example__note">
-          Not in the CDN bundle. Load{' '}
+          Not in the default stylesheet. Load{' '}
           {optionalModules.map((id, index) => (
             <span key={id}>
               {index > 0 && ', '}
-              <code>cybercore-css/scss/{id}</code>
+              <code>dist/modules/{id}.min.css</code>
             </span>
           ))}{' '}
-          with Sass.
+          next to it.{!pending && PENDING && ` ${PENDING}`}
         </p>
       )}
-      <CodeBlock code={html} language="html" title="HTML" />
-      {js && <CodeBlock code={js} language="js" title="JavaScript" />}
+      {!editing && <CodeBlock code={code} language="html" title="HTML" pending={pending} />}
+      {!editing && js && <CodeBlock code={js} language="js" title="JavaScript" pending={pending} />}
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { EXTRA_EFFECT_DOCS } from './effects-extra';
+
 import type { ModuleDoc } from './types';
 
 const glitch: ModuleDoc = {
@@ -152,4 +154,11 @@ const datastream: ModuleDoc = {
   ],
 };
 
-export const EFFECT_DOCS: ModuleDoc[] = [glitch, neonBorder, scanlines, noise, datastream];
+export const EFFECT_DOCS: ModuleDoc[] = [
+  glitch,
+  neonBorder,
+  scanlines,
+  noise,
+  datastream,
+  ...EXTRA_EFFECT_DOCS,
+];

@@ -15,7 +15,13 @@
 // and must never hold the only copy of important information.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
 @use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$toast-color: var(--toast-color, var(--color-accent));
+$toast-duration: var(--toast-duration, 5s);
 
 @layer components {
   // Fixed stack. Clicks pass through the gaps between toasts.
@@ -49,34 +55,33 @@
   }
 
   .cyber-toast {
-    --toast-color: var(--color-accent, var(--cyber-cyan-500));
+    --toast-color: var(--color-accent);
     --toast-icon: #{kit.icon-url(kit.$icon-info)};
     --toast-duration: 5s;
 
     // Frame wiring: accent bar on the leading edge
-    --frame-cut: 12px;
+    --frame-cut: #{kit.cut(12px)};
     --frame-border-color: color-mix(in srgb, var(--toast-color) 60%, var(--color-border-default));
     --frame-bg: var(--color-bg-elevated);
     --frame-bg-image: linear-gradient(var(--toast-color), var(--toast-color));
     --frame-bg-size: 4px 100%;
 
-    @include kit.cut-frame;
+    @extend %cut-frame;
 
     padding: var(--space-xs) var(--space-md);
     font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--color-text-secondary);
+    animation: cyber-toast-in var(--duration-normal) var(--ease-out-expo);
     filter: drop-shadow(0 0.5rem 1rem color-mix(in srgb, var(--cyber-void-900) 75%, transparent))
-      drop-shadow(0 0 0.6rem color-mix(in srgb, var(--toast-color) 22%, transparent));
+      drop-shadow(0 0 kit.glow(0.6rem) color-mix(in srgb, var(--toast-color) 22%, transparent));
     padding-inline: calc(var(--space-md) + 1.25rem + var(--space-xs))
       calc(var(--space-md) + 1.75rem);
 
-    @include kit.motion-safe {
-      animation: cyber-toast-in var(--duration-normal) var(--ease-out-expo);
-    }
-
     // Status glyph
     &::after {
+      @include kit.knocked-out(var(--toast-icon), 0.75rem);
+
       content: "";
       position: absolute;
       top: calc(var(--space-xs) + 0.1rem);
@@ -84,10 +89,6 @@
       height: 1.25rem;
       background-color: var(--toast-color);
       inset-inline-start: var(--space-md);
-      mask:
-        var(--toast-icon) center / 0.75rem no-repeat,
-        linear-gradient(#000, #000);
-      mask-composite: exclude;
     }
 
     &:dir(rtl) {
@@ -97,7 +98,7 @@
     &__title {
       @include kit.label-text(var(--text-sm), 0.06em);
 
-      color: var(--toast-color);
+      color: $toast-color;
     }
 
     &__message {
@@ -130,8 +131,8 @@
       inset-inline-end: var(--space-2xs);
 
       @include kit.hover {
-        border-color: var(--toast-color);
-        color: var(--toast-color);
+        border-color: $toast-color;
+        color: $toast-color;
       }
 
       &:empty::before {
@@ -141,7 +142,7 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--toast-color), 1px);
+        @include kit.focus-ring($toast-color, 1px);
       }
     }
 
@@ -152,13 +153,10 @@
       position: absolute;
       bottom: 1px;
       height: 2px;
-      background: var(--toast-color);
+      background: $toast-color;
+      animation: cyber-toast-timer $toast-duration linear forwards;
       inset-inline: 12px 1px;
       transform-origin: left;
-
-      @include kit.motion-safe {
-        animation: cyber-toast-timer var(--toast-duration) linear forwards;
-      }
     }
 
     &:dir(rtl) &__timer {
@@ -203,18 +201,16 @@
     }
   }
 
-  [data-motion="reduce"] {
-    .cyber-toast,
-    .cyber-toast__timer {
+  .cyber-toast,
+  .cyber-toast__timer {
+    @include cyber.when-reduced-motion {
       animation: none;
     }
   }
 
-  @media (prefers-contrast: more) {
-    .cyber-toast {
+  .cyber-toast {
+    @include cyber.when-more-contrast {
       --frame-border-color: var(--toast-color);
-
-      color: var(--color-text-primary);
     }
   }
 

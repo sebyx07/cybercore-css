@@ -10,11 +10,17 @@
 // </section>
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$hud-color: var(--hud-color, var(--color-accent));
+$hud-bracket: var(--hud-bracket, 18px);
+$stat-color: var(--stat-color, var(--color-accent));
 
 @layer components {
   .cyber-hud {
-    --hud-color: var(--color-accent, var(--cyber-cyan-500));
+    --hud-color: var(--color-accent);
     --hud-bracket: 18px;
     --hud-bg: color-mix(in srgb, var(--hud-color) 4%, transparent);
 
@@ -65,15 +71,15 @@
 
       position: absolute;
       top: 0;
-      max-width: calc(100% - var(--hud-bracket) * 2 - var(--space-md));
+      max-width: calc(100% - $hud-bracket * 2 - var(--space-md));
       margin: 0;
       padding: 0 var(--space-2xs);
       overflow: hidden;
       white-space: nowrap;
-      color: var(--hud-color);
+      color: $hud-color;
       background: var(--hud-label-bg, var(--color-bg-primary));
       transform: translateY(-50%);
-      inset-inline-start: calc(var(--hud-bracket) + var(--space-2xs));
+      inset-inline-start: calc($hud-bracket + var(--space-2xs));
       text-overflow: ellipsis;
     }
 
@@ -88,7 +94,7 @@
       color: var(--color-text-secondary);
       background: var(--hud-label-bg, var(--color-bg-primary));
       transform: translateY(50%);
-      inset-inline-end: calc(var(--hud-bracket) + var(--space-2xs));
+      inset-inline-end: calc($hud-bracket + var(--space-2xs));
     }
 
     // Blueprint grid behind the content
@@ -105,7 +111,6 @@
         var(--hud-bg);
     }
 
-    // A scan bar sweeps down the frame
     // A scan bar sweeps down the frame. Add the decorative element:
     // <span class="cyber-hud__scan" aria-hidden="true"></span>
     &__scan {
@@ -114,18 +119,14 @@
       z-index: -1;
       height: 30%;
       background: linear-gradient(
-        180deg,
         transparent,
-        color-mix(in srgb, var(--hud-color) 14%, transparent) 85%,
-        color-mix(in srgb, var(--hud-color) 55%, transparent)
+        color-mix(in srgb, $hud-color 14%, transparent) 85%,
+        color-mix(in srgb, $hud-color 55%, transparent)
       );
       opacity: 0%;
+      animation: cyber-hud-scan 4s linear infinite;
       pointer-events: none;
       inset-inline: 0;
-
-      @include kit.motion-safe {
-        animation: cyber-hud-scan 4s linear infinite;
-      }
     }
 
     &--magenta {
@@ -146,7 +147,7 @@
   // --------------------------------------------------------
 
   .cyber-stat {
-    --stat-color: var(--color-accent, var(--cyber-cyan-500));
+    --stat-color: var(--color-accent);
 
     display: flex;
     flex-direction: column;
@@ -154,13 +155,13 @@
     text-align: center;
 
     &__value {
-      font-family: Orbitron, var(--font-display);
+      font-family: var(--font-orbitron);
       font-size: var(--text-3xl);
       font-weight: 700;
       line-height: 1;
-      color: var(--stat-color);
+      color: $stat-color;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 0.75rem color-mix(in srgb, var(--stat-color) 55%, transparent);
+      text-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $stat-color 55%, transparent);
     }
 
     &__label {
@@ -215,20 +216,14 @@
   // --------------------------------------------------------
 
   .cyber-divider {
-    --divider-color: var(--color-accent, var(--cyber-cyan-500));
+    --divider-color: var(--color-accent);
 
     position: relative;
     height: 1px;
     margin: var(--space-lg) 0;
     border: 0;
     overflow: visible;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--divider-color) 20%,
-      var(--divider-color) 80%,
-      transparent
-    );
+    background: linear-gradient(90deg, transparent, var(--divider-color) 20% 80%, transparent);
 
     // Diamond marker, cut out of the line with the page background
     &::before {
@@ -279,12 +274,14 @@
   }
 
   // The scan bar is decoration only: gone when motion is reduced
-  [data-motion="reduce"] .cyber-hud__scan {
-    animation: none;
+  .cyber-hud__scan {
+    @include cyber.when-reduced-motion {
+      animation: none;
+    }
   }
 
-  @media (prefers-contrast: more) {
-    .cyber-hud {
+  .cyber-hud {
+    @include cyber.when-more-contrast {
       border-color: var(--hud-color);
     }
   }

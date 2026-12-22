@@ -1,0 +1,139 @@
+// ============================================================
+// Avatar Component
+// .cyber-avatar — a cut-corner portrait or initials plate, with an optional
+// presence marker. .cyber-avatar-group overlaps several.
+// <span class="cyber-avatar">
+//   <img src="vesper.webp" alt="Vesper Quill">
+//   <span class="cyber-avatar__status cyber-avatar__status--online" role="img" aria-label="Online"></span>
+// </span>
+// Presence is drawn as a shape (full, half, bar, hollow) as well as a colour,
+// and needs its `aria-label`. Initials take the same two attributes:
+// <span class="cyber-avatar"><span role="img" aria-label="Vesper Quill">VQ</span></span>
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-avatar {
+    --avatar-color: var(--color-accent);
+    --avatar-size: 2.75rem;
+    --avatar-cut: #{kit.cut(22%)};
+    --avatar-shape: polygon(
+      0 0,
+      calc(100% - var(--avatar-cut)) 0,
+      100% var(--avatar-cut),
+      100% 100%,
+      var(--avatar-cut) 100%,
+      0 calc(100% - var(--avatar-cut))
+    );
+
+    @include kit.label-text(calc(var(--avatar-size) * 0.36), 0.04em);
+
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    color: var(--avatar-color);
+    isolation: isolate;
+    vertical-align: middle;
+
+    // One shape three times: edge, plate, portrait. The host is not clipped,
+    // so the presence marker can sit on its corner.
+    // `content` stays off the image: WebKit would replace the portrait with it.
+    &::before,
+    &::after {
+      content: "";
+      background: var(--avatar-color);
+    }
+
+    &::before,
+    &::after,
+    img {
+      position: absolute;
+      z-index: -1;
+      clip-path: var(--avatar-shape);
+      inset: 0;
+    }
+
+    &::after {
+      background: color-mix(in srgb, var(--avatar-color) 14%, var(--color-bg-primary));
+      inset: 1.5px;
+    }
+
+    img {
+      z-index: 0;
+      width: calc(100% - 6px);
+      height: calc(100% - 6px);
+      inset: 3px;
+      object-fit: cover;
+    }
+
+    // The marker's shape is its border: hollow (offline, no modifier), solid,
+    // half full, or split by a bar. Forced colours keep it.
+    &__status {
+      position: absolute;
+      bottom: -2px;
+      z-index: 1;
+      width: 0.75rem;
+      height: 0.75rem;
+      border: 2px solid;
+      color: var(--cyber-chrome-400);
+      background: var(--color-bg-primary);
+      inset-inline-end: -2px;
+      outline: 2px solid var(--color-bg-primary);
+
+      &--online {
+        border-width: 0.375rem;
+        color: var(--color-success);
+      }
+
+      &--away {
+        color: var(--color-warning);
+        border-bottom-width: 0.375rem;
+      }
+
+      &--busy {
+        color: var(--color-danger);
+        border-block-width: 0.3125rem;
+      }
+    }
+
+    &--sm {
+      --avatar-size: 2rem;
+    }
+
+    &--lg {
+      --avatar-size: 4rem;
+    }
+
+    &--magenta {
+      --avatar-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --avatar-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --avatar-color: var(--cyber-green-500);
+    }
+  }
+
+  // Works on a <ul> of avatars and on a plain wrapper
+  .cyber-avatar-group {
+    display: flex;
+    list-style: none;
+
+    > * + * {
+      margin-inline-start: -0.625rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-avatar {
+      border: 1px solid;
+    }
+  }
+}

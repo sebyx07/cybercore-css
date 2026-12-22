@@ -90,6 +90,11 @@ export const ICON_LIST: Record<IconCategory, IconSpec[]> = {
     { name: 'plus', description: 'Add/create new', tags: ['add', 'new', 'create'] },
     { name: 'minus', description: 'Remove/subtract', tags: ['remove', 'decrease', 'subtract'] },
     { name: 'check', description: 'Confirm/checkmark', tags: ['done', 'complete', 'approve'] },
+    {
+      name: 'double-check',
+      description: 'Double checkmark for read/delivered status',
+      tags: ['check', 'read', 'delivered'],
+    },
     { name: 'x', description: 'Close/cancel', tags: ['close', 'cancel', 'dismiss'] },
     { name: 'refresh', description: 'Refresh/reload', tags: ['reload', 'sync', 'update'] },
     { name: 'drag', description: 'Drag handle', tags: ['move', 'reorder', 'grip'] },

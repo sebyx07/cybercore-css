@@ -2,6 +2,8 @@
 // Accessibility Utilities
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer utilities {
   // Screen reader only - visually hidden but accessible
   .cyber-sr-only {
@@ -36,13 +38,13 @@
 
   // Focus visible utilities
   .cyber-focus-visible:focus-visible {
-    outline: 2px solid var(--cyber-cyan-500);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
   // Reduced motion utility
   .cyber-motion-safe {
-    @media (prefers-reduced-motion: reduce) {
+    @include cyber.when-reduced-motion {
       transition: none !important;
       animation: none !important;
     }

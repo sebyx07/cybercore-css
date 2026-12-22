@@ -2,15 +2,18 @@
 // Glitch Effect - Chromatic aberration and distortion
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer components {
   // Glitch Heading - Text with animated chromatic aberration
   .cyber-heading {
     position: relative;
     display: inline-block;
-    color: var(--cyber-cyan-500);
+    color: var(--color-accent);
     text-shadow:
-      0 0 10px var(--cyber-cyan-500),
-      0 0 20px color-mix(in srgb, var(--cyber-cyan-500) 60%, transparent);
+      0 0 calc(10px * var(--glow-intensity, 1)) var(--color-accent),
+      0 0 calc(20px * var(--glow-intensity, 1))
+        color-mix(in srgb, var(--color-accent) 60%, transparent);
 
     &::before,
     &::after {
@@ -21,7 +24,6 @@
       width: 100%;
       height: 100%;
       opacity: 80%;
-      will-change: transform, clip-path;
     }
 
     &::before {
@@ -32,7 +34,7 @@
 
     &::after {
       z-index: -1;
-      color: var(--cyber-cyan-300);
+      color: var(--color-accent-light);
       animation: glitch-2 6s infinite linear alternate;
     }
   }
@@ -40,118 +42,116 @@
   @keyframes glitch-1 {
     0%,
     100% {
-      transform: translate(-2px, 0);
-      clip-path: inset(0 0 95% 0);
+      transform: translate(-2px);
+      clip-path: inset(0 0 95%);
     }
 
     10% {
-      transform: translate(2px, 0);
-      clip-path: inset(30% 0 40% 0);
+      transform: translate(2px);
+      clip-path: inset(30% 0 40%);
     }
 
     20% {
-      transform: translate(-1px, 0);
-      clip-path: inset(70% 0 10% 0);
+      transform: translate(-1px);
+      clip-path: inset(70% 0 10%);
     }
 
     30% {
-      transform: translate(1px, 0);
-      clip-path: inset(10% 0 60% 0);
+      transform: translate(1px);
+      clip-path: inset(10% 0 60%);
     }
 
     40% {
-      transform: translate(-2px, 0);
-      clip-path: inset(80% 0 5% 0);
+      transform: translate(-2px);
+      clip-path: inset(80% 0 5%);
     }
 
     50% {
-      transform: translate(2px, 0);
-      clip-path: inset(20% 0 55% 0);
+      transform: translate(2px);
+      clip-path: inset(20% 0 55%);
     }
 
     60% {
-      transform: translate(-1px, 0);
-      clip-path: inset(50% 0 30% 0);
+      transform: translate(-1px);
+      clip-path: inset(50% 0 30%);
     }
 
     70% {
-      transform: translate(1px, 0);
-      clip-path: inset(5% 0 85% 0);
+      transform: translate(1px);
+      clip-path: inset(5% 0 85%);
     }
 
     80% {
-      transform: translate(-2px, 0);
-      clip-path: inset(45% 0 35% 0);
+      transform: translate(-2px);
+      clip-path: inset(45% 0 35%);
     }
 
     90% {
-      transform: translate(2px, 0);
-      clip-path: inset(85% 0 5% 0);
+      transform: translate(2px);
+      clip-path: inset(85% 0 5%);
     }
   }
 
   @keyframes glitch-2 {
     0%,
     100% {
-      transform: translate(2px, 0);
-      clip-path: inset(95% 0 0 0);
+      transform: translate(2px);
+      clip-path: inset(95% 0 0);
     }
 
     10% {
-      transform: translate(-2px, 0);
-      clip-path: inset(40% 0 30% 0);
+      transform: translate(-2px);
+      clip-path: inset(40% 0 30%);
     }
 
     20% {
-      transform: translate(1px, 0);
-      clip-path: inset(10% 0 70% 0);
+      transform: translate(1px);
+      clip-path: inset(10% 0 70%);
     }
 
     30% {
-      transform: translate(-1px, 0);
-      clip-path: inset(60% 0 10% 0);
+      transform: translate(-1px);
+      clip-path: inset(60% 0 10%);
     }
 
     40% {
-      transform: translate(2px, 0);
-      clip-path: inset(5% 0 80% 0);
+      transform: translate(2px);
+      clip-path: inset(5% 0 80%);
     }
 
     50% {
-      transform: translate(-2px, 0);
-      clip-path: inset(55% 0 20% 0);
+      transform: translate(-2px);
+      clip-path: inset(55% 0 20%);
     }
 
     60% {
-      transform: translate(1px, 0);
-      clip-path: inset(30% 0 50% 0);
+      transform: translate(1px);
+      clip-path: inset(30% 0 50%);
     }
 
     70% {
-      transform: translate(-1px, 0);
-      clip-path: inset(85% 0 5% 0);
+      transform: translate(-1px);
+      clip-path: inset(85% 0 5%);
     }
 
     80% {
-      transform: translate(2px, 0);
-      clip-path: inset(35% 0 45% 0);
+      transform: translate(2px);
+      clip-path: inset(35% 0 45%);
     }
 
     90% {
-      transform: translate(-2px, 0);
-      clip-path: inset(5% 0 85% 0);
+      transform: translate(-2px);
+      clip-path: inset(5% 0 85%);
     }
   }
 
   // Respect reduced motion preference for cyber-heading
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-heading {
+  .cyber-heading {
+    @include cyber.when-reduced-motion {
       &::before,
       &::after {
         opacity: 0%;
-        transform: none;
         animation: none;
-        clip-path: none;
       }
     }
   }
@@ -174,14 +174,13 @@
       background: inherit;
       pointer-events: none;
       inset: 0;
-      will-change: transform, clip-path;
     }
 
     // Cyan channel offset
     &::before {
       color: var(--glitch-color-1);
       animation: cyber-glitch-1 var(--glitch-duration) infinite linear alternate-reverse;
-      clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+      clip-path: inset(0 0 55%);
       mix-blend-mode: screen;
     }
 
@@ -189,7 +188,7 @@
     &::after {
       color: var(--glitch-color-2);
       animation: cyber-glitch-2 var(--glitch-duration) infinite linear alternate-reverse;
-      clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+      clip-path: inset(55% 0 0);
       mix-blend-mode: screen;
     }
 
@@ -245,27 +244,27 @@
     0%,
     100% {
       transform: translate(0);
-      clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+      clip-path: inset(0 0 55%);
     }
 
     20% {
       transform: translate(calc(var(--glitch-offset) * -1), 0);
-      clip-path: polygon(0 15%, 100% 15%, 100% 30%, 0 30%);
+      clip-path: inset(15% 0 70%);
     }
 
     40% {
       transform: translate(var(--glitch-offset), 0);
-      clip-path: polygon(0 5%, 100% 5%, 100% 20%, 0 20%);
+      clip-path: inset(5% 0 80%);
     }
 
     60% {
       transform: translate(calc(var(--glitch-offset) * -0.5), 0);
-      clip-path: polygon(0 35%, 100% 35%, 100% 50%, 0 50%);
+      clip-path: inset(35% 0 50%);
     }
 
     80% {
       transform: translate(var(--glitch-offset), 0);
-      clip-path: polygon(0 0, 100% 0, 100% 10%, 0 10%);
+      clip-path: inset(0 0 90%);
     }
   }
 
@@ -273,27 +272,27 @@
     0%,
     100% {
       transform: translate(0);
-      clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+      clip-path: inset(55% 0 0);
     }
 
     20% {
       transform: translate(var(--glitch-offset), 0);
-      clip-path: polygon(0 70%, 100% 70%, 100% 85%, 0 85%);
+      clip-path: inset(70% 0 15%);
     }
 
     40% {
       transform: translate(calc(var(--glitch-offset) * -1), 0);
-      clip-path: polygon(0 80%, 100% 80%, 100% 95%, 0 95%);
+      clip-path: inset(80% 0 5%);
     }
 
     60% {
       transform: translate(calc(var(--glitch-offset) * 0.5), 0);
-      clip-path: polygon(0 60%, 100% 60%, 100% 75%, 0 75%);
+      clip-path: inset(60% 0 25%);
     }
 
     80% {
       transform: translate(calc(var(--glitch-offset) * -1), 0);
-      clip-path: polygon(0 90%, 100% 90%, 100% 100%, 0 100%);
+      clip-path: inset(90% 0 0);
     }
   }
 
@@ -301,88 +300,87 @@
   @keyframes cyber-glitch-intense-1 {
     0% {
       transform: translate(0);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      clip-path: inset(0);
     }
 
     5% {
       transform: translate(var(--glitch-offset), calc(var(--glitch-offset) * -1));
-      clip-path: polygon(0 5%, 100% 5%, 100% 10%, 0 10%);
+      clip-path: inset(5% 0 90%);
     }
 
     10% {
       transform: translate(calc(var(--glitch-offset) * -2), 0);
-      clip-path: polygon(0 20%, 100% 20%, 100% 25%, 0 25%);
+      clip-path: inset(20% 0 75%);
     }
 
     15% {
       transform: translate(0);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      clip-path: inset(0);
     }
 
     50% {
       transform: translate(calc(var(--glitch-offset) * -1), var(--glitch-offset));
-      clip-path: polygon(0 40%, 100% 40%, 100% 50%, 0 50%);
+      clip-path: inset(40% 0 50%);
     }
 
     55% {
       transform: translate(var(--glitch-offset), 0);
-      clip-path: polygon(0 60%, 100% 60%, 100% 70%, 0 70%);
+      clip-path: inset(60% 0 30%);
     }
 
     60%,
     100% {
       transform: translate(0);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      clip-path: inset(0);
     }
   }
 
   @keyframes cyber-glitch-intense-2 {
     0% {
       transform: translate(0);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      clip-path: inset(0);
     }
 
     7% {
       transform: translate(calc(var(--glitch-offset) * -1), var(--glitch-offset));
-      clip-path: polygon(0 75%, 100% 75%, 100% 80%, 0 80%);
+      clip-path: inset(75% 0 20%);
     }
 
     12% {
       transform: translate(var(--glitch-offset), 0);
-      clip-path: polygon(0 85%, 100% 85%, 100% 95%, 0 95%);
+      clip-path: inset(85% 0 5%);
     }
 
     17% {
       transform: translate(0);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      clip-path: inset(0);
     }
 
     45% {
       transform: translate(var(--glitch-offset), calc(var(--glitch-offset) * -1));
-      clip-path: polygon(0 30%, 100% 30%, 100% 35%, 0 35%);
+      clip-path: inset(30% 0 65%);
     }
 
     52% {
       transform: translate(calc(var(--glitch-offset) * -2), 0);
-      clip-path: polygon(0 15%, 100% 15%, 100% 25%, 0 25%);
+      clip-path: inset(15% 0 75%);
     }
 
     58%,
     100% {
       transform: translate(0);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      clip-path: inset(0);
     }
   }
 
   // Respect reduced motion preference
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-glitch {
+  .cyber-glitch,
+  .cyber-glitch--hover:hover {
+    @include cyber.when-reduced-motion {
       &::before,
       &::after {
         opacity: 0%;
-        transform: none;
         animation: none;
-        clip-path: none;
       }
     }
   }

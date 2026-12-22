@@ -15,23 +15,16 @@
 // Toggle `.cyber-nav--open` (and `aria-expanded`) from the button.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-nav__link::before,
-  .cyber-nav__toggle-bar {
-    transition: none;
-  }
-
-  .cyber-status__dot {
-    animation: none;
-  }
-}
+// Read by the elements: one of them may be used without the block around it
+$nav-accent: var(--nav-accent, var(--color-accent));
+$status-color: var(--status-color, var(--cyber-green-500));
 
 @layer components {
   .cyber-nav {
-    --nav-accent: var(--color-accent, var(--cyber-cyan-500));
+    --nav-accent: var(--color-accent);
 
     position: sticky;
     top: 0;
@@ -51,11 +44,7 @@
       position: absolute;
       bottom: -1px;
       height: 1px;
-      background: linear-gradient(
-        90deg,
-        var(--nav-accent),
-        color-mix(in srgb, var(--nav-accent) 0%, transparent) 40%
-      );
+      background: linear-gradient(90deg, var(--nav-accent), transparent 40%);
       pointer-events: none;
       inset-inline: 0;
     }
@@ -66,14 +55,14 @@
     gap: var(--space-2xs);
     align-items: center;
     min-height: 2.75rem;
-    font-family: Orbitron, var(--font-display);
+    font-family: var(--font-orbitron);
     font-size: var(--text-lg);
     font-weight: 800;
     letter-spacing: 0.15em;
     text-decoration: none;
     text-transform: uppercase;
-    color: var(--nav-accent);
-    text-shadow: 0 0 0.75rem color-mix(in srgb, var(--nav-accent) 55%, transparent);
+    color: $nav-accent;
+    text-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $nav-accent 55%, transparent);
 
     &::before {
       content: "//";
@@ -130,8 +119,8 @@
       position: absolute;
       bottom: 0;
       height: 2px;
-      background: var(--nav-accent);
-      box-shadow: 0 0 0.5rem var(--nav-accent);
+      background: $nav-accent;
+      box-shadow: 0 0 kit.glow(0.5rem) $nav-accent;
       transform: scaleX(0);
       transition: transform var(--duration-normal) var(--ease-cyber);
       inset-inline: 0;
@@ -143,7 +132,7 @@
     }
 
     &:focus-visible {
-      @include kit.focus-ring(var(--nav-accent), -2px);
+      @include kit.focus-ring($nav-accent, -2px);
 
       color: var(--color-text-primary);
     }
@@ -152,7 +141,7 @@
     &--active:hover,
     &[aria-current="page"],
     &[aria-current="page"]:hover {
-      color: var(--nav-accent);
+      color: $nav-accent;
 
       &::before {
         transform: scaleX(1);
@@ -176,20 +165,20 @@
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
-    border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+    border: 1px solid var(--color-border-strong);
     background: transparent;
     transition: border-color var(--duration-fast) ease;
     cursor: pointer;
     margin-inline-start: auto;
 
     @include kit.hover {
-      border-color: var(--nav-accent);
+      border-color: $nav-accent;
     }
 
     &:focus-visible {
-      @include kit.focus-ring(var(--nav-accent));
+      @include kit.focus-ring($nav-accent);
 
-      border-color: var(--nav-accent);
+      border-color: $nav-accent;
     }
   }
 
@@ -197,7 +186,7 @@
     display: block;
     width: 1.25rem;
     height: 2px;
-    background: var(--nav-accent);
+    background: $nav-accent;
     transition:
       transform var(--duration-fast) ease,
       opacity var(--duration-fast) ease;
@@ -221,7 +210,7 @@
     letter-spacing: 0.05em;
     white-space: nowrap;
     color: var(--status-color);
-    background: color-mix(in srgb, var(--status-color) 12%, transparent);
+    background: kit.tint(var(--status-color), 12%);
 
     &--warning {
       --status-color: var(--cyber-yellow-500);
@@ -245,7 +234,7 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    color: var(--status-color);
+    color: $status-color;
     background: currentcolor;
     animation: cyber-status-pulse 2s ease-out infinite;
   }
@@ -337,22 +326,15 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-nav {
-      background: var(--color-bg-secondary);
-      border-bottom-color: var(--cyber-chrome-400);
+  .cyber-status__dot {
+    @include cyber.when-reduced-motion {
+      animation: none;
     }
+  }
 
-    .cyber-nav__link {
-      color: var(--color-text-primary);
+  .cyber-nav {
+    @include cyber.when-more-contrast {
+      background: var(--color-bg-secondary);
     }
   }
 }

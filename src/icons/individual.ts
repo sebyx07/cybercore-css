@@ -1,10 +1,11 @@
 /**
  * Individual Icon Exports
- * Tree-shakeable imports for bundlers that support it
+ * Read from the registry, so any import from this file loads all the icons: to ship only the ones
+ * you use, import definitions from `cybercore-css/icons/defs/…`.
  *
  * @example
  * ```ts
- * import { ChipIcon, TerminalIcon } from '@cybercore/icons/individual';
+ * import { ChipIcon, TerminalIcon } from 'cybercore-css/icons/individual';
  * ```
  *
  * Each export is the raw SVG string for that icon.
@@ -35,7 +36,7 @@ export const MaximizeIcon = getSvg('maximize');
 export const MinimizeIcon = getSvg('minimize');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ACTIONS ICONS (23)
+// ACTIONS ICONS (25)
 // ═══════════════════════════════════════════════════════════════════════════
 export const SearchIcon = getSvg('search');
 export const EditIcon = getSvg('edit');
@@ -49,6 +50,7 @@ export const SaveIcon = getSvg('save');
 export const PlusIcon = getSvg('plus');
 export const MinusIcon = getSvg('minus');
 export const CheckIcon = getSvg('check');
+export const DoubleCheckIcon = getSvg('double-check');
 export const XIcon = getSvg('x');
 export const RefreshIcon = getSvg('refresh');
 export const UndoIcon = getSvg('undo');

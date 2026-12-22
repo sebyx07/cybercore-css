@@ -2,6 +2,18 @@
 // Noise Effect - SVG noise texture overlay
 // ============================================================
 
+@use "sass:math";
+@use "../abstracts/mixins" as cyber;
+
+// How strong the overlay is: $look at the default --noise-opacity, and in proportion
+// to the token otherwise
+@function -strength($look) {
+  $default: 0.03;
+  $factor: math.div(math.div($look, 100%), $default);
+
+  @return calc(var(--noise-opacity, #{$default}) * #{$factor});
+}
+
 @layer components {
   .cyber-noise {
     position: relative;
@@ -12,7 +24,7 @@
       z-index: 10;
       border-radius: inherit;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-      opacity: 15%;
+      opacity: -strength(15%); // 15% by default
       pointer-events: none;
       inset: 0;
     }
@@ -67,9 +79,11 @@
   }
 
   // Respect reduced motion preference
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-noise--animated {
-      animation: none;
+  .cyber-noise--animated {
+    @include cyber.when-reduced-motion {
+      &::before {
+        animation: none;
+      }
     }
   }
 }

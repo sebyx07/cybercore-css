@@ -1,0 +1,85 @@
+// ============================================================
+// CRT Effect - a glass tube: bulged edges, vignette, scanlines and a glare
+//   <div class="cyber-crt">…</div>
+// Still by design. The glass is painted over the content and ignores the
+// pointer. --crt-curve sets how far the edges bulge.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  .cyber-crt {
+    --crt-color: var(--color-accent);
+    --crt-curve: 1.25rem;
+
+    position: relative;
+    padding: calc(var(--crt-curve) + var(--space-sm));
+    border: 0.5rem solid var(--cyber-chrome-900);
+    border-radius: 50% / var(--crt-curve);
+    overflow: hidden;
+    background: radial-gradient(
+      color-mix(in srgb, var(--crt-color) 14%, var(--color-bg-inset)),
+      var(--color-bg-inset)
+    );
+    box-shadow:
+      0 0 0 1px var(--cyber-chrome-600),
+      0 0 calc(2rem * var(--glow-intensity, 1))
+        color-mix(in srgb, var(--crt-color) 22%, transparent);
+
+    // Second pair of curves: the box rounds top and bottom, the glass the sides
+    &::after {
+      content: "";
+      position: absolute;
+      border-radius: var(--crt-curve) / 50%;
+      background:
+        radial-gradient(60% 40% at 30% 0%, rgb(255 255 255 / 9%), transparent),
+        repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 16%) 2px 4px);
+      box-shadow:
+        0 0 0 4rem var(--cyber-chrome-900),
+        inset 0 0 4rem rgb(0 0 0 / 70%);
+      pointer-events: none;
+      inset: 0;
+    }
+
+    &--magenta {
+      --crt-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --crt-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --crt-color: var(--cyber-green-500);
+    }
+  }
+
+  .cyber-crt {
+    @include cyber.when-more-contrast {
+      &::after {
+        background: none;
+        box-shadow: 0 0 0 4rem var(--cyber-chrome-900);
+      }
+    }
+  }
+
+  // Shadows are dropped here, so the tube falls back to a plain border
+  @media (forced-colors: active) {
+    .cyber-crt {
+      border-radius: 0;
+    }
+  }
+
+  // Paper: content in a plain frame
+  @media print {
+    .cyber-crt {
+      border: 1px solid var(--cyber-chrome-600);
+      border-radius: 0;
+      background: none;
+
+      &::after {
+        display: none;
+      }
+    }
+  }
+}

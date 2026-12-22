@@ -11,20 +11,12 @@
 // tabindex), panels not shown carry the `hidden` attribute.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
 @use "kit";
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-tab,
-  .cyber-tab::after {
-    transition: none;
-  }
-
-  .cyber-tabs__panel--active,
-  .cyber-tabs__panel[role="tabpanel"] {
-    animation: none;
-  }
-}
+// Read by the elements: one of them may be used without the block around it
+$tab-color: var(--tab-color, var(--color-accent));
 
 @layer components {
   .cyber-tabs {
@@ -127,11 +119,11 @@
       }
 
       .cyber-tab {
-        --frame-cut: 8px;
-        --frame-border-color: var(--color-border-strong, var(--cyber-chrome-600));
+        --frame-cut: #{kit.cut(8px)};
+        --frame-border-color: var(--color-border-strong);
         --frame-bg: var(--color-bg-secondary);
 
-        @include kit.cut-frame;
+        @extend %cut-frame;
 
         background: transparent;
 
@@ -148,7 +140,7 @@
         &--active,
         &[aria-selected="true"] {
           --frame-border-color: var(--tab-color);
-          --frame-bg: color-mix(in srgb, var(--tab-color) 14%, var(--color-bg-secondary));
+          --frame-bg: color-mix(in srgb, var(--tab-color) 12%, var(--color-bg-secondary));
 
           background: transparent;
         }
@@ -171,7 +163,7 @@
   // --------------------------------------------------------
 
   .cyber-tab {
-    --tab-color: var(--color-accent, var(--cyber-cyan-500));
+    --tab-color: var(--color-accent);
 
     @include kit.label-text(var(--text-sm), 0.06em);
 
@@ -204,7 +196,7 @@
       position: absolute;
       height: 3px;
       background: var(--tab-color);
-      box-shadow: 0 0 0.6rem var(--tab-color);
+      box-shadow: 0 0 kit.glow(0.6rem) var(--tab-color);
       transform: scaleX(0);
       transition: transform var(--duration-normal) var(--ease-out-expo);
       inset: auto 0 0;
@@ -249,14 +241,14 @@
     &__badge {
       min-width: 1.25rem;
       padding: 0 0.3rem;
-      border: 1px solid color-mix(in srgb, var(--tab-color) 70%, transparent);
+      border: 1px solid color-mix(in srgb, $tab-color 70%, transparent);
       font-family: var(--font-mono);
       font-size: kit.$text-xs;
       line-height: 1.5;
       letter-spacing: 0;
       text-align: center;
-      color: var(--tab-color);
-      background: color-mix(in srgb, var(--tab-color) 14%, transparent);
+      color: $tab-color;
+      background: kit.tint($tab-color, 14%);
     }
 
     &--magenta {
@@ -279,21 +271,12 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-tabs {
-      border-color: var(--cyber-chrome-400);
-    }
-
-    .cyber-tab {
-      color: var(--color-text-primary);
+  .cyber-tabs__panel {
+    &--active,
+    &[role="tabpanel"] {
+      @include cyber.when-reduced-motion {
+        animation: none;
+      }
     }
   }
 

@@ -2,6 +2,8 @@
 // Animation Utilities
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer utilities {
   // --------------------------------------------------------
   // Keyframes
@@ -74,14 +76,14 @@
   @keyframes cyber-glow-pulse {
     0%,
     100% {
-      box-shadow: 0 0 5px currentcolor;
+      box-shadow: 0 0 calc(5px * var(--glow-intensity, 1)) currentcolor;
       filter: brightness(1);
     }
 
     50% {
       box-shadow:
-        0 0 20px currentcolor,
-        0 0 40px currentcolor;
+        0 0 calc(20px * var(--glow-intensity, 1)) currentcolor,
+        0 0 calc(40px * var(--glow-intensity, 1)) currentcolor;
       filter: brightness(1.2);
     }
   }
@@ -207,17 +209,24 @@
   // Transition Utilities
   // --------------------------------------------------------
 
+  // At no specificity: the classes for duration and timing win in any load order
+  :where(.cyber-transition) {
+    transition-duration: var(--duration-base);
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
   .cyber-transition {
-    transition-duration: var(--transition-base);
-    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill, stroke, opacity,
+      box-shadow, transform, filter, backdrop-filter;
   }
 
   .cyber-transition-fast {
-    transition-duration: var(--transition-fast);
+    transition-duration: var(--duration-fast);
   }
 
   .cyber-transition-slow {
-    transition-duration: var(--transition-slow);
+    transition-duration: var(--duration-slow);
   }
 
   .cyber-transition-none {
@@ -228,18 +237,20 @@
   // Reduced Motion Support
   // --------------------------------------------------------
 
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-animate-pulse,
-    .cyber-animate-float,
-    .cyber-boot,
-    .cyber-animate-glow,
-    .cyber-animate-spin,
-    .cyber-animate-ping,
-    .cyber-animate-bounce {
+  .cyber-animate-pulse,
+  .cyber-animate-float,
+  .cyber-boot,
+  .cyber-animate-glow,
+  .cyber-animate-spin,
+  .cyber-animate-ping,
+  .cyber-animate-bounce {
+    @include cyber.when-reduced-motion {
       animation: none;
     }
+  }
 
-    .cyber-transition {
+  .cyber-transition {
+    @include cyber.when-reduced-motion {
       transition: none;
     }
   }

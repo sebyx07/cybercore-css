@@ -6,18 +6,13 @@
 // A scrolling body needs `tabindex="0"` so the keyboard can reach it.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-terminal__cursor {
-    animation: none;
-  }
-
-  .cyber-terminal-typing {
-    animation: none;
-  }
-}
+// Read by the elements: one of them may be used without the block around it
+$terminal-color: var(--terminal-color, var(--cyber-green-500));
+$terminal-text: var(--terminal-text, var(--cyber-green-400));
+$terminal-border: var(--terminal-border, var(--cyber-green-700));
 
 @layer components {
   .cyber-terminal {
@@ -39,8 +34,8 @@
       align-items: center;
       min-height: 2rem;
       padding: var(--space-3xs) var(--space-sm);
-      border-bottom: 1px solid var(--terminal-border);
-      background: color-mix(in srgb, var(--terminal-color) 14%, var(--color-bg-secondary));
+      border-bottom: 1px solid $terminal-border;
+      background: color-mix(in srgb, $terminal-color 12%, var(--color-bg-secondary));
     }
 
     &__dot {
@@ -69,9 +64,14 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       white-space: nowrap;
-      color: var(--terminal-color);
+      color: $terminal-color;
       margin-inline-start: auto;
       text-overflow: ellipsis;
+
+      // The accent of the page is not made for this tint
+      a:not([class]) {
+        color: inherit;
+      }
     }
 
     &__body {
@@ -80,18 +80,18 @@
       padding: var(--space-sm) var(--space-md);
       overflow: auto;
       line-height: 1.7;
-      color: var(--terminal-text);
+      color: $terminal-text;
       overflow-wrap: anywhere;
       tab-size: 2;
 
       &:focus-visible {
-        @include kit.focus-ring(var(--terminal-color), -2px);
+        @include kit.focus-ring($terminal-color, -2px);
       }
     }
 
     &__prompt {
       flex: none;
-      color: var(--cyber-cyan-500);
+      color: var(--color-accent);
       user-select: none;
     }
 
@@ -100,8 +100,8 @@
       display: inline-block;
       width: 0.55em;
       height: 1.1em;
-      background: var(--terminal-color);
-      box-shadow: 0 0 0.5rem color-mix(in srgb, var(--terminal-color) 70%, transparent);
+      background: $terminal-color;
+      box-shadow: 0 0 kit.glow(0.5rem) color-mix(in srgb, $terminal-color 70%, transparent);
       animation: cyber-terminal-blink 1s step-end infinite;
       margin-inline-start: 2px;
       vertical-align: text-bottom;
@@ -148,12 +148,12 @@
       align-items: center;
       min-height: 2.75rem;
       padding: var(--space-3xs) var(--space-md);
-      border-top: 1px solid var(--terminal-border);
+      border-top: 1px solid $terminal-border;
       background: var(--color-bg-tertiary);
 
       // The row shows focus, since the field itself has no box
       &:focus-within {
-        box-shadow: inset 0 0 0 2px var(--cyber-cyan-500);
+        box-shadow: inset 0 0 0 2px var(--color-accent);
       }
     }
 
@@ -164,7 +164,7 @@
       font: inherit;
       color: var(--color-text-primary);
       background: transparent;
-      caret-color: var(--cyber-cyan-500);
+      caret-color: var(--color-accent);
       outline: 2px solid transparent;
 
       &::placeholder {
@@ -246,8 +246,8 @@
 
     &--glow {
       box-shadow:
-        0 0 1.25rem color-mix(in srgb, var(--terminal-color) 22%, transparent),
-        inset 0 0 3.5rem color-mix(in srgb, var(--terminal-color) 5%, transparent);
+        0 0 kit.glow(1.25rem) color-mix(in srgb, var(--terminal-color) 22%, transparent),
+        inset 0 0 kit.glow(3.5rem) color-mix(in srgb, var(--terminal-color) 5%, transparent);
     }
 
     // CRT scanlines over the whole window
@@ -255,11 +255,12 @@
       content: "";
       position: absolute;
       z-index: 1;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent 0 2px,
-        color-mix(in srgb, var(--cyber-void-900) 28%, transparent) 2px 4px
-      );
+      background: linear-gradient(
+          0deg,
+          transparent 2px,
+          color-mix(in srgb, var(--cyber-void-900) 28%, transparent) 0
+        )
+        0 0 / 100% 4px;
       pointer-events: none;
       inset: 0;
     }
@@ -284,21 +285,18 @@
     max-width: 100%;
     overflow: hidden;
     white-space: nowrap;
-    border-inline-end: 2px solid var(--cyber-cyan-500);
-
-    @include kit.motion-safe {
-      animation:
-        cyber-terminal-typing 2s steps(var(--typing-chars), end) both,
-        cyber-terminal-caret 1s step-end infinite;
-    }
+    animation:
+      cyber-terminal-typing 2s steps(var(--typing-chars), end) both,
+      cyber-terminal-caret 1s step-end infinite;
+    border-inline-end: 2px solid var(--color-accent);
   }
 
   .cyber-terminal-ascii {
     overflow-x: auto;
     line-height: 1.2;
     white-space: pre;
-    color: var(--cyber-cyan-500);
-    text-shadow: 0 0 0.6rem color-mix(in srgb, var(--cyber-cyan-500) 70%, transparent);
+    color: var(--color-accent);
+    text-shadow: 0 0 kit.glow(0.6rem) color-mix(in srgb, var(--color-accent) 70%, transparent);
   }
 
   @keyframes cyber-terminal-blink {
@@ -323,20 +321,23 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
+  .cyber-terminal__cursor,
+  .cyber-terminal-typing {
+    @include cyber.when-reduced-motion {
+      animation: none;
+    }
   }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-terminal {
+  .cyber-terminal {
+    @include cyber.when-more-contrast {
       --terminal-border: var(--terminal-color);
+    }
 
-      &--scanlines::after {
-        display: none;
+    &--scanlines {
+      @include cyber.when-more-contrast {
+        &::after {
+          display: none;
+        }
       }
     }
   }

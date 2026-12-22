@@ -1,0 +1,94 @@
+// ============================================================
+// File Component
+// <input class="cyber-file" type="file" id="intel">
+// .cyber-file-zone makes the same input fill a drop area. The browser accepts
+// files dropped on a native file input, so dropping needs no script:
+// <div class="cyber-file-zone">
+//   <input class="cyber-file" type="file" id="shards" multiple aria-describedby="shards-hint">
+//   <label for="shards">Drop shards here, or choose files</label>
+//   <p id="shards-hint">…</p>
+// </div>
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-file {
+    --file-color: var(--color-accent);
+
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+
+    @include kit.hover {
+      &::file-selector-button {
+        background-color: color-mix(in srgb, var(--file-color) 10%, transparent);
+      }
+    }
+
+    // Folded corner, painted, so the border needs no clip
+    &::file-selector-button {
+      @include kit.label-text;
+
+      min-height: var(--control-height-md, 2.75rem);
+      border: 1px solid var(--file-color);
+      color: var(--file-color);
+      background: linear-gradient(225deg, var(--file-color) kit.cut(0.5rem), transparent 0);
+      cursor: inherit;
+      margin-inline-end: var(--space-sm);
+      padding-inline: var(--space-sm);
+    }
+
+    &:focus-visible {
+      @include kit.focus-ring;
+    }
+
+    &[aria-invalid="true"] {
+      --file-color: var(--color-danger);
+    }
+
+    &:disabled {
+      opacity: 50%;
+      cursor: not-allowed;
+    }
+  }
+
+  .cyber-file-zone {
+    position: relative;
+    display: grid;
+    grid-template-columns: 100%; // breaks a word wider than the box, which 1fr would let out
+    gap: var(--space-3xs);
+    padding: var(--space-md);
+    border: 1px dashed var(--cyber-chrome-400);
+    color: var(--color-text-secondary);
+
+    // Stripes half a rem wide, drawn in one tile: 1rem along the diagonal
+    background: linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--color-accent) 6%, transparent) 25%,
+        transparent 0 50%,
+        color-mix(in srgb, var(--color-accent) 6%, transparent) 0 75%,
+        transparent 0
+      )
+      0 0 / 1.414rem 1.414rem;
+
+    // Room for the button and file name, which the input paints at its top
+    padding-block-start: calc(var(--space-md) * 2 + var(--control-height-md, 2.75rem));
+
+    // The whole area is the input: click, drop and focus land on it
+    .cyber-file {
+      position: absolute;
+      height: 100%;
+      padding: var(--space-md);
+      inset: 0;
+    }
+
+    label {
+      @include kit.label-text(var(--text-base), 0.04em);
+
+      color: var(--color-text-primary);
+    }
+  }
+}

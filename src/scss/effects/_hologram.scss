@@ -1,0 +1,124 @@
+// ============================================================
+// Hologram Effect - a projection: its content tinted to one hue, scanned by
+// a slow line, standing on the light of its emitter
+//   <div class="cyber-hologram"><img src="…" alt="…"></div>
+// Text is set in --color-text-primary, which stays above 4.5:1 under the tint;
+// a fainter or coloured ink does not. The top 1.5rem fade out: start text below.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  .cyber-hologram {
+    --hologram-color: var(--color-accent);
+
+    position: relative;
+    border-bottom: 2px solid var(--hologram-color);
+    overflow: hidden;
+    color: var(--color-text-primary);
+    background:
+      repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 30%) 2px 4px),
+      radial-gradient(
+        60% 100% at 50% 100%,
+        color-mix(in srgb, var(--hologram-color) 34%, transparent),
+        transparent
+      ),
+      var(--color-bg-inset);
+    isolation: isolate;
+    mask: linear-gradient(transparent, #000 min(12%, 1.5rem));
+
+    // Lines through the pictures. Text stays whole: the page behind would show in it.
+    :where(img, svg, video, canvas) {
+      mask: repeating-linear-gradient(#000 0 2px, rgb(0 0 0 / 70%) 2px 4px);
+    }
+
+    // An accent ink is too dark under the tint
+    a:not([class]) {
+      color: inherit;
+    }
+
+    // Tint
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      background: var(--hologram-color);
+      pointer-events: none;
+      inset: 0;
+      mix-blend-mode: color;
+    }
+
+    // Refresh line
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      z-index: 1;
+      height: 25%;
+      border-bottom: 1px solid color-mix(in srgb, var(--hologram-color) 80%, white);
+      background: linear-gradient(
+        transparent,
+        color-mix(in srgb, var(--hologram-color) 26%, transparent)
+      );
+      animation: cyber-hologram 7s linear infinite;
+      pointer-events: none;
+      inset-inline: 0;
+    }
+
+    &--magenta {
+      --hologram-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --hologram-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --hologram-color: var(--cyber-green-500);
+    }
+  }
+
+  @keyframes cyber-hologram {
+    from {
+      transform: translateY(-100%);
+    }
+
+    to {
+      transform: translateY(400%);
+    }
+  }
+
+  .cyber-hologram {
+    @include cyber.when-reduced-motion {
+      &::after {
+        transform: translateY(180%);
+        animation: none;
+      }
+    }
+  }
+
+  // The content as it is, without the light around it
+  @mixin -plain {
+    background: none;
+
+    &,
+    :where(img, svg, video, canvas) {
+      mask: none;
+    }
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  .cyber-hologram {
+    @include cyber.when-more-contrast {
+      @include -plain;
+    }
+
+    @media print, (forced-colors: active) {
+      @include -plain;
+    }
+  }
+}

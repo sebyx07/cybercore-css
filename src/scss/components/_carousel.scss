@@ -1,0 +1,146 @@
+// ============================================================
+// Carousel Component
+// <section class="cyber-carousel" aria-label="Chrome on sale">
+//   <ul class="cyber-carousel__track" tabindex="0">
+//     <li class="cyber-carousel__slide">…</li>
+//   </ul>
+// </section>
+// A scroll-snap strip: swipe it, use the scrollbar, or focus it and use the
+// arrow keys. Browsers with CSS scroll buttons and markers (Chrome 135+) add
+// a control bar; others keep the scrollbar. Nothing moves on its own.
+// Button labels are text for assistive tech, translate them with
+// --carousel-prev and --carousel-next. Slide width: --carousel-slide.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+@use "kit";
+
+@layer components {
+  .cyber-carousel {
+    display: grid;
+    gap: var(--space-xs);
+
+    &__track {
+      display: flex;
+      gap: var(--space-sm);
+      overflow-x: auto;
+      counter-reset: cyber-slide;
+      list-style: none;
+      padding-block-end: var(--space-2xs);
+      scroll-behavior: smooth;
+      scroll-snap-type: x mandatory;
+      scrollbar-color: var(--cyber-chrome-600) transparent;
+      scrollbar-width: thin;
+
+      &:focus-visible {
+        @include kit.focus-ring;
+      }
+    }
+
+    // A grid, so cards of uneven length end up equally tall
+    &__slide {
+      display: grid;
+      flex: 0 0 min(var(--carousel-slide, 18rem), 100%);
+      grid-template-columns: minmax(0, 1fr);
+      counter-increment: cyber-slide;
+      scroll-snap-align: start;
+    }
+
+    // The strip clips whatever sticks out of it, a focus ring too
+    .cyber-carousel__slide > :focus-visible {
+      outline-offset: calc(var(--focus-ring-width, 2px) * -1);
+    }
+  }
+
+  // Markers and buttons are boxes next to the track, so they join this grid
+  @supports selector(::scroll-marker) {
+    .cyber-carousel {
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+
+      &__track {
+        grid-column: 1 / -1;
+        scroll-marker-group: after;
+        scrollbar-width: none;
+
+        &::scroll-button(*) {
+          order: 1;
+          width: 2.75rem;
+          height: 2.75rem;
+          border: 1px solid;
+          font-size: var(--text-lg);
+          color: var(--color-accent);
+          background: var(--color-accent-soft);
+          cursor: pointer;
+        }
+
+        &::scroll-button(inline-start) {
+          content: "\2190" / var(--carousel-prev, "Previous");
+        }
+
+        &::scroll-button(inline-end) {
+          content: "\2192" / var(--carousel-next, "Next");
+          order: 3;
+        }
+
+        &:dir(rtl)::scroll-button(*) {
+          scale: -1 1; // the arrows point outwards
+        }
+
+        &::scroll-button(*):disabled {
+          color: var(--cyber-chrome-600);
+          background: none;
+        }
+
+        // One row that scrolls. The browser gives this box no height for its
+        // content: a second row would lie on top of whatever follows.
+        &::scroll-marker-group {
+          display: flex;
+          gap: var(--space-3xs);
+          align-items: center;
+          justify-content: safe center;
+          order: 2;
+          height: 2.75rem;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+      }
+
+      // Numbered, so each marker has a name
+      &__slide::scroll-marker {
+        content: counter(cyber-slide, decimal-leading-zero);
+        flex: none;
+        width: 2rem;
+        padding-top: 2px;
+        border-top: 2px solid var(--cyber-chrome-600);
+        font-family: var(--font-mono);
+        font-size: kit.$text-xs;
+        line-height: 2;
+        text-align: center;
+        text-decoration: none;
+        color: var(--color-text-secondary);
+      }
+
+      &__slide::scroll-marker:target-current {
+        padding-top: 0;
+        border-color: var(--color-accent);
+        color: var(--color-accent);
+        border-top-width: 4px;
+      }
+
+      &__track::scroll-button(*):focus-visible {
+        @include kit.focus-ring;
+      }
+
+      &__slide::scroll-marker:focus-visible {
+        @include kit.focus-ring($offset: -2px);
+      }
+    }
+  }
+
+  .cyber-carousel__track {
+    @include cyber.when-reduced-motion {
+      scroll-behavior: auto;
+    }
+  }
+}

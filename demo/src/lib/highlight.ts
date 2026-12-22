@@ -114,6 +114,18 @@ function scanMarkup(source: string): Token[] {
 
 export type Grammar = 'markup' | 'style' | 'script' | 'none';
 
+export type CodeLanguage = 'html' | 'css' | 'scss' | 'js' | 'ts' | 'bash' | 'text';
+
+export const GRAMMAR: Record<CodeLanguage, Grammar> = {
+  html: 'markup',
+  css: 'style',
+  scss: 'style',
+  js: 'script',
+  ts: 'script',
+  bash: 'none',
+  text: 'none',
+};
+
 export function highlight(source: string, grammar: Grammar): Token[] {
   switch (grammar) {
     case 'markup':

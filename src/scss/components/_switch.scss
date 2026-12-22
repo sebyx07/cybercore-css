@@ -10,22 +10,21 @@
 // that are submitted.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-switch__track,
-  .cyber-switch__track::before {
-    transition: none;
-  }
-}
+// Read by the elements: one of them may be used without the block around it
+$switch-color: var(--switch-color, var(--color-accent));
+$switch-width: var(--switch-width, 2.75rem);
+$switch-height: var(--switch-height, 1.5rem);
+$switch-thumb: var(--switch-thumb, calc($switch-height - 8px));
 
 @layer components {
   .cyber-switch {
-    --switch-color: var(--color-accent, var(--cyber-cyan-500));
+    --switch-color: var(--color-accent);
     --switch-width: 2.75rem;
     --switch-height: 1.5rem;
-    --switch-thumb: calc(var(--switch-height) - 8px);
+    --switch-thumb: calc(#{$switch-height} - 8px);
 
     position: relative;
     display: inline-flex;
@@ -57,9 +56,9 @@
     &__track {
       position: relative;
       flex: none;
-      width: var(--switch-width);
-      height: var(--switch-height);
-      border: 2px solid var(--color-border-strong, var(--cyber-chrome-600));
+      width: $switch-width;
+      height: $switch-height;
+      border: 2px solid var(--color-border-strong);
       background: var(--color-bg-tertiary);
       transition:
         border-color var(--duration-fast) ease,
@@ -72,8 +71,8 @@
         content: "";
         position: absolute;
         top: 2px;
-        width: var(--switch-thumb);
-        height: var(--switch-thumb);
+        width: $switch-thumb;
+        height: $switch-thumb;
         background: var(--cyber-chrome-400);
         transition:
           inset-inline-start var(--duration-normal) var(--ease-out-expo),
@@ -92,18 +91,18 @@
     }
 
     input:checked ~ &__track {
-      border-color: var(--switch-color);
-      background: color-mix(in srgb, var(--switch-color) 18%, var(--color-bg-tertiary));
-      box-shadow: 0 0 0.6rem color-mix(in srgb, var(--switch-color) 45%, transparent);
+      border-color: $switch-color;
+      background: color-mix(in srgb, $switch-color 18%, var(--color-bg-tertiary));
+      box-shadow: 0 0 kit.glow(0.6rem) color-mix(in srgb, $switch-color 45%, transparent);
 
       &::before {
-        background: var(--switch-color);
-        inset-inline-start: calc(100% - var(--switch-thumb) - 2px);
+        background: $switch-color;
+        inset-inline-start: calc(100% - $switch-thumb - 2px);
       }
     }
 
     input:focus-visible ~ &__track {
-      @include kit.focus-ring(var(--switch-color));
+      @include kit.focus-ring($switch-color);
     }
 
     input:disabled ~ &__track,
@@ -138,18 +137,8 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-switch__track {
-      border-color: var(--cyber-chrome-300);
-
+  .cyber-switch__track {
+    @include cyber.when-more-contrast {
       &::before {
         background: var(--cyber-chrome-100);
       }

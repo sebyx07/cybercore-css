@@ -1,4 +1,5 @@
 import { GROUP_LABEL } from './data/entries';
+import { TEMPLATE_LIST } from './data/template-list';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from './site';
 
 import type { ModuleEntry, ModuleGroup } from './data/types';
@@ -43,6 +44,23 @@ export const STATIC_ROUTES: RouteMeta[] = [
     description:
       'Search 150+ cyberpunk SVG icons in four variants. Copy the markup or import them tree-shaken from cybercore-css/icons.',
   },
+  {
+    path: '/theme-builder',
+    title: `Theme builder | ${SITE_NAME}`,
+    description:
+      'Tune accent, hues, glow, corners, density and fonts on live components, check the contrast, and copy the theme as CSS.',
+  },
+  {
+    path: '/templates',
+    title: `Templates | ${SITE_NAME}`,
+    description:
+      'Complete cyberpunk pages in plain HTML: ops dashboard, sign-in, landing page, console and settings. Copy the file and ship it.',
+  },
+  ...TEMPLATE_LIST.map((template) => ({
+    path: `/templates/${template.slug}`,
+    title: `${template.name} | Templates | ${SITE_NAME}`,
+    description: template.summary,
+  })),
 ];
 
 export function buildRoutes(entries: ModuleEntry[]): RouteMeta[] {

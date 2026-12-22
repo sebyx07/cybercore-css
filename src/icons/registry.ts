@@ -8,6 +8,7 @@
 
 import type { IconDefinition, IconRegistry } from './types';
 import { buildRegistry } from './defs';
+import { hasOwn } from './own';
 
 /**
  * Master icon registry - built from defs/ definitions
@@ -25,21 +26,27 @@ export function getRegisteredIcons(): string[] {
  * Check if an icon is registered
  */
 export function isIconRegistered(name: string): boolean {
-  return name in icons;
+  return hasOwn(icons, name);
 }
 
 /**
  * Get icon definition by name
  */
 export function getIconDefinition(name: string): IconDefinition | undefined {
-  return icons[name];
+  return isIconRegistered(name) ? icons[name] : undefined;
 }
 
 /**
  * Register a new icon (for runtime registration)
  */
 export function registerIcon(definition: IconDefinition): void {
-  icons[definition.name] = definition;
+  // Not an assignment: that would make a definition named `__proto__` the prototype of the registry
+  Object.defineProperty(icons, definition.name, {
+    value: definition,
+    configurable: true,
+    enumerable: true,
+    writable: true,
+  });
 }
 
 /**

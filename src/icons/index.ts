@@ -20,7 +20,7 @@
  * const terminalSvg = icons.terminal.svg;
  * ```
  *
- * @example Tree-shakeable individual icon import (SVG strings)
+ * @example Raw SVG strings by name (loads every icon)
  * ```ts
  * import { ChipIcon, TerminalIcon, SignalIcon } from 'cybercore-css/icons/individual';
  * ```
@@ -90,6 +90,6 @@ export { buildRegistry, categories } from './defs';
 
 /**
  * Default export: The full icons registry for convenience
- * @example import icons from '@cybercore/icons';
+ * @example import icons from 'cybercore-css/icons';
  */
 export { icons as default } from './registry';

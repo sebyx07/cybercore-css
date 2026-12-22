@@ -1,0 +1,158 @@
+// ============================================================
+// Popover Component
+// .cyber-popover — a small panel on the native `popover` attribute: opens
+// from a button without script, closes on Esc or a click outside.
+// <button popovertarget="relay">Relay 04</button>
+// <div class="cyber-popover" id="relay" popover>
+//   <h3 class="cyber-popover__title">Relay 04</h3>
+//   …
+// </div>
+// Sits under its button, or `--top`, `--start`, `--end`, and flips when there
+// is no room (CSS anchor positioning). A panel that fits on no side scrolls.
+// Without anchor positioning it opens centred, and so does one opened by script
+// without a button; without `popover` it is a static panel in the page.
+// `--menu` drops the padding and takes `cyber-dropdown__item` rows.
+// ============================================================
+
+@use "../shared/surfaces";
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$popover-accent: var(--popover-accent, var(--color-accent));
+
+@layer components {
+  .cyber-popover {
+    --popover-accent: var(--color-accent);
+    --popover-gap: 0.5rem;
+    --dropdown-accent: var(--popover-accent);
+
+    // Frame wiring
+    --frame-cut: #{kit.cut(12px)};
+    --frame-border-color: color-mix(
+      in srgb,
+      var(--popover-accent) 45%,
+      var(--color-border-default)
+    );
+    --frame-bg: var(--color-bg-secondary);
+
+    // Corner brackets on the two square corners
+    --frame-bg-image:
+      linear-gradient(var(--popover-accent), var(--popover-accent)),
+      linear-gradient(var(--popover-accent), var(--popover-accent)),
+      linear-gradient(var(--popover-accent), var(--popover-accent)),
+      linear-gradient(var(--popover-accent), var(--popover-accent));
+    --frame-bg-position: 0 0, 0 0, 100% 100%, 100% 100%;
+    --frame-bg-size: 16px 2px, 2px 16px, 16px 2px, 2px 16px;
+
+    // Painted on the panel itself: a frame on ::before scrolls with the content
+    @extend %cut-reset;
+    @extend %cut-surface;
+    @include kit.scrollbar;
+
+    width: max-content;
+    max-width: min(22rem, 100vw - var(--space-lg));
+    max-height: calc(100dvh - var(--space-lg));
+    padding: var(--space-sm);
+    overflow-y: auto;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    transition:
+      opacity var(--duration-fast) ease,
+      translate var(--duration-fast) var(--ease-out-expo),
+      display var(--duration-fast),
+      overlay var(--duration-fast);
+    overscroll-behavior: contain;
+    transition-behavior: allow-discrete;
+
+    // Browsers put a panel that scrolls into the tab order
+    &:focus-visible {
+      @include kit.focus-ring(var(--popover-accent), -4px);
+    }
+
+    &__title {
+      @include kit.label-text(var(--text-sm), 0.08em);
+
+      margin: 0 0 var(--space-2xs);
+      color: $popover-accent;
+    }
+
+    &--menu {
+      min-width: min(12rem, 100vw - var(--space-lg));
+      padding: var(--space-3xs) 0;
+    }
+  }
+
+  // Browsers without popover drop these rules and show a static panel
+  .cyber-popover[popover]:not(:popover-open) {
+    opacity: 0%;
+    translate: 0 -0.375rem;
+  }
+
+  .cyber-popover:popover-open {
+    margin: auto;
+    opacity: 100%;
+    translate: none;
+
+    @starting-style {
+      opacity: 0%;
+      translate: 0 -0.375rem;
+    }
+  }
+
+  // Tied to the button that opened it (its implicit anchor)
+  @supports (position-area: block-end) {
+    // Too wide or too tall for the four places beside the button: centred on it,
+    // moved as far as it takes to stay on the screen, and scrolling. The limit
+    // never drops below the second length, so a strip too low to read in does
+    // not fit and the other side gets its turn.
+    @position-try --cyber-popover-fit {
+      max-height: max(100% - 2 * var(--popover-gap), min(12rem, 35dvh));
+      margin: var(--popover-gap) 0;
+      inset: auto;
+      position-area: block-end;
+    }
+
+    .cyber-popover[popover] {
+      margin: var(--popover-gap) 0;
+      inset: auto;
+      position-area: block-end span-inline-end;
+
+      // Chrome tries the first five and no more
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline,
+        --cyber-popover-fit,
+        flip-block --cyber-popover-fit;
+    }
+
+    .cyber-popover--top[popover] {
+      position-area: block-start span-inline-end;
+    }
+
+    .cyber-popover--start[popover],
+    .cyber-popover--end[popover] {
+      margin: 0 var(--popover-gap);
+      position-area: inline-end span-block-end;
+    }
+
+    .cyber-popover--start[popover] {
+      position-area: inline-start span-block-end;
+    }
+  }
+
+  // Opened by script there may be no button: `auto` margins centre the panel then,
+  // and the gap is an inset. Beside an anchor they count for nothing, but only in
+  // browsers that know this value; older ones centre the panel in the free area.
+  @supports (position-anchor: normal) {
+    .cyber-popover[popover] {
+      margin: auto;
+      inset: var(--popover-gap) 0;
+    }
+
+    .cyber-popover--start[popover],
+    .cyber-popover--end[popover] {
+      inset: 0 var(--popover-gap);
+    }
+  }
+}

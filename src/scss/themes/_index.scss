@@ -1,8 +1,9 @@
 // ============================================================
-// Themes - accent (data-theme), high contrast, reduced motion
+// Themes - accent (data-theme), high contrast, reduced motion, print
 // Load after core/variables: these rules override its tokens.
 // ============================================================
 
 @forward "accents";
 @forward "contrast";
 @forward "motion";
+@forward "print";

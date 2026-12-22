@@ -1,0 +1,116 @@
+// ============================================================
+// List Component
+// Rows with a leading and a trailing slot. The row class goes on the element
+// that is the row: <li> when it is static, the <a> or <button> inside the
+// <li> when it does something.
+// <ul class="cyber-list">
+//   <li><a class="cyber-list__item" href="/gigs/12">
+//     <span class="cyber-list__lead"><svg …></span>
+//     <span class="cyber-list__body">Data heist
+//       <span class="cyber-list__meta">Watson, 02:00</span></span>
+//     <span class="cyber-list__trail">€$ 12,000</span>
+//   </a></li>
+// </ul>
+// Selected row: `aria-current="true"` on a link, `aria-pressed="true"` on a button.
+// ============================================================
+
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$list-color: var(--list-color, var(--color-accent));
+
+@layer components {
+  .cyber-list {
+    --list-color: var(--color-accent);
+
+    border-top: 1px solid var(--color-border-default);
+    list-style: none;
+
+    &__item {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      width: 100%;
+      min-height: var(--control-height-md, 2.75rem);
+      padding: var(--space-2xs) var(--space-sm);
+      border: 0;
+      border-bottom: 1px solid var(--color-border-default);
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+      color: var(--color-text-primary);
+      background: none;
+
+      // Light bar on the leading edge, grows in from the middle
+      &:is(a, button) {
+        position: relative;
+        cursor: pointer;
+
+        @include kit.hover {
+          background: color-mix(in srgb, $list-color 8%, transparent);
+
+          &::before {
+            transform: scaleY(0.5);
+          }
+        }
+
+        &::before {
+          content: "";
+          position: absolute;
+          box-shadow: 0 0 kit.glow(0.6rem) $list-color;
+          transform: scaleY(0);
+          transition: transform var(--duration-fast) var(--ease-out-expo);
+          border-inline-start: 3px solid $list-color;
+          inset-block: 0;
+          inset-inline-start: 0;
+        }
+      }
+
+      &:focus-visible {
+        @include kit.focus-ring($offset: -2px);
+      }
+
+      &:is([aria-current]:not([aria-current="false"], [aria-current=""]), [aria-pressed="true"]) {
+        background: kit.tint($list-color, 12%);
+
+        &::before {
+          transform: none;
+        }
+      }
+
+      &:is(:disabled, [aria-disabled="true"]) {
+        opacity: 50%;
+        cursor: not-allowed;
+      }
+    }
+
+    &__body {
+      flex: 1 1 6rem; // with less room than this the trail goes below
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &__meta {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: kit.$text-xs;
+      color: var(--color-text-secondary);
+    }
+
+    &__lead,
+    &__trail {
+      flex: none;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: $list-color;
+    }
+
+    &__trail {
+      max-width: 60%;
+      color: var(--color-text-secondary);
+      margin-inline-start: auto;
+      overflow-wrap: anywhere;
+    }
+  }
+}

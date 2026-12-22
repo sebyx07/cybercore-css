@@ -16,42 +16,25 @@
 //    aria-labelledby` and manage focus yourself.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
 @use "kit";
 
-// Reduced motion keeps a short fade so the dialog does not just pop
-@mixin -reduced-motion {
-  .cyber-modal,
-  .cyber-modal__dialog {
-    transition-duration: 0.01ms;
-  }
-
-  .cyber-modal__dialog,
-  .cyber-modal--slide-up .cyber-modal__dialog,
-  .cyber-modal--zoom .cyber-modal__dialog {
-    transform: none;
-  }
-
-  .cyber-dialog[open] {
-    animation: none;
-  }
-}
+// Read by the elements: one of them may be used without the block around it
+$modal-accent: var(--modal-accent, var(--color-accent));
 
 @layer components {
-  // --------------------------------------------------------
-  // Preferences
-  // --------------------------------------------------------
-
   // --------------------------------------------------------
   // Shared dialog surface
   // --------------------------------------------------------
 
   %cyber-dialog-surface {
     // Frame wiring
-    --frame-cut: 20px;
-    --frame-border-color: color-mix(in srgb, var(--modal-accent) 45%, var(--color-border-default));
+    --frame-cut: #{kit.cut(20px)};
+    --frame-border-color: color-mix(in srgb, #{$modal-accent} 45%, var(--color-border-default));
     --frame-bg: var(--color-bg-secondary);
 
-    @include kit.cut-frame;
+    @extend %cut-frame;
 
     display: flex;
     flex-direction: column;
@@ -59,12 +42,12 @@
     max-width: var(--modal-width, 500px);
     max-height: calc(100dvh - var(--space-xl));
     color: var(--color-text-secondary);
-    filter: drop-shadow(0 0 1.25rem color-mix(in srgb, var(--modal-accent) 28%, transparent))
+    filter: drop-shadow(0 0 kit.glow(1.25rem) color-mix(in srgb, $modal-accent 28%, transparent))
       drop-shadow(0 1.5rem 2rem color-mix(in srgb, var(--cyber-void-900) 80%, transparent));
 
     // Corner brackets on the two square corners
     &::after {
-      @include kit.corner-brackets(var(--modal-accent), 28px, 2px);
+      @include kit.corner-brackets($modal-accent, 28px, 2px);
 
       content: "";
       position: absolute;
@@ -79,7 +62,7 @@
   // --------------------------------------------------------
 
   .cyber-modal {
-    --modal-accent: var(--color-accent, var(--cyber-cyan-500));
+    --modal-accent: var(--color-accent);
 
     position: fixed;
     z-index: var(--z-modal, 1000);
@@ -119,6 +102,7 @@
 
     &__header {
       display: flex;
+      flex-wrap: wrap-reverse; // without room the close button goes above the title
       gap: var(--space-sm);
       align-items: center;
       padding: var(--space-sm) var(--space-md);
@@ -128,10 +112,10 @@
     &__title {
       @include kit.label-text(var(--text-lg), 0.05em);
 
-      flex: 1;
+      flex: 1 1 min-content;
       min-width: 0;
       margin: 0;
-      color: var(--modal-accent);
+      color: $modal-accent;
       overflow-wrap: break-word;
     }
 
@@ -145,7 +129,7 @@
       width: 2.25rem;
       height: 2.25rem;
       padding: 0;
-      border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+      border: 1px solid var(--color-border-strong);
       color: var(--color-text-secondary);
       background: transparent;
       transition:
@@ -153,6 +137,7 @@
         border-color var(--duration-fast) ease,
         background-color var(--duration-fast) ease;
       cursor: pointer;
+      margin-inline-start: auto;
 
       @include kit.hover {
         border-color: var(--cyber-magenta-500);
@@ -167,7 +152,7 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--modal-accent), 2px);
+        @include kit.focus-ring($modal-accent, 2px);
       }
 
       svg {
@@ -221,22 +206,6 @@
     }
 
     // --------------------------------------------------------
-    // Colours
-    // --------------------------------------------------------
-
-    &--magenta {
-      --modal-accent: var(--cyber-magenta-500);
-    }
-
-    &--yellow {
-      --modal-accent: var(--cyber-yellow-500);
-    }
-
-    &--green {
-      --modal-accent: var(--cyber-green-500);
-    }
-
-    // --------------------------------------------------------
     // Entrance variants
     // --------------------------------------------------------
 
@@ -259,7 +228,7 @@
   // --------------------------------------------------------
 
   .cyber-dialog {
-    --modal-accent: var(--color-accent, var(--cyber-cyan-500));
+    --modal-accent: var(--color-accent);
 
     @extend %cyber-dialog-surface;
 
@@ -294,7 +263,10 @@
     &--lg {
       --modal-width: 720px;
     }
+  }
 
+  .cyber-modal,
+  .cyber-dialog {
     &--magenta {
       --modal-accent: var(--cyber-magenta-500);
     }
@@ -306,6 +278,11 @@
     &--green {
       --modal-accent: var(--cyber-green-500);
     }
+  }
+
+  // A <form> around all three parts would take the scrolling from the body
+  :is(.cyber-modal__dialog, .cyber-dialog, .cyber-drawer) > form:has(> .cyber-modal__body) {
+    display: contents;
   }
 
   // --------------------------------------------------------
@@ -324,7 +301,7 @@
     }
 
     &__icon {
-      --confirm-color: var(--color-accent, var(--cyber-cyan-500));
+      --confirm-color: var(--color-accent);
 
       display: flex;
       align-items: center;
@@ -335,7 +312,7 @@
       border: var(--border-medium) solid var(--confirm-color);
       color: var(--confirm-color);
       background: color-mix(in srgb, var(--confirm-color) 12%, transparent);
-      box-shadow: 0 0 1rem color-mix(in srgb, var(--confirm-color) 35%, transparent);
+      box-shadow: 0 0 kit.glow(1rem) color-mix(in srgb, var(--confirm-color) 35%, transparent);
 
       svg {
         width: 2rem;
@@ -383,18 +360,24 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
+  .cyber-modal__dialog,
+  .cyber-modal--slide-up .cyber-modal__dialog,
+  .cyber-modal--zoom .cyber-modal__dialog {
+    @include cyber.when-reduced-motion {
+      transform: none;
+    }
   }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
+  .cyber-dialog[open] {
+    @include cyber.when-reduced-motion {
+      animation: none;
+    }
   }
 
-  @media (prefers-contrast: more) {
-    .cyber-modal__dialog,
-    .cyber-dialog {
-      --frame-border-color: var(--modal-accent);
+  .cyber-modal__dialog,
+  .cyber-dialog {
+    @include cyber.when-more-contrast {
+      --frame-border-color: #{$modal-accent};
     }
   }
 

@@ -1,0 +1,89 @@
+// ============================================================
+// Marquee Effect - an endless ticker
+// <div class="cyber-marquee" role="region" aria-label="Net feed">
+//   <div class="cyber-marquee__track">
+//     <ul class="cyber-marquee__group">…</ul>
+//     <ul class="cyber-marquee__group" aria-hidden="true">…the same again…</ul>
+//   </div>
+//   <label class="cyber-chip"><input type="checkbox"> Pause</label>
+// </div>
+// Pauses while the ticker is hovered or has focus inside, and while a checkbox
+// in .cyber-marquee is checked: offer that checkbox, WCAG 2.2.2 asks for a way
+// to stop moving text that works without a pointer. Under reduced motion and in
+// print the copy goes away and the items wrap.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+// Under reduced motion and on paper the ticker stands still
+@mixin -still {
+  @include cyber.when-reduced-motion {
+    @content;
+  }
+
+  @media print {
+    @content;
+  }
+}
+
+@layer components {
+  .cyber-marquee {
+    padding: var(--space-2xs); // room for a focus ring, the ticker still runs edge to edge
+    overflow: hidden;
+
+    @include cyber.when-rtl {
+      --marquee-to: 50%;
+    }
+
+    &__track {
+      display: flex;
+      width: max-content;
+      min-width: 200%; // two halves, each at least as wide as the marquee
+      animation: cyber-marquee var(--marquee-duration, 30s) linear infinite;
+    }
+
+    // The gap repeats after the last item, so both halves are equally wide
+    &__group {
+      display: flex;
+      flex: 1 0 auto;
+      gap: 0 var(--space-lg);
+      justify-content: space-around;
+      margin: 0;
+      padding: var(--space-2xs) 0;
+      list-style: none;
+      padding-inline-end: var(--space-lg);
+    }
+
+    &__track:hover,
+    &__track:focus-within,
+    &:has(:checked) &__track {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes cyber-marquee {
+    to {
+      transform: translateX(var(--marquee-to, -50%));
+    }
+  }
+
+  .cyber-marquee__track {
+    @include -still {
+      width: auto;
+      min-width: 0;
+      animation: none;
+    }
+  }
+
+  .cyber-marquee__group {
+    @include -still {
+      flex: 1;
+      flex-wrap: wrap;
+      justify-content: start;
+
+      &[aria-hidden="true"] {
+        display: none;
+      }
+    }
+  }
+}

@@ -1,12 +1,12 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 
 import { GROUP_LABEL } from '../data/entries';
-import { ENTRIES } from '../lib/entries';
+import { shell } from '../lib/shell';
 import { CHANGELOG_URL, CHARTS_URL } from '../site';
 
-import PageFallback from './PageFallback';
+import RoutedPage from './RoutedPage';
 
 import type { ModuleGroup } from '../data/types';
 
@@ -48,6 +48,16 @@ function DocsShell() {
                 Theming and tokens
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/theme-builder" className={linkClass}>
+                Theme builder
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/templates" className={linkClass}>
+                Templates
+              </NavLink>
+            </li>
           </ul>
 
           {GROUPS.map((group) => (
@@ -58,13 +68,15 @@ function DocsShell() {
                 </NavLink>
               </p>
               <ul className="site-side__list">
-                {ENTRIES[group].map((entry) => (
-                  <li key={entry.slug}>
-                    <NavLink to={`/${group}/${entry.slug}`} className={linkClass}>
-                      {entry.name}
-                    </NavLink>
-                  </li>
-                ))}
+                {shell.modules
+                  .filter((entry) => entry.group === group)
+                  .map((entry) => (
+                    <li key={entry.slug}>
+                      <NavLink to={`/${group}/${entry.slug}`} className={linkClass}>
+                        {entry.name}
+                      </NavLink>
+                    </li>
+                  ))}
               </ul>
             </div>
           ))}
@@ -91,9 +103,7 @@ function DocsShell() {
       </aside>
 
       <div className="site-docs__content">
-        <Suspense fallback={<PageFallback />}>
-          <Outlet />
-        </Suspense>
+        <RoutedPage />
       </div>
     </div>
   );
