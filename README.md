@@ -225,7 +225,9 @@ Or override the tokens in your own stylesheet, globally or on any subtree:
 
 ```css
 :root {
-  --cyber-cyan-500: #00ffaa; /* retints the cyan scale and, by default, the accent */
+  --color-accent: #00ffaa;
+  --color-accent-light: #8cffd8; /* focus rings, hovered links */
+  --color-accent-dark: #008a5c;
   --glow-intensity: 0.5; /* dims every glow */
   --font-display: 'Orbitron', sans-serif;
 }

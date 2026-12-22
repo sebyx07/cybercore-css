@@ -31,7 +31,7 @@ An icon next to text is decoration: `aria-hidden="true"`. An icon on its own nee
 
 ## With a bundler
 
-The modules are TypeScript sources, so they need a bundler that compiles them. Vite does. Next.js does with `transpilePackages: ['cybercore-css']`.
+The modules are TypeScript sources, so they need a bundler that compiles them. Vite does. Next.js does with `transpilePackages: ['cybercore-css']`. TypeScript needs `"moduleResolution": "bundler"`; with `nodenext`, use the files in `dist/` instead.
 
 ```ts
 import { renderIcon } from 'cybercore-css/icons';

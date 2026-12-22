@@ -13,7 +13,7 @@ function themeSnippet(theme: string): string {
 
 const OVERRIDE_SNIPPET = `/* Your stylesheet, loaded after Cybercore */
 :root {
-  --cyber-cyan-500: #7df9ff;
+  --color-accent: #7df9ff;
   --font-display: "Orbitron", system-ui, sans-serif;
 }`;
 

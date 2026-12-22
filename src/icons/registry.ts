@@ -8,15 +8,12 @@
 
 import type { IconDefinition, IconRegistry } from './types';
 import { buildRegistry } from './defs';
+import { hasOwn } from './own';
 
 /**
  * Master icon registry - built from defs/ definitions
  */
 export const icons: IconRegistry = buildRegistry();
-
-/** Not `in`, which also finds the `constructor` every object inherits. (`Object.hasOwn` is ES2022.) */
-export const hasOwn = (object: object, key: string): boolean =>
-  Object.prototype.hasOwnProperty.call(object, key);
 
 /**
  * Get all registered icon names

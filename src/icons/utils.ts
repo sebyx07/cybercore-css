@@ -4,7 +4,8 @@
  */
 
 import type { IconProps, IconColor, IconVariant, IconDefinition } from './types';
-import { icons, hasOwn, isIconRegistered, getIconDefinition } from './registry';
+import { hasOwn } from './own';
+import { icons, isIconRegistered, getIconDefinition } from './registry';
 
 /**
  * Color map for CSS custom properties, with the default palette for pages without the stylesheet

@@ -76,19 +76,22 @@ function preview(sectionId: string, name: string): ReactNode {
 
 const OVERRIDE = `/* Loaded after Cybercore. Unlayered, so it wins over the theme layer. */
 :root {
-  --cyber-cyan-500: #7df9ff;
+  --color-accent: #7df9ff;
+  --color-accent-light: #c4fcff; /* focus rings, hovered links */
+  --color-accent-dark: #2b8a91;
   --color-bg-primary: #05070d;
   --font-display: "Orbitron", system-ui, sans-serif;
 }`;
 
-const CUSTOM_THEME = `[data-theme="acid"] {
-  --cyber-cyan-500: #b6ff00;
-  --cyber-magenta-500: #ff5e00;
+const CUSTOM_THEME = `[data-theme="toxic"] {
+  --color-accent: #7cff4f;
+  --color-accent-light: #b9ffa1;
+  --color-accent-dark: #3f8a26;
   --color-bg-primary: #0b0f05;
 }`;
 
 const SCOPED = `<!-- Tokens are inherited, so a token set on one element restyles its subtree -->
-<button class="cyber-btn" style="--cyber-cyan-500: #b6ff00">Acid</button>`;
+<button class="cyber-btn" style="--color-accent: #7cff4f">Toxic</button>`;
 
 function Theming() {
   const groups = groupTokens(meta.tokens);
