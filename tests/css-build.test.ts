@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { execSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { parse, type AtRule, type Rule } from 'postcss';
 
 const ROOT_DIR = join(__dirname, '..');
 const DIST_DIR = join(ROOT_DIR, 'dist');
@@ -43,6 +44,42 @@ describe('CSS Build', () => {
         stdio: 'pipe',
       });
     }).not.toThrow();
+  });
+
+  it('optimizes production CSS while preserving layers and values', () => {
+    const input = `@charset "UTF-8";
+      /*! remove this comment */
+      @layer components {
+        .example { margin: 1rem 2em; z-index: 123; user-select: none; color: #ffffff; }
+      }`;
+    const css = execSync('npx postcss --no-map --env production', {
+      cwd: ROOT_DIR,
+      input,
+      encoding: 'utf-8',
+      env: { ...process.env, BROWSERSLIST: 'Safari 15.4' },
+    });
+
+    const layer = parse(css).nodes.find(
+      (node): node is AtRule =>
+        node.type === 'atrule' && node.name === 'layer' && node.params === 'components'
+    );
+    const rule = layer?.nodes?.find(
+      (node): node is Rule => node.type === 'rule' && node.selector === '.example'
+    );
+
+    expect(css).toContain('@charset "UTF-8"');
+    expect(css).not.toContain('remove this comment');
+    expect(rule).toBeDefined();
+    expect(css).toContain('1rem');
+    expect(css).toContain('2em');
+    expect(css).toMatch(/z-index:\s*123/);
+    expect(
+      rule?.nodes.some(
+        (node) =>
+          node.type === 'decl' && node.prop === '-webkit-user-select' && node.value === 'none'
+      )
+    ).toBe(true);
+    expect(css).not.toContain('#ffffff');
   });
 
   it('should create cybercore.min.css in dist folder', () => {
