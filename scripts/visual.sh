@@ -35,7 +35,8 @@ case "${1:-}" in
   pages) run=pages; shift; set -- --project=pages "$@" ;;
   behaviour) run=behaviour; shift; set -- --project=behaviour --project=webkit "$@" ;;
 esac
-if [ "$run" != all ] && [ -z "${CI:-}" ]; then set -- "$@" --workers=50%; fi
+# Before the arguments of the caller, whose own --workers wins.
+if [ "$run" != all ] && [ -z "${CI:-}" ]; then set -- --workers=50% "$@"; fi
 
 [ -f demo/dist/index.html ] || { echo "demo/dist is missing: run bun run build:demo first" >&2; exit 1; }
 

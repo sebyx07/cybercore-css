@@ -13,7 +13,7 @@ description: Use when proving a change in cybercore-css before a commit or pull 
 | fast | `bin/check fast` | after a slice works |
 | full | `bin/check` | once, before the pull request |
 
-`bin/check --list` prints every step of the full gate with its command and shard; `--help` says what `fast` and `files` do not see. Steps run in parallel, each step's output is printed whole when it ends, and a table with the timings closes the run. CI runs the same steps as four jobs: `bin/check --shard static|test|build|visual` reproduces one. The full gate requires a running Docker daemon and registry access (`bin/doctor` checks the machine).
+`bin/check --list` prints every step of the full gate with its command and shard; `--help` says what `fast` and `files` do not see. Steps run in parallel, each step's output is printed whole when it ends, and a table with the timings closes the run. CI runs the same steps as five jobs: `bin/check --shard static|test|build|visual|behaviour` reproduces one. The full gate requires a running Docker daemon and registry access (`bin/doctor` checks the machine).
 
 Other commands: `bin/docs-check [files]` (every class and token named in README, `llms.txt` and `docs/` exists; part of the full tier) · `bin/setup` (install, idempotent) · `bin/doctor` (what this machine lacks, with the fix) · `bin/dev [--detach]` (the demo, http://127.0.0.1:5173/cybercore-css/) · `bin/stop` · `bin/api-diff [version]` (classes and tokens removed or added against the published package).
 
