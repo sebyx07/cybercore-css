@@ -34,7 +34,8 @@ export function auditSnippet(html: string): SnippetAudit {
   const unknown: string[] = [];
   const optional = new Set<string>();
   for (const name of classesIn(html)) {
-    if (bundleClasses.has(name)) continue;
+    // renderIcon() writes a hook per icon. It has no rule, and is no mistake.
+    if (bundleClasses.has(name) || name.startsWith('cyber-icon--')) continue;
     const module = classModule.get(name);
     if (module) optional.add(module.id);
     else unknown.push(name);

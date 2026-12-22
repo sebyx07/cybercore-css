@@ -1,5 +1,6 @@
 // What postcss.config.js does to the minified build beyond cssnano: the browser list it prefixes
 // for, and the two rewrites of its own, which must not change what a browser computes.
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -50,6 +51,22 @@ describe('browser targets', () => {
   });
 });
 
+describe('the artifact build', () => {
+  it('minifies, also when the configuration was loaded for development before', () => {
+    const url = (path: string) => JSON.stringify(pathToFileURL(join(__dirname, '..', path)).href);
+    const script = `
+      await import(${url('postcss.config.js')});
+      const { buildCss } = await import(${url('scripts/artifacts/css.ts')});
+      const files = await buildCss({ core: ['core/layers'], modules: ['components/breadcrumb'], sassOnly: [] });
+      process.stdout.write(files.get('modules/components/breadcrumb.min.css'));`;
+    const css = execFileSync('node', ['--input-type=module', '-e', script], {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_ENV: 'development' },
+    });
+    expect(css).toContain('--breadcrumb-accent:var(');
+  });
+});
+
 describe('cascade layers', () => {
   it('joins neighbouring blocks of one layer and keeps the rule order', () => {
     expect(
@@ -88,6 +105,11 @@ describe('custom property values', () => {
         --file: url("a)  b, 0.5");
         --icon: url("data:image/svg+xml,%3Csvg d='M0 0, 0.5 0.5'/%3E");
         --pair: 0 0.5rem;
+        --faded: color-mix(in srgb, var(--b) 9%, transparent);
+        --word: "(a, transparent)";
+        --hex: A\\42  C;
+        --hex-comma: \\42  , C;
+        --escaped: a\\,  b;
         --empty: ;
       }`
     );
@@ -99,12 +121,21 @@ describe('custom property values', () => {
     expect(values.get('--mix')).toBe('color-mix(in oklab,var(--b) 20%,#fff)');
     expect(values.get('--fluid')).toBe('clamp(.25rem,.23rem + .09vw,10.05rem)');
     expect(values.get('--pair')).toBe('0 .5rem');
+    expect(values.get('--faded')).toBe('color-mix(in srgb,var(--b) 9%,#0000)');
+  });
+
+  it('keep the space that ends an escape apart from the one behind it', () => {
+    // \42 and a space are the letter B: with the second space gone, "AB C" became "ABC"
+    expect(values.get('--hex')).toBe('A\\42  C');
+    expect(values.get('--hex-comma')).toBe('\\42 ,C');
+    expect(values.get('--escaped')).toBe('a\\, b');
   });
 
   it('keep the spaces calc() needs, strings and data URIs', () => {
     expect(values.get('--minus')).toBe('calc(100% - .5px)');
     expect(values.get('--font')).toBe('"Exo 2",system-ui');
     expect(values.get('--text')).toBe('"0.5, a"');
+    expect(values.get('--word')).toBe('"(a, transparent)"');
     expect(values.get('--quoted')).toBe(`'a"  b, 0.5'`);
     expect(values.get('--file')).toBe('url("a)  b, 0.5")');
     expect(values.get('--icon')).toBe(`url("data:image/svg+xml,%3Csvg d='M0 0, 0.5 0.5'/%3E")`);

@@ -2,6 +2,8 @@
 // Minimal CSS Reset
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer reset {
   *,
   *::before,
@@ -18,8 +20,8 @@
     scroll-behavior: smooth;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    html {
+  html {
+    @include cyber.when-reduced-motion {
       scroll-behavior: auto;
     }
   }

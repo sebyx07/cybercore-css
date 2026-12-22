@@ -41,6 +41,8 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
     } catch (error) {
       console.error(`Example "${example.id}" script failed`, error);
     }
+    // Until here the markup is replaced once more. tests/visual/behaviour.spec.ts waits for this.
+    element.dataset.live = '';
   }, [html, js, example.id, editing]);
 
   return (
@@ -78,14 +80,14 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
       )}
       {optionalModules.length > 0 && (
         <p className="site-example__note">
-          Not in the CDN bundle. Load{' '}
+          Not in the default stylesheet. Load{' '}
           {optionalModules.map((id, index) => (
             <span key={id}>
               {index > 0 && ', '}
-              <code>cybercore-css/scss/{id}</code>
+              <code>dist/modules/{id}.min.css</code>
             </span>
           ))}{' '}
-          with Sass.
+          next to it.
         </p>
       )}
       {!editing && <CodeBlock code={code} language="html" title="HTML" />}

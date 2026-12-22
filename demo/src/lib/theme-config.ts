@@ -1,4 +1,4 @@
-import { contrast, mixOklab, parseHex, toHex } from './color';
+import { contrast, mixOklab, mixSrgb, parseHex, toHex } from './color';
 
 import type { LinearRgb } from './color';
 import type { ThemeSource } from './site-types';
@@ -13,15 +13,15 @@ export const SURFACES = {
   void: { label: 'Void', steps: null },
   abyss: {
     label: 'Abyss',
-    steps: ['#1d3450', '#15273d', '#101e30', '#0c1725', '#08101b', '#040810'],
+    steps: ['#1d3450', '#122033', '#0f1c2c', '#0c1725', '#08101b', '#040810'],
   },
   ember: {
     label: 'Ember',
-    steps: ['#432a2e', '#321f23', '#27181b', '#1c1114', '#140b0e', '#0a0507'],
+    steps: ['#432a2e', '#2a1a1d', '#231518', '#1c1114', '#140b0e', '#0a0507'],
   },
   moss: {
     label: 'Moss',
-    steps: ['#23382d', '#1a2a22', '#14201a', '#0f1813', '#0a110d', '#050906'],
+    steps: ['#23382d', '#15221b', '#121d17', '#0f1813', '#0a110d', '#050906'],
   },
   oled: {
     label: 'Black',
@@ -42,14 +42,20 @@ interface FontOption {
   label: string;
   /** Family list for the token. Null keeps the framework's own. */
   stack: string | null;
-  /** Family and axes for Google Fonts. Null needs no download. */
+  /** Family and axes for Google Fonts. Null: a font of the system. */
   google: string | null;
 }
 
+// Cybercore names these four and loads none of them.
+const ORBITRON = 'Orbitron:wght@400;500;600;700;800;900';
+const RAJDHANI = 'Rajdhani:wght@400;500;600;700';
+const EXO_2 = 'Exo+2:wght@300;400;500;600;700';
+const JETBRAINS_MONO = 'JetBrains+Mono:wght@400;500;600';
+
 export const FONTS = {
   display: {
-    rajdhani: { label: 'Rajdhani', stack: null, google: null },
-    orbitron: { label: 'Orbitron', stack: '"Orbitron", system-ui, sans-serif', google: null },
+    rajdhani: { label: 'Rajdhani', stack: null, google: RAJDHANI },
+    orbitron: { label: 'Orbitron', stack: '"Orbitron", system-ui, sans-serif', google: ORBITRON },
     oxanium: {
       label: 'Oxanium',
       stack: '"Oxanium", system-ui, sans-serif',
@@ -68,8 +74,8 @@ export const FONTS = {
     system: { label: 'System', stack: 'system-ui, sans-serif', google: null },
   },
   body: {
-    'exo-2': { label: 'Exo 2', stack: null, google: null },
-    rajdhani: { label: 'Rajdhani', stack: '"Rajdhani", system-ui, sans-serif', google: null },
+    'exo-2': { label: 'Exo 2', stack: null, google: EXO_2 },
+    rajdhani: { label: 'Rajdhani', stack: '"Rajdhani", system-ui, sans-serif', google: RAJDHANI },
     'ibm-plex-sans': {
       label: 'IBM Plex Sans',
       stack: '"IBM Plex Sans", system-ui, sans-serif',
@@ -83,7 +89,7 @@ export const FONTS = {
     system: { label: 'System', stack: 'system-ui, sans-serif', google: null },
   },
   mono: {
-    'jetbrains-mono': { label: 'JetBrains Mono', stack: null, google: null },
+    'jetbrains-mono': { label: 'JetBrains Mono', stack: null, google: JETBRAINS_MONO },
     'share-tech-mono': {
       label: 'Share Tech Mono',
       stack: '"Share Tech Mono", ui-monospace, monospace',
@@ -361,20 +367,23 @@ export function themeCss(config: ThemeConfig, source: ThemeSource): string {
   return `:root {\n${tokens.map(([name, value]) => `  ${name}: ${value};`).join('\n')}\n}`;
 }
 
-/** The Google Fonts stylesheet for families outside the framework's four, or null. */
-export function themeFontsHref(config: ThemeConfig): string | null {
-  const families = (Object.keys(FONTS) as FontRole[])
-    .map((role) => fontOption(role, config[role]).google)
-    .filter((family) => family !== null);
-  if (families.length === 0) return null;
-  return `https://fonts.googleapis.com/css2?${families.map((family) => `family=${family}`).join('&')}&display=swap`;
+/**
+ * The Google Fonts stylesheet with every family the theme uses, in place of the one from the
+ * install guide. `.cyber-nav__brand` asks for Orbitron whatever the theme says.
+ */
+export function themeFontsHref(config: ThemeConfig): string {
+  const chosen = (['body', 'mono', 'display'] as const).map(
+    (role) => fontOption(role, config[role]).google
+  );
+  const families = new Set([ORBITRON, ...chosen].filter((family) => family !== null));
+  return `https://fonts.googleapis.com/css2?${[...families].map((family) => `family=${family}`).join('&')}&display=swap`;
 }
 
 // ------------------------------------------------------------
 // Contrast
 // ------------------------------------------------------------
 
-/** A token's colour with the theme applied. Follows `var()` and oklab `color-mix()`. */
+/** A CSS colour with the theme applied. Follows `var()` and `color-mix()` in oklab and sRGB. */
 export function resolveColor(
   value: string,
   overrides: Declarations,
@@ -390,11 +399,12 @@ export function resolveColor(
     const next = overrides[variable] ?? source.tokens[variable];
     return next === undefined ? null : resolveColor(next, overrides, source, depth + 1);
   }
-  const mix = /^color-mix\(in oklab, (.+) (\d+)%, (\w+)\)$/.exec(value);
-  if (mix?.[1] && mix[3]) {
-    const first = resolveColor(mix[1], overrides, source, depth + 1);
-    const second = resolveColor(mix[3], overrides, source, depth + 1);
-    return first && second && mixOklab(first, second, Number(mix[2]) / 100);
+  const mix = /^color-mix\(in (oklab|srgb), (.+) (\d+)%, (.+)\)$/.exec(value);
+  if (mix?.[2] && mix[4]) {
+    const first = resolveColor(mix[2], overrides, source, depth + 1);
+    const second = resolveColor(mix[4], overrides, source, depth + 1);
+    const blend = mix[1] === 'srgb' ? mixSrgb : mixOklab;
+    return first && second && blend(first, second, Number(mix[3]) / 100);
   }
   return parseHex(value);
 }
@@ -404,27 +414,39 @@ interface Check {
   /** What to look at in the preview. */
   where: string;
   text: string;
-  on: string;
+  /** Every colour it lies on or next to. The lowest contrast counts. */
+  on: string[];
   /** WCAG 2.2 AA minimum: 4.5 for text, 3 for large text and control boundaries. */
   min: 4.5 | 3;
   /** The hue to change when it fails. Null: the surface is the only lever. */
   hue: 'accent' | 'cyan' | 'magenta' | 'yellow' | 'green' | null;
 }
 
+/** The fill of a badge in its own colour: `--badge-bg` in components/_badges.scss. */
+export const badgeTint = (token: string) =>
+  `color-mix(in srgb, var(${token}) 14%, var(--color-bg-primary))`;
+
+const PAGE = 'var(--color-bg-primary)';
+const PANEL = 'var(--color-bg-secondary)';
+/** Inputs, and what is pressed or selected. */
+const FILL = 'var(--color-bg-tertiary)';
+/** Toasts and tooltips. */
+const RAISED = 'var(--color-bg-elevated)';
+
 const CHECKS: Check[] = [
   {
     label: 'Accent on the page',
     where: 'Links, ghost buttons, headings',
     text: '--color-accent',
-    on: '--color-bg-primary',
+    on: [PAGE],
     min: 4.5,
     hue: 'accent',
   },
   {
-    label: 'Accent on panels',
-    where: 'Card titles, active tabs',
+    label: 'Accent on panels and badges',
+    where: 'Card titles, tabs, badges, toasts',
     text: '--color-accent',
-    on: '--color-bg-secondary',
+    on: [PANEL, RAISED, badgeTint('--color-accent')],
     min: 4.5,
     hue: 'accent',
   },
@@ -432,7 +454,7 @@ const CHECKS: Check[] = [
     label: 'Label on the accent',
     where: 'Filled buttons',
     text: '--color-text-on-accent',
-    on: '--color-accent',
+    on: ['var(--color-accent)'],
     min: 4.5,
     hue: 'accent',
   },
@@ -440,55 +462,55 @@ const CHECKS: Check[] = [
     label: 'Focus ring',
     where: 'Every control, on Tab',
     text: '--color-accent-light',
-    on: '--color-bg-primary',
+    on: [PAGE, PANEL],
     min: 3,
     hue: 'accent',
   },
   {
-    label: 'Danger on panels',
-    where: 'Errors, magenta variants',
+    label: 'Danger on panels and badges',
+    where: 'Errors, magenta badges and toasts',
     text: '--color-danger',
-    on: '--color-bg-secondary',
+    on: [PANEL, RAISED, badgeTint('--color-danger')],
     min: 4.5,
     hue: 'magenta',
   },
   {
-    label: 'Warning on panels',
-    where: 'Alerts, yellow variants',
+    label: 'Warning on panels and badges',
+    where: 'Alerts, yellow badges and toasts',
     text: '--color-warning',
-    on: '--color-bg-secondary',
+    on: [PANEL, RAISED, badgeTint('--color-warning')],
     min: 4.5,
     hue: 'yellow',
   },
   {
-    label: 'Success on panels',
-    where: 'Status, green variants',
+    label: 'Success on panels and badges',
+    where: 'Status, green badges and toasts',
     text: '--color-success',
-    on: '--color-bg-secondary',
+    on: [PANEL, RAISED, badgeTint('--color-success')],
     min: 4.5,
     hue: 'green',
   },
   {
-    label: 'Info on panels',
-    where: 'Notices, cyan variants',
+    label: 'Info on panels and badges',
+    where: 'Notices, cyan badges and toasts',
     text: '--color-info',
-    on: '--color-bg-secondary',
+    on: [PANEL, RAISED, badgeTint('--color-info')],
     min: 4.5,
     hue: 'cyan',
   },
   {
     label: 'Body text',
-    where: 'Paragraphs on panels',
+    where: 'Paragraphs, inputs, tooltips',
     text: '--color-text-primary',
-    on: '--color-bg-secondary',
+    on: [PAGE, PANEL, FILL, RAISED],
     min: 4.5,
     hue: null,
   },
   {
     label: 'Secondary text',
-    where: 'Hints and captions on raised panels',
+    where: 'Hints, captions, toasts',
     text: '--color-text-secondary',
-    on: '--color-bg-tertiary',
+    on: [FILL, RAISED],
     min: 4.5,
     hue: null,
   },
@@ -496,7 +518,7 @@ const CHECKS: Check[] = [
     label: 'Control borders',
     where: 'Inputs and switches',
     text: '--color-border-strong',
-    on: '--color-bg-primary',
+    on: [PAGE, PANEL, FILL],
     min: 3,
     hue: null,
   },
@@ -530,9 +552,14 @@ export interface CheckResult {
 export function checkContrast(config: ThemeConfig, source: ThemeSource): CheckResult[] {
   const measure = (check: Check, overrides: Declarations) => {
     const foreground = resolveColor(`var(${check.text})`, overrides, source);
-    const background = resolveColor(`var(${check.on})`, overrides, source);
-    if (!foreground || !background) return null;
-    return { foreground, background, ratio: contrast(foreground, background) };
+    if (!foreground) return null;
+    const pairs = check.on.flatMap((color) => {
+      const background = resolveColor(color, overrides, source);
+      return background
+        ? [{ foreground, background, ratio: contrast(foreground, background) }]
+        : [];
+    });
+    return pairs.sort((a, b) => a.ratio - b.ratio)[0] ?? null;
   };
   const overrides = themeTokens(config, source);
   const targetOf = (check: Check) =>

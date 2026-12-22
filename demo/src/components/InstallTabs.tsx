@@ -52,9 +52,10 @@ function InstallTabs() {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
     const moves: Record<string, number> = {
-      ArrowRight: active + 1,
-      ArrowLeft: active - 1,
+      ArrowRight: active + forward,
+      ArrowLeft: active - forward,
       Home: 0,
       End: OPTIONS.length - 1,
     };

@@ -16,7 +16,17 @@
     @include kit.cut-surface;
   }
 
+  // Custom properties are inherited: without this, a badge in an alert draws the
+  // alert's accent bar. A component's own settings come later and win.
+  %cut-reset {
+    @each $name in (bg-image, bg-size, bg-position, bg-repeat, border-width, border-style) {
+      --frame-#{$name}: initial;
+    }
+  }
+
   %cut-frame {
+    @extend %cut-reset;
+
     @include kit.cut-host {
       @extend %cut-surface;
     }

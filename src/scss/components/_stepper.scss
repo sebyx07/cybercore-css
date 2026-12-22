@@ -22,6 +22,9 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$stepper-accent: var(--stepper-accent, var(--color-accent));
+
 @layer components {
   .cyber-stepper {
     --stepper-accent: var(--color-accent);
@@ -92,7 +95,7 @@
       &--done,
       &:where(:has(~ [aria-current="step"])) {
         --step-glyph: #{kit.icon-url(kit.$icon-success)};
-        --step-plate: color-mix(in srgb, var(--stepper-accent) 75%, var(--color-bg-primary));
+        --step-plate: color-mix(in srgb, #{$stepper-accent} 75%, var(--color-bg-primary));
 
         &::after {
           border-style: solid;
@@ -101,7 +104,7 @@
       }
 
       &:where([aria-current="step"]) {
-        --step-plate: var(--stepper-accent);
+        --step-plate: #{$stepper-accent};
         --step-ink: var(--color-text-on-accent);
 
         .cyber-stepper__title {

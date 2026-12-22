@@ -57,11 +57,11 @@ export function readManifest(): Manifest {
 
 export const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 
-/** Every `cyber-*` class a stylesheet has a rule for, sorted. */
+/** Every class a stylesheet has a rule for, sorted. A few have no `cyber-` prefix: `syntax-string`. */
 export function classesOf(css: string): string[] {
   const found: string[] = [];
   postcss.parse(css).walkRules((rule) => {
-    for (const match of rule.selector.matchAll(/\.(cyber-[\w-]+)/g)) {
+    for (const match of rule.selector.matchAll(/\.([a-z][\w-]*)/gi)) {
       found.push(match[1] ?? '');
     }
   });
@@ -101,5 +101,12 @@ function customProperties(css: string): { tokens: Token[]; component: string[] }
 /** The design tokens: custom properties on `:root`, in source order. */
 export const tokensOf = (css: string) => customProperties(css).tokens;
 
-/** Component-private custom properties (`--switch-width`), sorted. */
-export const componentPropertiesOf = (css: string) => sorted(customProperties(css).component);
+/**
+ * The custom properties of components (`--switch-width`), sorted: the ones a rule declares, and the
+ * ones that are only read, as `var(--beam-width, 2px)`, for a page to set. `tokens` are not listed.
+ */
+export function componentPropertiesOf(css: string, tokens: Set<string>): string[] {
+  const read = [...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1] ?? '');
+  const names = [...customProperties(css).component, ...read];
+  return sorted(names.filter((name) => !tokens.has(name)));
+}

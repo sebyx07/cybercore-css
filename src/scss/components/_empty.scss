@@ -12,6 +12,9 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$empty-color: var(--empty-color, var(--color-accent));
+
 // A ring every 2rem, as the stops of one gradient. Written out: Firefox misdraws
 // a repeating gradient that has a color-mix() in it.
 @function -rings() {
@@ -62,7 +65,7 @@
       place-items: center;
       width: 3rem;
       height: 3rem;
-      color: var(--empty-color);
+      color: $empty-color;
       background: var(--empty-bg, var(--color-bg-primary));
 
       svg {

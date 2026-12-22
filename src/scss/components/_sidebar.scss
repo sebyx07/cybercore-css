@@ -19,15 +19,17 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$sidebar-accent: var(--sidebar-accent, var(--color-accent));
+
 // The label of a top-level row, as opposed to one inside a nested list
 $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-sidebar__list *))";
 
 @layer components {
   .cyber-sidebar {
     --sidebar-accent: var(--color-accent);
-    --sidebar-width: 16rem;
 
-    width: var(--sidebar-width);
+    width: var(--sidebar-width, 16rem);
     max-width: 100%;
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
@@ -85,7 +87,7 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
 
       @include kit.hover {
         color: var(--color-text-primary);
-        background-color: color-mix(in srgb, var(--sidebar-accent) 8%, transparent);
+        background-color: color-mix(in srgb, $sidebar-accent 8%, transparent);
       }
 
       &::-webkit-details-marker {
@@ -93,24 +95,20 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--sidebar-accent), -2px);
+        @include kit.focus-ring($sidebar-accent, -2px);
 
         color: var(--color-text-primary);
       }
 
       // Current page: a lit plate, cut at the trailing corner, behind a bar
       &[aria-current="page"] {
-        color: var(--sidebar-accent);
+        color: $sidebar-accent;
 
         &::before {
           content: "";
           position: absolute;
           z-index: -1;
-          background: linear-gradient(
-            90deg,
-            var(--sidebar-accent) 3px,
-            kit.tint(var(--sidebar-accent), 12%) 0
-          );
+          background: linear-gradient(90deg, $sidebar-accent 3px, kit.tint($sidebar-accent, 12%) 0);
           clip-path: polygon(
             0 0,
             100% 0,
@@ -138,12 +136,12 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
       flex: none;
       min-width: 1.5rem;
       padding: 0 0.375rem;
-      border: 1px solid color-mix(in srgb, var(--sidebar-accent) 60%, transparent);
+      border: 1px solid color-mix(in srgb, $sidebar-accent 60%, transparent);
       font-family: var(--font-mono);
       font-size: kit.$text-xs;
       line-height: 1.5;
       text-align: center;
-      color: var(--sidebar-accent);
+      color: $sidebar-accent;
       margin-inline-start: auto;
     }
 
@@ -224,7 +222,7 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
         height: 0.5rem;
         padding: 0;
         font-size: 0;
-        background: var(--sidebar-accent);
+        background: $sidebar-accent;
         inset-inline-end: 0.625rem;
       }
 

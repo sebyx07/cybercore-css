@@ -93,6 +93,7 @@ const marquee: ModuleDoc = {
   thumbnail: `<div class="cyber-marquee cyber-font-mono">
   <div class="cyber-marquee__track">
 ${tickerGroup('')}
+${tickerGroup(' aria-hidden="true"')}
   </div>
 </div>`,
   examples: [

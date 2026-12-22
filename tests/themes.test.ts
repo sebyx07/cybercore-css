@@ -64,7 +64,7 @@ describe.each(themes)('theme %s', (theme) => {
 
   it.each(SURFACES)('text of every kind reads on %s', (surface) => {
     const inks = ['primary', 'secondary', 'muted', 'placeholder'].map((name) => `text-${name}`);
-    for (const ink of [...inks, 'success', 'warning', 'danger', 'info']) {
+    for (const ink of [...inks, 'success', 'warning', 'danger', 'info', 'link', 'link-hover']) {
       expect(ratio(`var(--color-${ink})`, surface), ink).toBeGreaterThanOrEqual(AA_TEXT);
     }
   });

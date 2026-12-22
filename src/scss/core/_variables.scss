@@ -101,7 +101,7 @@ $glow-text: (10px 100%, 20px 60%);
     --color-text-on-accent: var(--cyber-void-900);
     --color-border-default: var(--cyber-void-100);
     --color-border-subtle: var(--cyber-void-200);
-    --color-border-strong: var(--cyber-chrome-600);
+    --color-border-strong: color-mix(in srgb, var(--cyber-chrome-500) 24%, var(--cyber-chrome-600));
     --color-success: var(--cyber-green-500);
     --color-warning: var(--cyber-yellow-500);
     --color-danger: var(--cyber-magenta-500);
@@ -128,7 +128,7 @@ $glow-text: (10px 100%, 20px 60%);
     // --------------------------------------------------------
 
     --font-display: "Rajdhani", "Orbitron", system-ui, sans-serif;
-    --font-orbitron: "Orbitron", "Rajdhani", system-ui, sans-serif;
+    --font-orbitron: "Orbitron", var(--font-display);
     --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
     --font-mono:
       "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Code", menlo, consolas, monospace;

@@ -99,7 +99,7 @@ describe('keyboard focus', () => {
 
   it('command: the search row lights up, and forced colours outline the input only then', () => {
     expect(style('command', '.cyber-command__search:focus-within').get('box-shadow')).toContain(
-      'var(--command-accent)'
+      'var(--command-accent,'
     );
     // Forced colours paint a transparent outline: on the unfocused input it would look focused
     expect(style('command', '.cyber-command__input').has('outline')).toBe(false);
@@ -162,6 +162,29 @@ describe('popover', () => {
     expect(anchored.length).toBe(4);
     for (const { context } of anchored) {
       expect(context).toContain('@supports (position-area: block-end)');
+    }
+  });
+
+  it('has a place for a panel wider than the room on either side of its button', () => {
+    const css = postcss.parse(sass.compile(join(SCSS, 'components/_popover.scss')).css);
+    const centred = new Set<string>();
+    css.walkAtRules('position-try', (rule) => {
+      rule.walkDecls('position-area', ({ value }) => {
+        // One axis named: all of the other one is free, and the panel slides along it
+        if (value === 'block-end') centred.add(rule.params);
+      });
+    });
+    const tried: string[] = [];
+    css.walkDecls('position-try-fallbacks', ({ value }) => {
+      tried.push(...value.split(/,\s*/));
+    });
+    // Chrome ignores a sixth
+    expect(tried.length).toBeLessThanOrEqual(5);
+    for (const way of ['', 'flip-block ']) {
+      const last = tried.findLast(
+        (entry) => (entry.startsWith('flip-block') ? 'flip-block ' : '') === way
+      );
+      expect([...centred].map((name) => way + name)).toContain(last);
     }
   });
 });
@@ -278,6 +301,16 @@ describe('app', () => {
     expect([sidebar.get('display'), sidebar.get('position')]).toEqual(['block', 'sticky']);
   });
 
+  it('takes the width of the sidebar from --app-sidebar in every state', () => {
+    const passedOn = style('app', '.cyber-app__sidebar').get('--sidebar-width');
+    expect(passedOn).toBe('var(--app-sidebar, 16rem)');
+    // Set on the sidebar itself, it would never see the value of the app around it
+    const own = style('sidebar', '.cyber-sidebar');
+    expect(own.has('--sidebar-width')).toBe(false);
+    expect(own.get('width')).toBe('var(--sidebar-width, 16rem)');
+    expect(style('sidebar', '.cyber-sidebar--compact').get('--sidebar-width')).toBe('3.5rem');
+  });
+
   it('lets the labels of an icon rail out of the column, and keeps the phone panel scrolling', () => {
     const rail = '.cyber-app__sidebar:has(.cyber-sidebar--compact)';
     expect(style('app', rail, wide).get('overflow')).toBe('visible');
@@ -293,7 +326,7 @@ describe('app', () => {
     const panel = style('app', open);
     const widened = style('app', open, wide);
     expect(panel.get('position')).toBe('fixed');
-    expect(widened.get('inset')).toBe('var(--app-header) auto auto');
+    expect(widened.get('inset')).toBe('var(--app-header, 3.75rem) auto auto');
     // Everything the phone panel sets on the box has to be undone
     for (const property of ['border-inline-end', 'min-width', 'height', 'transition']) {
       expect(panel.has(property), property).toBe(true);
@@ -301,7 +334,7 @@ describe('app', () => {
     }
     expect(style('app', `${open}::backdrop`, wide).get('display')).toBe('none');
     const kept = style('app', '.cyber-app__body:has(> .cyber-app__sidebar:popover-open)', wide);
-    expect(kept.get('grid-template-columns')).toMatch(/^var\(--app-sidebar\) /);
+    expect(kept.get('grid-template-columns')).toMatch(/^var\(--app-sidebar, 16rem\) /);
   });
 });
 
@@ -313,7 +346,8 @@ describe('contrast in every theme', () => {
   const tokens = (theme: string, module: ModuleName) =>
     tokensFor(css, [':root', `[data-theme=${theme}]`, `.cyber-${module}`]);
   /** The translucent layer of a `linear-gradient(90deg, bar, tint 0)` or a plain background. */
-  const tint = (value = '') => /color-mix\((?:[^()]|\([^()]*\))*\)/.exec(value)?.[0] ?? value;
+  const tint = (value = '') =>
+    /color-mix\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/.exec(value)?.[0] ?? value;
 
   it.each(themes)('%s: selected and current text reads on its own tint', (theme) => {
     const pressed = style('toolbar', '.cyber-toolbar__button[aria-pressed=true]');

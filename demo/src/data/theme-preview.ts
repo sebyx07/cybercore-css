@@ -23,7 +23,7 @@ export const THEME_PREVIEW = `<header class="cyber-flex cyber-flex-wrap cyber-it
 </section>
 
 <div class="cyber-grid--auto-md cyber-mb-lg">
-  <article class="cyber-card">
+  <article class="cyber-card" id="keys">
     <div class="cyber-card__header">
       <span class="cyber-card__icon">${icon('lock', 24)}</span>
       <span class="cyber-card__title">Access</span>
@@ -58,7 +58,7 @@ export const THEME_PREVIEW = `<header class="cyber-flex cyber-flex-wrap cyber-it
       <span class="cyber-badge cyber-badge--yellow">3 alerts</span>
       <span class="cyber-badge cyber-badge--green">Synced</span>
     </div>
-    <div class="cyber-terminal">
+    <div class="cyber-terminal" id="log">
       <div class="cyber-terminal__body">
         <div class="cyber-terminal__line"><span class="cyber-terminal__prompt">$</span><span class="cyber-terminal__command">trace --relay 04</span></div>
         <div class="cyber-terminal__line cyber-terminal__line--success">route clean, 3 hops</div>
@@ -68,11 +68,11 @@ export const THEME_PREVIEW = `<header class="cyber-flex cyber-flex-wrap cyber-it
 </div>
 
 <nav class="cyber-tabs cyber-mb-md" aria-label="Relay">
-  <a class="cyber-tab" href="#status" aria-current="page">Status</a>
+  <a class="cyber-tab cyber-tab--active" href="#status" aria-current="page">Status</a>
   <a class="cyber-tab" href="#log">Log</a>
   <a class="cyber-tab" href="#keys">Keys</a>
 </nav>
-<div class="cyber-grid--auto-md">
+<div class="cyber-grid--auto-md" id="status">
   <div class="cyber-alert" role="status"><div class="cyber-alert__body"><p class="cyber-alert__title">Uplink restored</p><p>Traffic is back on the primary route.</p></div></div>
   <div class="cyber-alert cyber-alert--error" role="status"><div class="cyber-alert__body"><p class="cyber-alert__title">Node 12 is down</p><p>No heartbeat for 90 seconds.</p></div></div>
 </div>`;

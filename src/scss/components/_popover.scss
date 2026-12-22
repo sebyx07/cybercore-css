@@ -17,6 +17,9 @@
 @use "../shared/surfaces";
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$popover-accent: var(--popover-accent, var(--color-accent));
+
 @layer components {
   .cyber-popover {
     --popover-accent: var(--color-accent);
@@ -42,6 +45,7 @@
     --frame-bg-size: 16px 2px, 2px 16px, 16px 2px, 2px 16px;
 
     // Painted on the panel itself: a frame on ::before scrolls with the content
+    @extend %cut-reset;
     @extend %cut-surface;
     @include kit.scrollbar;
 
@@ -68,7 +72,7 @@
       @include kit.label-text(var(--text-sm), 0.08em);
 
       margin: 0 0 var(--space-2xs);
-      color: var(--popover-accent);
+      color: $popover-accent;
     }
 
     &--menu {
@@ -96,16 +100,22 @@
 
   // Tied to the button that opened it (its implicit anchor)
   @supports (position-area: block-end) {
-    // It fits on neither side: take the room there is and scroll
+    // Too wide or too tall for the four places beside the button: centred on it,
+    // moved as far as it takes to stay on the screen, and scrolling. The limit
+    // never drops below the second length, so a strip too low to read in does
+    // not fit and the other side gets its turn.
     @position-try --cyber-popover-fit {
-      min-height: min(12rem, 35dvh);
-      max-height: calc(100% - 2 * var(--popover-gap));
+      max-height: max(100% - 2 * var(--popover-gap), min(12rem, 35dvh));
+      margin: var(--popover-gap) 0;
+      position-area: block-end;
     }
 
     .cyber-popover[popover] {
       margin: var(--popover-gap) 0;
       inset: auto;
       position-area: block-end span-inline-end;
+
+      // Chrome tries the first five and no more
       position-try-fallbacks:
         flip-block,
         flip-inline,

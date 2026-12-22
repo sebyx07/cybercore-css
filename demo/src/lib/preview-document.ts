@@ -51,7 +51,8 @@ port.onmessage = (event) => {
   if (js && !started) {
     started = true;
     const script = document.createElement('script');
-    script.textContent = '{' + js + '\\n}';
+    // A function body, as the page itself runs it: \`return\` is allowed.
+    script.textContent = '(function () {' + js + '\\n})()';
     document.body.append(script);
   }
 };
@@ -66,7 +67,8 @@ addEventListener('click', (event) => {
   target.focus({ preventScroll: true });
 });
 addEventListener('submit', (event) => {
-  if (event.target.getAttribute('method') !== 'dialog') event.preventDefault();
+  const method = event.submitter?.getAttribute('formmethod') ?? event.target.getAttribute('method');
+  if (method?.toLowerCase() !== 'dialog') event.preventDefault();
 });
 new ResizeObserver(() => post({ type: 'size', height: root.offsetHeight })).observe(root);
 parent.postMessage('hello', '*', [outside]);

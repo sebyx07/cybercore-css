@@ -3,6 +3,8 @@
 // Cursor, pointer-events, user-select, scroll behavior
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer utilities {
   // --------------------------------------------------------
   // Cursor
@@ -130,6 +132,10 @@
 
   .cyber-scroll-smooth {
     scroll-behavior: smooth;
+
+    @include cyber.when-reduced-motion {
+      scroll-behavior: auto;
+    }
   }
 
   // --------------------------------------------------------

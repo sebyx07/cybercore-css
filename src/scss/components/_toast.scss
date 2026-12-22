@@ -19,6 +19,10 @@
 @use "../shared/surfaces";
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$toast-color: var(--toast-color, var(--color-accent));
+$toast-duration: var(--toast-duration, 5s);
+
 @layer components {
   // Fixed stack. Clicks pass through the gaps between toasts.
   .cyber-toast-region {
@@ -94,7 +98,7 @@
     &__title {
       @include kit.label-text(var(--text-sm), 0.06em);
 
-      color: var(--toast-color);
+      color: $toast-color;
     }
 
     &__message {
@@ -127,8 +131,8 @@
       inset-inline-end: var(--space-2xs);
 
       @include kit.hover {
-        border-color: var(--toast-color);
-        color: var(--toast-color);
+        border-color: $toast-color;
+        color: $toast-color;
       }
 
       &:empty::before {
@@ -138,7 +142,7 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--toast-color), 1px);
+        @include kit.focus-ring($toast-color, 1px);
       }
     }
 
@@ -149,8 +153,8 @@
       position: absolute;
       bottom: 1px;
       height: 2px;
-      background: var(--toast-color);
-      animation: cyber-toast-timer var(--toast-duration) linear forwards;
+      background: $toast-color;
+      animation: cyber-toast-timer $toast-duration linear forwards;
       inset-inline: 12px 1px;
       transform-origin: left;
     }

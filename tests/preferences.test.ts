@@ -11,11 +11,11 @@ import { describe, expect, it } from 'vitest';
 import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
 import { compounds, conditions, specificity, withBase } from './css-selectors';
 
-const { modules: MODULES } = readManifest();
+const { core: CORE, modules: MODULES } = readManifest();
 const compile = (module: string) =>
   postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
 
-const ATTRIBUTE_FORM = /^:is\(\[(data-\w+=\w+)\], ?\[\1\] \*\)$/;
+const ATTRIBUTE_FORM = /^:is\(\[(data-\w+=\w+)\](\[data-\w+\])?, ?\[\1\]\2 \*\)$/;
 
 type Way = 'system' | 'ancestor' | 'element';
 
@@ -25,12 +25,17 @@ function matches(selector: string, subject: string, attribute: string, way: Way)
   const element = around.at(-1) ?? [];
   const blocks = around.flat().flatMap((name) => /^(\.[\w-]+?)__/.exec(name)?.[1] ?? []);
   const ancestors = [...around.slice(0, -1).flat(), ...blocks];
-  const has = (where: string[], here: Way) => (simple: string) =>
-    ATTRIBUTE_FORM.exec(simple)?.[1] === attribute
-      ? way !== 'system'
-      : simple === `[${attribute}]`
-        ? way === here
-        : where.includes(simple);
+  const has =
+    (where: string[], here: Way) =>
+    (simple: string): boolean => {
+      if (ATTRIBUTE_FORM.exec(simple)?.[1] === attribute) return way !== 'system';
+      if (simple === `[${attribute}]` || simple === `[${attribute.split('=')[0]}]`) {
+        return way === here;
+      }
+      const [, list] = /^:(?:is|where)\(([^()]*)\)$/.exec(simple) ?? [];
+      if (list) return list.split(/,\s*/).some((name) => where.includes(name));
+      return simple === '*' || simple === ':root' || where.includes(simple);
+    };
   const all = compounds(selector);
   const last = all.at(-1) ?? [];
   const pseudo = (simple: string[]) => simple.find((name) => name.startsWith('::'));
@@ -59,7 +64,7 @@ function winner(root: postcss.Root, prop: string, subject: string, way: Way): st
   return value;
 }
 
-describe.each(MODULES)('%s', (module) => {
+describe.each([...MODULES, 'core/reset'])('%s', (module) => {
   const root = compile(module);
 
   it('stops its own animations, whichever way reduced motion is asked for', () => {
@@ -99,6 +104,20 @@ describe.each(MODULES)('%s', (module) => {
     });
   });
 
+  it('scrolls in one step', () => {
+    const smooth: string[] = [];
+    root.walkDecls('scroll-behavior', (decl) => {
+      if (decl.value !== 'smooth') return;
+      for (const subject of (decl.parent as postcss.Rule).selectors) {
+        for (const way of ['system', 'ancestor', 'element'] as const) {
+          const value = winner(root, 'scroll-behavior', subject, way);
+          if (value === 'smooth') smooth.push(`${subject}, ${way}`);
+        }
+      }
+    });
+    expect(smooth).toEqual([]);
+  });
+
   it('raises contrast for data-contrast="high" exactly as for the system setting', () => {
     const system = new Map<string, string>();
     const attribute = new Map<string, string>();
@@ -119,41 +138,75 @@ describe.each(MODULES)('%s', (module) => {
 });
 
 describe('themes/motion', () => {
-  const root = compile('themes/motion');
-  const rules = (prop: string, value: string) => {
-    const found: string[] = [];
-    root.walkDecls(prop, (decl) => {
-      if (decl.value !== value) return;
-      const rule = decl.parent as postcss.Rule;
-      const system = conditions(rule).join() === '@media (prefers-reduced-motion: reduce)';
-      found.push(...rule.selectors.map((selector) => (system ? `system ${selector}` : selector)));
+  // Every sheet, in the order of the full bundle, then the utilities once more: a page may load one
+  // on demand, after the bundle.
+  const layers = new Map<string, postcss.Rule[]>();
+  const all = [...CORE, ...MODULES, ...MODULES.filter((name) => name.startsWith('utilities/'))];
+  for (const module of all) {
+    compile(module).walkAtRules('layer', (layer) => {
+      layer.walkRules((rule) => {
+        if (!rule.some((node) => node.type === 'decl' && node.prop.startsWith('transition')))
+          return;
+        layers.set(layer.params, [...(layers.get(layer.params) ?? []), rule]);
+      });
     });
-    return found;
-  };
+  }
 
+  /** The `transition-duration` an element ends up with; `page` where it reads a duration token. */
+  function duration(subject: string, way: Way): string {
+    for (const layer of ['utilities', 'components', 'theme', 'base', 'reset']) {
+      const best = { weight: -1, value: '' };
+      for (const rule of layers.get(layer) ?? []) {
+        const asked = conditions(rule);
+        const reduced = asked.includes('@media (prefers-reduced-motion: reduce)');
+        if (asked.length > (reduced ? 1 : 0) || (reduced && way !== 'system')) continue;
+        for (const selector of rule.selectors) {
+          if (!matches(selector, subject, 'data-motion=reduce', way)) continue;
+          rule.walkDecls(/^transition(-duration)?$/, ({ value }) => {
+            if (specificity(selector) >= best.weight) {
+              Object.assign(best, { weight: specificity(selector), value });
+            }
+          });
+        }
+      }
+      if (best.value) return /var\(--duration/.test(best.value) ? 'page' : best.value;
+    }
+    return '0s';
+  }
+
+  // The tokens are 0ms in the theme layer. A page that sets them itself does it unlayered, which
+  // outranks that: then these rules have to stop the transitions, the ones of utilities included.
   it('keeps transitions instant when a page sets the duration tokens itself', () => {
-    // Such a page does it unlayered, which outranks the 0ms in the theme layer
-    const zeroed = rules('transition-duration', '0s');
-    const every = ['*', '*::before', '*::after', '*::backdrop'];
-    expect(zeroed.sort()).toEqual(
-      [
-        ...every.map((selector) => `system ${selector}`),
-        '[data-motion=reduce]',
-        ...every.map((selector) => `[data-motion=reduce] ${selector}`),
-      ].sort()
-    );
+    const subjects = new Set<string>();
+    for (const rules of layers.values()) {
+      for (const rule of rules) {
+        for (const selector of rule.selectors) {
+          if (/\.cyber-/.test(selector) && !/data-motion|:where\(/.test(selector))
+            subjects.add(selector);
+        }
+      }
+    }
+    expect(subjects.size).toBeGreaterThan(80);
+    const moving: string[] = [];
+    for (const subject of subjects) {
+      for (const way of ['system', 'ancestor', 'element'] as const) {
+        const value = duration(subject, way);
+        if (!/^(0s|0\.01ms|none)$/.test(value)) moving.push(`${subject}, ${way}: ${value}`);
+      }
+    }
+    expect(moving).toEqual([]);
   });
 
   it('still fires transitionend where pages wait for it to remove what closed', () => {
-    const attribute = ':is([data-motion=reduce], [data-motion=reduce] *)';
-    const waiting = [
-      '.cyber-modal',
-      '.cyber-modal__dialog',
-      '.cyber-dropdown__menu',
-      '.cyber-tooltip__content',
-    ];
-    expect(rules('transition-duration', '0.01ms').sort()).toEqual(
-      waiting.flatMap((selector) => [`system ${selector}`, `${selector}${attribute}`]).sort()
-    );
+    for (const way of ['system', 'ancestor', 'element'] as const) {
+      for (const waiting of [
+        '.cyber-modal',
+        '.cyber-modal__dialog',
+        '.cyber-dropdown__menu',
+        '.cyber-tooltip__content',
+      ]) {
+        expect(duration(waiting, way), `${waiting}, ${way}`).toBe('0.01ms');
+      }
+    }
   });
 });

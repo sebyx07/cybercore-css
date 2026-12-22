@@ -7,8 +7,6 @@
 import autoprefixer from 'autoprefixer';
 import cssnano from 'cssnano';
 
-const isProduction = process.env.NODE_ENV === 'production';
-
 /** The browser floor of README.md § Browser support: raise it there first. */
 export const BROWSERS = [
   'chrome >= 111',
@@ -41,20 +39,23 @@ const joinLayers = {
 
 const STRING = String.raw`"(?:[^"\\]|\\[^])*"|'(?:[^'\\]|\\[^])*'`;
 const URL_VALUE = String.raw`url\((?:${STRING}|[^)"'\\]|\\[^])*\)`;
-// 1: strings and url(), kept as they are. 2: a run of spaces that separates two values.
+// The one space after a hex escape is part of it
+const ESCAPE = String.raw`\\[\da-fA-F]{1,6}(?:\r\n|\s)?|\\[^]`;
+// 1: strings, url() and escapes, kept as they are. 2: a run of spaces that separates two values.
+// 3: the end of a color-mix(), where cssnano writes the short form too, so gzip sees one spelling.
 const SHORTER = new RegExp(
-  String.raw`(${STRING}|${URL_VALUE})|(?<=[,(])\s+|\s+(?=[,)])|(\s+)|(?<![\w.])0(?=\.\d)`,
+  String.raw`(${STRING}|${URL_VALUE}|${ESCAPE})|(?<=(?<!\\)[,(])\s+|\s+(?=[,)])|(\s+)|(?<![\w.])0(?=\.\d)|(?<=, ?)(transparent)(?=\))`,
   'g'
 );
 
-/** cssnano leaves the values of custom properties as they are: drop spaces and zeros it would. */
-const minifyCustomProperties = {
-  postcssPlugin: 'cybercore-minify-custom-properties',
+/** cssnano leaves custom properties and `filter` as they are: shorten what it would elsewhere. */
+const minifyRawValues = {
+  postcssPlugin: 'cybercore-minify-raw-values',
   OnceExit(root) {
-    root.walkDecls(/^--/, (decl) => {
+    root.walkDecls(/^(--|filter$)/, (decl) => {
       decl.value = decl.value.replace(
         SHORTER,
-        (_, literal, spaces) => literal ?? (spaces ? ' ' : '')
+        (_, literal, spaces, clear) => literal ?? (clear ? '#0000' : spaces ? ' ' : '')
       );
     });
   },
@@ -78,29 +79,29 @@ const asciiOnly = {
   },
 };
 
-export default {
-  plugins: [
-    autoprefixer({
-      overrideBrowserslist: BROWSERS,
-      // Use flexbox: 'no-2009' to avoid generating old flexbox syntax
-      flexbox: 'no-2009',
-    }),
+/** The plugins, in order. `minify` is an argument: a module is evaluated once, whatever NODE_ENV. */
+export const plugins = (minify) => [
+  autoprefixer({
+    overrideBrowserslist: BROWSERS,
+    // Use flexbox: 'no-2009' to avoid generating old flexbox syntax
+    flexbox: 'no-2009',
+  }),
+  ...(minify
+    ? [
+        joinLayers,
+        cssnano({
+          browserslist: { query: BROWSERS },
+          disable: ['normalizeCharset'],
+          options: {
+            discardComments: { removeAll: true },
+            convertValues: { length: false },
+          },
+        }),
+        minifyRawValues,
+        asciiOnly,
+      ]
+    : []),
+];
 
-    // Minify CSS only in production
-    ...(isProduction
-      ? [
-          joinLayers,
-          cssnano({
-            browserslist: { query: BROWSERS },
-            disable: ['normalizeCharset'],
-            options: {
-              discardComments: { removeAll: true },
-              convertValues: { length: false },
-            },
-          }),
-          minifyCustomProperties,
-          asciiOnly,
-        ]
-      : []),
-  ],
-};
+/** What postcss-cli and Vite load. */
+export default ({ env }) => ({ plugins: plugins(env === 'production') });

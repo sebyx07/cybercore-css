@@ -40,7 +40,13 @@ export function getIconDefinition(name: string): IconDefinition | undefined {
  * Register a new icon (for runtime registration)
  */
 export function registerIcon(definition: IconDefinition): void {
-  icons[definition.name] = definition;
+  // Not an assignment: that would make a definition named `__proto__` the prototype of the registry
+  Object.defineProperty(icons, definition.name, {
+    value: definition,
+    configurable: true,
+    enumerable: true,
+    writable: true,
+  });
 }
 
 /**

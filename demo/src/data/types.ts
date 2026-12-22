@@ -38,8 +38,11 @@ export interface ModuleDoc {
   name: string;
   /** One sentence for index cards, the page lead and the meta description. */
   summary: string;
-  /** `no-js` renders a "pure CSS" marker, `needs-js` a note that state needs script. */
-  behaviour?: 'no-js' | 'needs-js';
+  /**
+   * `no-js` renders a "pure CSS" marker, `needs-js` a note that state needs script, `fallback-js`
+   * a note that only browsers without `command` on buttons do.
+   */
+  behaviour?: 'no-js' | 'needs-js' | 'fallback-js';
   examples: Example[];
   /**
    * Markup for index cards, when the first example would not make a good

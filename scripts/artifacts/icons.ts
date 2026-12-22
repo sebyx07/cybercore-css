@@ -55,8 +55,12 @@ export function buildIcons(icons: IconRegistry): Map<string, string> {
     'icons.svg',
     `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join('\n')}\n</svg>\n`
   );
+  // The size every icon is drawn for, and the default of renderIcon(). Pasted into a page, an <svg>
+  // without one is as wide as its parent. Any CSS size still wins. Not `1em`: in an <img> that is
+  // 16px, whatever the text around it.
   for (const { name, svg } of entries) {
-    files.set(`icons/${name}.svg`, `${compact(svg)}\n`);
+    const sized = compact(svg).replace(/^<svg( xmlns="[^"]*")?/, '$& width="24" height="24"');
+    files.set(`icons/${name}.svg`, `${sized}\n`);
   }
   return files;
 }

@@ -9,6 +9,11 @@
 @use "../abstracts/mixins" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$terminal-color: var(--terminal-color, var(--cyber-green-500));
+$terminal-text: var(--terminal-text, var(--cyber-green-400));
+$terminal-border: var(--terminal-border, var(--cyber-green-700));
+
 @layer components {
   .cyber-terminal {
     --terminal-color: var(--cyber-green-500);
@@ -29,8 +34,8 @@
       align-items: center;
       min-height: 2rem;
       padding: var(--space-3xs) var(--space-sm);
-      border-bottom: 1px solid var(--terminal-border);
-      background: color-mix(in srgb, var(--terminal-color) 12%, var(--color-bg-secondary));
+      border-bottom: 1px solid $terminal-border;
+      background: color-mix(in srgb, $terminal-color 12%, var(--color-bg-secondary));
     }
 
     &__dot {
@@ -59,9 +64,14 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       white-space: nowrap;
-      color: var(--terminal-color);
+      color: $terminal-color;
       margin-inline-start: auto;
       text-overflow: ellipsis;
+
+      // The accent of the page is not made for this tint
+      a:not([class]) {
+        color: inherit;
+      }
     }
 
     &__body {
@@ -70,12 +80,12 @@
       padding: var(--space-sm) var(--space-md);
       overflow: auto;
       line-height: 1.7;
-      color: var(--terminal-text);
+      color: $terminal-text;
       overflow-wrap: anywhere;
       tab-size: 2;
 
       &:focus-visible {
-        @include kit.focus-ring(var(--terminal-color), -2px);
+        @include kit.focus-ring($terminal-color, -2px);
       }
     }
 
@@ -90,8 +100,8 @@
       display: inline-block;
       width: 0.55em;
       height: 1.1em;
-      background: var(--terminal-color);
-      box-shadow: 0 0 0.5rem color-mix(in srgb, var(--terminal-color) 70%, transparent);
+      background: $terminal-color;
+      box-shadow: 0 0 0.5rem color-mix(in srgb, $terminal-color 70%, transparent);
       animation: cyber-terminal-blink 1s step-end infinite;
       margin-inline-start: 2px;
       vertical-align: text-bottom;
@@ -138,7 +148,7 @@
       align-items: center;
       min-height: 2.75rem;
       padding: var(--space-3xs) var(--space-md);
-      border-top: 1px solid var(--terminal-border);
+      border-top: 1px solid $terminal-border;
       background: var(--color-bg-tertiary);
 
       // The row shows focus, since the field itself has no box

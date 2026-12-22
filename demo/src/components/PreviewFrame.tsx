@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { FRAME_SANDBOX, parseFrameMessage, previewDocument } from '../lib/preview-document';
 import { FONTS_HREF } from '../site';
@@ -44,7 +44,8 @@ function Frame({
     [stylesheet]
   );
 
-  useEffect(() => {
+  // A layout effect: Safari can load the frame before the other effects have run.
+  useLayoutEffect(() => {
     if (port) return;
     // Only the document above can say hello first, before it has any of the visitor's code.
     // The code may take the frame to another site later: that page gets no channel.

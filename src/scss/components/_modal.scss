@@ -20,6 +20,9 @@
 @use "../shared/surfaces";
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$modal-accent: var(--modal-accent, var(--color-accent));
+
 @layer components {
   // --------------------------------------------------------
   // Shared dialog surface
@@ -28,7 +31,7 @@
   %cyber-dialog-surface {
     // Frame wiring
     --frame-cut: #{kit.cut(20px)};
-    --frame-border-color: color-mix(in srgb, var(--modal-accent) 45%, var(--color-border-default));
+    --frame-border-color: color-mix(in srgb, #{$modal-accent} 45%, var(--color-border-default));
     --frame-bg: var(--color-bg-secondary);
 
     @extend %cut-frame;
@@ -39,12 +42,12 @@
     max-width: var(--modal-width, 500px);
     max-height: calc(100dvh - var(--space-xl));
     color: var(--color-text-secondary);
-    filter: drop-shadow(0 0 1.25rem color-mix(in srgb, var(--modal-accent) 28%, transparent))
+    filter: drop-shadow(0 0 1.25rem color-mix(in srgb, $modal-accent 28%, transparent))
       drop-shadow(0 1.5rem 2rem color-mix(in srgb, var(--cyber-void-900) 80%, transparent));
 
     // Corner brackets on the two square corners
     &::after {
-      @include kit.corner-brackets(var(--modal-accent), 28px, 2px);
+      @include kit.corner-brackets($modal-accent, 28px, 2px);
 
       content: "";
       position: absolute;
@@ -112,7 +115,7 @@
       flex: 1 1 min-content;
       min-width: 0;
       margin: 0;
-      color: var(--modal-accent);
+      color: $modal-accent;
       overflow-wrap: break-word;
     }
 
@@ -149,7 +152,7 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--modal-accent), 2px);
+        @include kit.focus-ring($modal-accent, 2px);
       }
 
       svg {
@@ -200,22 +203,6 @@
       max-width: none;
       height: 100%;
       max-height: none;
-    }
-
-    // --------------------------------------------------------
-    // Colours
-    // --------------------------------------------------------
-
-    &--magenta {
-      --modal-accent: var(--cyber-magenta-500);
-    }
-
-    &--yellow {
-      --modal-accent: var(--cyber-yellow-500);
-    }
-
-    &--green {
-      --modal-accent: var(--cyber-green-500);
     }
 
     // --------------------------------------------------------
@@ -276,7 +263,10 @@
     &--lg {
       --modal-width: 720px;
     }
+  }
 
+  .cyber-modal,
+  .cyber-dialog {
     &--magenta {
       --modal-accent: var(--cyber-magenta-500);
     }
@@ -387,7 +377,7 @@
   .cyber-modal__dialog,
   .cyber-dialog {
     @include cyber.when-more-contrast {
-      --frame-border-color: var(--modal-accent);
+      --frame-border-color: #{$modal-accent};
     }
   }
 

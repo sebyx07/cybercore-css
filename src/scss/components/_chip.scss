@@ -10,10 +10,13 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$chip-color: var(--chip-color, var(--color-accent));
+
 @layer components {
   .cyber-chip {
     --chip-color: var(--color-accent);
-    --chip-edge: color-mix(in srgb, var(--chip-color) 60%, transparent);
+    --chip-edge: color-mix(in srgb, var(--chip-color) 78%, transparent);
     --chip-pins: linear-gradient(var(--chip-edge) 2px, transparent 0);
 
     position: relative;
@@ -90,7 +93,7 @@
       margin-inline-end: calc(var(--space-2xs) * -1);
 
       @include kit.hover {
-        color: var(--chip-color);
+        color: $chip-color;
       }
 
       &::before {

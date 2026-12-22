@@ -10,6 +10,10 @@
 @use "../shared/surfaces";
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$card-accent: var(--card-accent, var(--color-accent));
+$card-border: var(--card-border, var(--color-border-default));
+
 @layer components {
   .cyber-card {
     // Public theming API
@@ -55,7 +59,7 @@
       align-items: center;
       margin-bottom: var(--space-md);
       padding-bottom: var(--space-sm);
-      border-bottom: 1px solid var(--card-border);
+      border-bottom: 1px solid $card-border;
     }
 
     &__icon {
@@ -65,10 +69,10 @@
       justify-content: center;
       width: 2.5rem;
       height: 2.5rem;
-      border: 1px solid var(--card-accent);
+      border: 1px solid $card-accent;
       font-size: var(--text-lg);
-      color: var(--card-accent);
-      background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+      color: $card-accent;
+      background: color-mix(in srgb, $card-accent 12%, transparent);
     }
 
     &__title {
@@ -76,7 +80,7 @@
 
       flex: 1 1 auto;
       max-width: 100%;
-      color: var(--card-accent);
+      color: $card-accent;
       overflow-wrap: break-word;
     }
 
@@ -95,7 +99,7 @@
       font-weight: 700;
       line-height: 1.4;
       color: var(--color-text-on-accent);
-      background: var(--card-accent);
+      background: $card-accent;
       margin-inline-start: auto;
     }
 
@@ -115,7 +119,7 @@
       justify-content: flex-end;
       margin-top: var(--space-md);
       padding-top: var(--space-sm);
-      border-top: 1px solid var(--card-border);
+      border-top: 1px solid $card-border;
     }
 
     // --------------------------------------------------------

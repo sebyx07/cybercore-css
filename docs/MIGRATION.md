@@ -37,9 +37,10 @@ No class or token is renamed or removed, and the layer order and the supported b
 
 ### Small colour changes
 
-Muted, magenta and scarlet text now reach 4.5:1 on every surface. For that:
+Muted, magenta and scarlet text now reach 4.5:1 on every surface, and the edges of controls 3:1. For that:
 
 - `--color-text-muted` is lighter: 32% of `--cyber-chrome-400` mixed into `--cyber-chrome-500`. To go back, set it to `var(--cyber-chrome-500)`.
+- `--color-border-strong` is lighter: 24% of `--cyber-chrome-500` mixed into `--cyber-chrome-600`. To go back, set it to `var(--cyber-chrome-600)`.
 - `--cyber-void-200` is `#1d1f2c`, was `#1f2230`. It feeds `--color-bg-elevated` and `--color-border-subtle`.
 - `--color-success-soft`, `--color-warning-soft`, `--color-danger-soft`, `--color-info-soft` and `--color-accent-soft` are opaque: 13% of the hue mixed into `--color-bg-primary`. If you lay one over a picture or another surface, use `color-mix(in srgb, var(--color-danger) 13%, transparent)` there.
 - `--cyber-cyan-800` is `#007a88`. It was darker than `--cyber-cyan-900`. No component uses it.
@@ -54,9 +55,37 @@ Badges, `cyber-status` and tab badges are opaque for the same reason. You see it
 
 A `cyber-dropdown__menu` taller than the screen scrolls inside itself, so content that reaches out of a menu is cut off. A menu that holds another dropdown or a tooltip is left as it was.
 
+### Plain links follow the accent
+
+Links without a class take `--color-link`, which is the accent, and `--color-link-hover`. In 0.4 no rule read these tokens, and links kept the browser's colour. To get it back:
+
+```css
+a:not([class]) {
+  color: revert;
+}
+```
+
+In badges, terminal titles and holograms they take the colour of the text around them.
+
 ### Long words break
 
 `body` sets `overflow-wrap: break-word`, so a long word no longer widens the page. To turn it off, set `overflow-wrap: normal`.
+
+### Fonts and small text
+
+- `--font-orbitron` ends in `var(--font-display)`, not in Rajdhani. A page without Orbitron shows its display font in stat values and the navigation brand.
+- If you set `--text-xs` below 11px, labels, badges and hints now follow it. Keep it at `0.6875rem` or more.
+
+### Read-only fields
+
+They have the same border colour as other fields. For the fainter one of 0.4:
+
+```css
+.cyber-input[readonly],
+.cyber-textarea[readonly] {
+  --input-border: var(--color-border-default);
+}
+```
 
 ### Overlay effects
 
@@ -69,6 +98,14 @@ A `cyber-dropdown__menu` taller than the screen scrolls inside itself, so conten
 The framework now also styles these blocks: `cyber-app`, `cyber-avatar`, `cyber-beam`, `cyber-carousel`, `cyber-chip`, `cyber-code`, `cyber-command`, `cyber-crt`, `cyber-dl`, `cyber-drawer`, `cyber-empty`, `cyber-file`, `cyber-grid-floor`, `cyber-hologram`, `cyber-kbd`, `cyber-list`, `cyber-marquee`, `cyber-meter`, `cyber-popover`, `cyber-rating`, `cyber-reveal`, `cyber-segmented`, `cyber-sidebar`, `cyber-stepper`, `cyber-timeline`, `cyber-toolbar`, `cyber-typing`. If you gave one of these names to a class of your own, rename yours: your rules still win, but properties you do not set now come from the framework.
 
 The new components make the default stylesheet larger. To load less, take [one file per module](DISTRIBUTION.md#only-the-modules-a-page-uses).
+
+## If you restyle tooltips
+
+`.cyber-tooltip[data-tooltip]::after` draws its edge with `outline`. Its border is transparent and as wide as the gap to the trigger, so the tooltip stays open while the pointer crosses. Change `--tooltip-color`, `outline-color` or `background-color`, not `border` or `box-shadow`.
+
+## Sass
+
+The mixin `motion-safe` is gone from `components/_kit.scss`, which is internal. Use `when-reduced-motion` from `cybercore-css/scss/abstracts`.
 
 ## Icon helpers
 

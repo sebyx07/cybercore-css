@@ -13,6 +13,9 @@
 @use "../abstracts/mixins" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$accordion-accent: var(--accordion-accent, var(--color-accent));
+
 @layer components {
   .cyber-accordion {
     --accordion-accent: var(--color-accent);
@@ -31,7 +34,7 @@
       }
 
       &[open] {
-        border-inline-start-color: var(--accordion-accent);
+        border-inline-start-color: $accordion-accent;
       }
     }
 
@@ -53,8 +56,8 @@
       list-style: none;
 
       @include kit.hover {
-        color: var(--accordion-accent);
-        background: color-mix(in srgb, var(--accordion-accent) 6%, transparent);
+        color: $accordion-accent;
+        background: color-mix(in srgb, $accordion-accent 6%, transparent);
       }
 
       &::-webkit-details-marker {
@@ -67,7 +70,7 @@
         flex: none;
         width: 0.75rem;
         height: 0.75rem;
-        color: var(--accordion-accent);
+        color: $accordion-accent;
         background:
           linear-gradient(currentcolor, currentcolor) center / 100% 2px no-repeat,
           linear-gradient(currentcolor, currentcolor) center / 2px var(--accordion-bar, 100%)
@@ -76,14 +79,14 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--accordion-accent), -2px);
+        @include kit.focus-ring($accordion-accent, -2px);
       }
     }
 
     &__item[open] > &__trigger {
       --accordion-bar: 0%;
 
-      color: var(--accordion-accent);
+      color: $accordion-accent;
 
       &::after {
         transform: rotate(180deg);
@@ -113,7 +116,7 @@
         border-inline-start: 3px solid var(--color-border-default);
 
         &[open] {
-          border-inline-start-color: var(--accordion-accent);
+          border-inline-start-color: $accordion-accent;
         }
       }
     }

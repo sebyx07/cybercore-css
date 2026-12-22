@@ -52,11 +52,21 @@ function matches(icon: IconDefinition, query: string): boolean {
 }
 
 function Icons() {
-  // In the URL, so a search can be linked to. Only ever compared and printed as text.
+  // Both filters live in the URL: a link to a search arrives without the category of the last one.
+  // The text is only ever compared and printed.
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
-  const setQuery = (next: string) => setParams(next ? { q: next } : {}, { replace: true });
-  const [category, setCategory] = useState('all');
+  const category = CATEGORIES.find((name) => name === params.get('category')) ?? 'all';
+  const setFilter = (name: 'q' | 'category', value: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set(name, value);
+        else next.delete(name);
+        return next;
+      },
+      { replace: true }
+    );
   const [variant, setVariant] = useState<IconVariant>('outline');
   const [copied, setCopied] = useState('');
   const id = useId();
@@ -104,7 +114,7 @@ function Icons() {
               className="cyber-input"
               placeholder="terminal, lock, arrow"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => setFilter('q', event.target.value)}
             />
           </div>
           <div className="cyber-field">
@@ -115,7 +125,9 @@ function Icons() {
               id={`${id}-category`}
               className="cyber-select"
               value={category}
-              onChange={(event) => setCategory(event.target.value)}
+              onChange={(event) =>
+                setFilter('category', event.target.value === 'all' ? '' : event.target.value)
+              }
             >
               <option value="all">All categories</option>
               {CATEGORIES.map((name) => (
@@ -154,10 +166,7 @@ function Icons() {
             <button
               type="button"
               className="cyber-btn"
-              onClick={() => {
-                setQuery('');
-                setCategory('all');
-              }}
+              onClick={() => setParams({}, { replace: true })}
             >
               Clear filters
             </button>

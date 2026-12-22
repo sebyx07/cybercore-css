@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   classesOf,
   compileModules,
+  componentPropertiesOf,
   type Manifest,
   readManifest,
   tokensOf,
@@ -209,8 +210,38 @@ describe('type unions', () => {
     );
   });
 
+  it('name the classes without the prefix, too', () => {
+    const all = new Set<string>();
+    postcss.parse(file('cybercore.full.min.css')).walkRules(({ selector }) => {
+      for (const [, name = ''] of selector.matchAll(/\.([a-z][\w-]*)/gi)) all.add(name);
+    });
+    expect(all).toContain('syntax-keyword');
+    expect(
+      [
+        ...members('classes.d.ts', 'CyberBundleClass'),
+        ...members('classes.d.ts', 'CyberExtraClass'),
+      ].sort()
+    ).toEqual([...all].sort());
+  });
+
   it('name every token', () => {
     expect(members('tokens.d.ts', 'CyberToken')).toEqual(tokenNames);
+  });
+});
+
+describe('the component properties in llms.txt', () => {
+  it('have the ones a component only reads, with a default in the var()', () => {
+    const tokens = new Set(tokenNames);
+    const missing: string[] = [];
+    for (const path of manifest.modules) {
+      const css = compileModules([path]);
+      const listed = componentPropertiesOf(css, tokens);
+      expect(listed.filter((name) => tokens.has(name))).toEqual([]);
+      for (const [, name = ''] of css.matchAll(/var\((--[\w-]+)/g)) {
+        if (!tokens.has(name) && !listed.includes(name)) missing.push(`${path} ${name}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });
 
@@ -276,6 +307,7 @@ describe('tailwind.css', () => {
 });
 
 describe('icons', () => {
+  // Without a size of its own an inline <svg> is as wide as its parent, or 0 in a flex row
   it('has one symbol and one file per icon, drawn like the icon itself', () => {
     const sprite = file('icons.svg');
     const names = Object.keys(icons);
@@ -283,7 +315,7 @@ describe('icons', () => {
     for (const name of names) {
       const own = file(`icons/${name}.svg`).trim();
       const [, attributes = '', content = ''] =
-        /^<svg xmlns="[^"]+"([^>]*)>(.*)<\/svg>$/.exec(own) ?? [];
+        /^<svg xmlns="[^"]+" width="24" height="24"([^>]*)>(.*)<\/svg>$/.exec(own) ?? [];
       // A <use> inherits no stroke or viewBox from the sprite, so the symbol has to carry them.
       expect(attributes, name).toMatch(/ viewBox="0 0 24 24" (fill|stroke)=/);
       expect(sprite).toContain(`<symbol id="cyber-icon-${name}"${attributes}>${content}</symbol>`);

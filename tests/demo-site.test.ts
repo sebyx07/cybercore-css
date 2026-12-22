@@ -4,7 +4,13 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildEntries, buildRoutes, DOCS_BUNDLE, searchIndex } from '../demo/src/data/build';
+import {
+  buildEntries,
+  buildRoutes,
+  DOCS_BUNDLE,
+  searchIndex,
+  THEME_PREVIEW,
+} from '../demo/src/data/build';
 import { heroData } from '../demo/src/data/site-data';
 import { TEMPLATE_LIST } from '../demo/src/data/template-list';
 import { TEMPLATES, templateSource } from '../demo/src/data/templates';
@@ -70,6 +76,12 @@ describe('templates', () => {
       ];
       expect(references.filter((id) => !ids.includes(id))).toEqual([]);
     });
+
+    it('says at every form that its action is still to be set', () => {
+      const forms = html.match(/<form[^>]* action="#"/g) ?? [];
+      const said = html.match(/<!-- Set action to [^>]+ -->\s*<form[^>]* action="#"/g) ?? [];
+      expect(said).toHaveLength(forms.length);
+    });
   });
 
   it('hands out the CDN build, not the local path', () => {
@@ -121,6 +133,15 @@ describe('search', () => {
     expect(first(query)?.to).toBe(to);
   });
 
+  // Cards mention `.cyber-tooltip`, a toolbar mentions `.cyber-dropdown`: neither defines it.
+  const named = entries.filter(({ slug, module }) => module?.classes.includes(`cyber-${slug}`));
+  it.each(named.map(({ slug }) => slug))('puts the module that defines .cyber-%s first', (slug) => {
+    const hit = search(items, `.cyber-${slug}`)
+      .flatMap((group) => group.hits)
+      .find(({ to }) => /^\/(components|effects|utilities)\//.test(to));
+    expect(hit?.to).toMatch(new RegExp(`/${slug}$`));
+  });
+
   it('says which class matched', () => {
     expect(first('.cyber-btn--filled')?.via).toBe('cyber-btn--filled');
   });
@@ -161,5 +182,56 @@ describe('preview frame', () => {
     ]) {
       expect(parseFrameMessage(junk)).toBeNull();
     }
+  });
+});
+
+describe('examples', () => {
+  const pages = Object.values(docs).flatMap((group) => Object.values(group));
+  const targetsOf = (html: string) =>
+    valuesOf(html, 'href').filter((href) => href.startsWith('#') && !href.includes('$'));
+
+  it('link to an element of the example, or to the example itself', () => {
+    const dead = pages.flatMap(({ slug, examples = [] }) =>
+      examples.flatMap(({ id, html }) => {
+        const known = new Set([id, ...valuesOf(html, 'id')]);
+        return targetsOf(html)
+          .filter((href) => !known.has(href.slice(1)))
+          .map((href) => `${slug}#${id}: ${href}`);
+      })
+    );
+    expect(dead).toEqual([]);
+  });
+
+  it('link to elements that exist in the theme preview', () => {
+    const ids = valuesOf(THEME_PREVIEW, 'id').map((id) => `#${id}`);
+    expect(ids).toEqual(expect.arrayContaining(targetsOf(THEME_PREVIEW)));
+  });
+
+  // One group leaves a gap, and the loop jumps where the copy should have been.
+  it('fill every marquee track with a group and its hidden copy', () => {
+    const marquees = pages.flatMap(({ thumbnail, examples = [] }) =>
+      [thumbnail ?? '', ...examples.map(({ html }) => html)].flatMap(
+        (html) => html.match(/<[^>]+cyber-marquee__track[^]*$/) ?? []
+      )
+    );
+    expect(marquees.length).toBeGreaterThan(1);
+    for (const html of marquees) {
+      expect(html).toMatch(/cyber-marquee__group[^]*cyber-marquee__group"? aria-hidden="true"/);
+    }
+  });
+});
+
+describe('module pages', () => {
+  const moduleOf = (id: string) => meta.modules.find((module) => module.id === id);
+
+  it('say where a property is set, or that it may come from an ancestor', () => {
+    const selectorOf = (id: string, name: string) =>
+      moduleOf(id)?.customProperties.find((property) => property.name === name)?.selector;
+    expect(selectorOf('components/buttons', '--btn-color')).toBe('.cyber-btn');
+    expect(selectorOf('effects/marquee', '--marquee-duration')).toBeNull();
+    // Only the keyframes of the beam move it.
+    expect(selectorOf('effects/beam', '--beam-angle')).toBeUndefined();
+    // The meter changes this theme token in forced colours.
+    expect(selectorOf('components/meter', '--color-danger')).toBeUndefined();
   });
 });

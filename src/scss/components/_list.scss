@@ -16,6 +16,9 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$list-color: var(--list-color, var(--color-accent));
+
 @layer components {
   .cyber-list {
     --list-color: var(--color-accent);
@@ -45,7 +48,7 @@
         cursor: pointer;
 
         @include kit.hover {
-          background: color-mix(in srgb, var(--list-color) 8%, transparent);
+          background: color-mix(in srgb, $list-color 8%, transparent);
 
           &::before {
             transform: scaleY(0.5);
@@ -55,10 +58,10 @@
         &::before {
           content: "";
           position: absolute;
-          box-shadow: 0 0 0.6rem var(--list-color);
+          box-shadow: 0 0 0.6rem $list-color;
           transform: scaleY(0);
           transition: transform var(--duration-fast) var(--ease-out-expo);
-          border-inline-start: 3px solid var(--list-color);
+          border-inline-start: 3px solid $list-color;
           inset-block: 0;
           inset-inline-start: 0;
         }
@@ -69,7 +72,7 @@
       }
 
       &:is([aria-current]:not([aria-current="false"], [aria-current=""]), [aria-pressed="true"]) {
-        background: kit.tint(var(--list-color), 12%);
+        background: kit.tint($list-color, 12%);
 
         &::before {
           transform: none;
@@ -100,7 +103,7 @@
       flex: none;
       font-family: var(--font-mono);
       font-size: var(--text-sm);
-      color: var(--list-color);
+      color: $list-color;
     }
 
     &__trail {

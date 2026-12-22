@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="magenta" style="scroll-padding-top: 5rem">
+<html lang="en" data-theme="magenta" style="scroll-padding-top: 8rem">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,14 +20,13 @@
   <header style="position: sticky; top: 0; z-index: var(--z-sticky)">
     <nav class="cyber-nav" aria-label="Main" style="--nav-accent: var(--color-accent)">
       <a class="cyber-nav__brand" href="#">Ghostline</a>
-      <div class="cyber-nav__menu">
-        <ul class="cyber-nav__links">
-          <li><a class="cyber-nav__link" href="#how">How it works</a></li>
-          <li><a class="cyber-nav__link" href="#pricing">Pricing</a></li>
-          <li><a class="cyber-nav__link" href="#questions">Questions</a></li>
-        </ul>
-      </div>
-      <a class="cyber-btn cyber-btn--sm" href="#pricing">Get Ghostline</a>
+      <ul class="cyber-flex cyber-flex-wrap" role="list" style="list-style: none; gap: var(--space-3xs); margin-inline-start: auto">
+        <li><a class="cyber-nav__link" href="#how">How it works</a></li>
+        <li><a class="cyber-nav__link" href="#pricing">Pricing</a></li>
+        <li><a class="cyber-nav__link" href="#questions">Questions</a></li>
+      </ul>
+      <!-- On a phone the links take a row of their own and this button gives way to the one below -->
+      <div class="cyber-nav__menu"><a class="cyber-btn cyber-btn--sm" href="#pricing">Get Ghostline</a></div>
     </nav>
   </header>
 

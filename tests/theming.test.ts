@@ -63,6 +63,14 @@ describe('fonts', () => {
   });
 });
 
+describe('the second display font', () => {
+  it('ends in the first one, so a page that sets only --font-display reaches both', () => {
+    expect(tokensFor(core, [':root']).get('--font-orbitron')).toBe(
+      '"Orbitron", var(--font-display)'
+    );
+  });
+});
+
 describe('effect tokens', () => {
   const tokens = tokensFor(core, [':root']);
   const opacity = (module: string, selector: string, setting?: string) => {

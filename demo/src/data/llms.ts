@@ -22,7 +22,10 @@ function section(group: ModuleGroup, entries: ModuleEntry[]): string {
     .filter((entry) => entry.group === group)
     .map((entry) => {
       const classes = entry.module?.classes.map((name) => `.${name}`).join(' ') ?? '';
-      const bundle = entry.module && !entry.module.inBundle ? ' (Sass module only)' : '';
+      const bundle =
+        entry.module && !entry.module.inBundle
+          ? ` (not in the default stylesheet, load dist/modules/${entry.module.id}.min.css)`
+          : '';
       return `- [${entry.name}](${SITE_URL}/${group}/${entry.slug}/)${bundle}: ${entry.summary}\n  Classes: ${classes}`;
     });
   return `## ${GROUP_LABEL[group]}\n\n${lines.join('\n')}`;

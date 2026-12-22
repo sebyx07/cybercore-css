@@ -25,6 +25,9 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$command-accent: var(--command-accent, var(--color-accent));
+
 @layer components {
   .cyber-command {
     --command-accent: var(--color-accent);
@@ -54,12 +57,12 @@
       &::before {
         content: ">_";
         font-weight: 700;
-        color: var(--command-accent);
+        color: $command-accent;
       }
 
       &:focus-within {
-        box-shadow: 0 1px 0 var(--command-accent);
-        border-bottom-color: var(--command-accent);
+        box-shadow: 0 1px 0 $command-accent;
+        border-bottom-color: $command-accent;
       }
     }
 
@@ -73,7 +76,7 @@
       font: inherit;
       color: var(--color-text-primary);
       background: none;
-      caret-color: var(--command-accent);
+      caret-color: $command-accent;
 
       &:focus {
         outline: 2px solid transparent;
@@ -103,7 +106,7 @@
 
       &::before {
         content: "// ";
-        color: var(--command-accent);
+        color: $command-accent;
       }
     }
 
@@ -128,17 +131,17 @@
         color: var(--color-text-primary);
         background: linear-gradient(
           90deg,
-          color-mix(in srgb, var(--command-accent) 22%, transparent),
-          color-mix(in srgb, var(--command-accent) 6%, transparent)
+          color-mix(in srgb, $command-accent 22%, transparent),
+          color-mix(in srgb, $command-accent 6%, transparent)
         );
-        border-inline-start-color: var(--command-accent);
+        border-inline-start-color: $command-accent;
 
         &::after {
           @include kit.mask-icon(kit.$icon-chevron, 0.75rem);
 
           content: "";
           position: absolute;
-          color: var(--command-accent);
+          color: $command-accent;
           inset-inline-end: var(--space-2xs);
         }
       }
@@ -152,7 +155,7 @@
         flex: none;
         width: 1.125rem;
         height: 1.125rem;
-        color: var(--command-accent);
+        color: $command-accent;
       }
     }
 

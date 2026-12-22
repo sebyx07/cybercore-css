@@ -17,6 +17,9 @@
 @use "../shared/surfaces";
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$toolbar-accent: var(--toolbar-accent, var(--color-accent));
+
 @layer components {
   .cyber-toolbar {
     --toolbar-accent: var(--color-accent);
@@ -90,14 +93,14 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--toolbar-accent), 0);
+        @include kit.focus-ring($toolbar-accent, 0);
       }
 
       // On: tint plus a bar along the foot
       &[aria-pressed="true"] {
-        color: var(--toolbar-accent);
-        background: color-mix(in srgb, var(--toolbar-accent) 12%, transparent);
-        box-shadow: inset 0 -2px var(--toolbar-accent);
+        color: $toolbar-accent;
+        background: color-mix(in srgb, $toolbar-accent 12%, transparent);
+        box-shadow: inset 0 -2px $toolbar-accent;
       }
 
       &:disabled,

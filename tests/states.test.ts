@@ -283,6 +283,34 @@ describe('the hidden attribute', () => {
   });
 });
 
+describe('links without a class', () => {
+  it('take the link tokens at no specificity, so any rule of a component or a page wins', () => {
+    const found = new Map<string, string>();
+    rootOf('core/base').walkDecls('color', (decl) => {
+      const rule = decl.parent as postcss.Rule;
+      if (!/\ba\b/.test(rule.selector)) return;
+      expect(specificity(rule.selector), rule.selector).toBe(0);
+      expect(rule.selector).toContain(':not([class])');
+      found.set(decl.value, conditions(rule).join());
+    });
+    expect([...found]).toEqual([
+      ['var(--color-link)', ''],
+      ['var(--color-link-hover)', '@media (hover: hover)'],
+    ]);
+  });
+});
+
+describe('links on a tint or a fill of the component', () => {
+  // The accent on a badge filled with the accent is invisible
+  it.each([
+    ['components/badges', '.cyber-badge a:not([class])'],
+    ['components/terminal', '.cyber-terminal__title a:not([class])'],
+    ['effects/hologram', '.cyber-hologram a:not([class])'],
+  ])('%s: %s takes the ink of the text around it', (module, selector) => {
+    expect(styleOfSelector(module, selector)['color']).toBe('inherit');
+  });
+});
+
 describe('long words', () => {
   // The page hides its horizontal overflow, so the end of a word that sticks out is gone for good
   it('break in running text', () => {
@@ -319,6 +347,13 @@ describe('long words', () => {
     ['components/file', '.cyber-file-zone'],
   ])('%s: keep the words of %s whole', (module, selector) => {
     expect(styleOfSelector(module, selector)).not.toHaveProperty('overflow-wrap');
+  });
+
+  it('fold a segmented option when even a row of its own is too narrow', () => {
+    const option = styleOfSelector('components/segmented', '.cyber-segmented__option');
+    expect(option).not.toHaveProperty('white-space');
+    // `auto`: options go to the next row before a label folds. `min-width`: the last resort
+    expect(option).toMatchObject({ flex: '1 1 auto', 'min-width': '0' });
   });
 
   // `100%` of a box of its own width, where `1fr` would grow with the word
@@ -359,6 +394,53 @@ describe('boxes that measure themselves', () => {
   });
 });
 
+describe('an element without its block around it', () => {
+  // `<details class="cyber-accordion__item">` alone is good markup, but its focus ring took the
+  // colour from a property that only `.cyber-accordion` declares: no value, no ring.
+  it.each(MODULES)('%s: falls back to the defaults of the block', (module) => {
+    const text = (value: string) => value.replace(/\s+/g, ' ');
+    const defaults = new Map<string, Map<string, string>>();
+    rootOf(module).walkDecls(/^--/, (decl) => {
+      const rule = decl.parent as postcss.Rule;
+      if (conditions(rule).length > 0) return;
+      for (const selector of rule.selectors) {
+        if (!/^\.cyber-[a-z]+(-[a-z]+)*$/.test(selector)) continue;
+        const own = defaults.get(selector) ?? new Map<string, string>();
+        defaults.set(selector, own.set(decl.prop, text(decl.value)));
+      }
+    });
+    /** What the block of an element declares, or else the one block of the module that does. */
+    const defaultOf = (block: string, name: string) =>
+      defaults.get(block)?.get(name) ??
+      [...defaults.values()].find((own) => own.has(name))?.get(name);
+    const missing: string[] = [];
+    rootOf(module).walkDecls((decl) => {
+      const rule = decl.parent as postcss.Rule;
+      if (rule.type !== 'rule' || inKeyframes(rule)) return;
+      for (const selector of rule.selectors) {
+        const classes = compounds(selector)
+          .flat()
+          .filter((simple) => simple.startsWith('.cyber-'));
+        const element = compounds(selector)
+          .at(-1)
+          ?.find((simple) => /^\.cyber-.*__/.test(simple));
+        if (!element) continue;
+        const block = element.replace(/__.*/, '');
+        // Named in the selector, so it is there
+        if (classes.some((name) => name.split('--')[0] === block)) continue;
+        const own = styleOfSelector(module, element);
+        for (const [, name = '', end] of decl.value.matchAll(/var\((--[\w-]+)([,)])/g)) {
+          const value = defaultOf(block, name);
+          if (value === undefined || name in own) continue;
+          if (end === ')') missing.push(`${selector} { ${decl.prop} } reads ${name}`);
+          else expect(text(decl.value), selector).toContain(`var(${name}, ${value})`);
+        }
+      }
+    });
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('text direction', () => {
   it('is read from the element, not only from an ancestor that says so', () => {
     const missed: string[] = [];
@@ -374,6 +456,25 @@ describe('text direction', () => {
     }
     expect(missed).toEqual([]);
   });
+
+  it('is the browser’s own answer, and the attribute only where there is none', () => {
+    // Attributes cannot tell which of several nested directions is the nearest one
+    const direct = new Set<string>();
+    const guessed: string[] = [];
+    for (const module of MODULES) {
+      rootOf(module).walkRules((rule) => {
+        const text = (selector: string) => `${module} ${selector} {${rule.nodes.join(';')}}`;
+        for (const selector of rule.selectors) {
+          if (selector.includes(':dir(rtl)')) direct.add(text(selector.replace(':dir(rtl)', '')));
+          if (!/\[dir=/.test(selector)) continue;
+          expect(conditions(rule), selector).toEqual(['@supports not selector(:dir(rtl))']);
+          guessed.push(text(compounds(selector).at(-1)?.[0] ?? ''));
+        }
+      });
+    }
+    expect(guessed.length).toBeGreaterThan(1);
+    expect(guessed.filter((rule) => !direct.has(rule))).toEqual([]);
+  });
 });
 
 describe('the cut-corner frame', () => {
@@ -383,19 +484,21 @@ describe('the cut-corner frame', () => {
     const inherited: string[] = [];
     let hosts = 0;
     for (const module of MODULES) {
-      const framed = new Set<string>();
-      rootOf(module).walkDecls('background-image', (decl) => {
-        if (!decl.value.includes('--frame-bg-image')) return;
-        for (const selector of (decl.parent as postcss.Rule).selectors) {
-          framed.add(selector.replace('::before', ''));
+      const framed = new Map<string, Set<string>>();
+      rootOf(module).walkDecls((decl) => {
+        const rule = decl.parent as postcss.Rule;
+        if (decl.prop.startsWith('--') || conditions(rule).length > 0) return;
+        for (const [, name = ''] of decl.value.matchAll(/var\((--frame-[\w-]+)/g)) {
+          for (const selector of rule.selectors) {
+            const host = selector.replace('::before', '');
+            framed.set(host, (framed.get(host) ?? new Set()).add(name));
+          }
         }
       });
-      for (const host of framed) {
+      for (const [host, names] of framed) {
         hosts++;
         const own = styleOfSelector(module, host);
-        for (const name of ['--frame-bg-image', '--frame-bg', '--frame-border-color']) {
-          if (!(name in own)) inherited.push(`${host} ${name}`);
-        }
+        for (const name of names) if (!(name in own)) inherited.push(`${host} ${name}`);
       }
     }
     expect(hosts).toBeGreaterThan(9);

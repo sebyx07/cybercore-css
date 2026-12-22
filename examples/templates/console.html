@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="acid">
+<html lang="en" data-theme="acid" style="scroll-padding: 5rem 0 11rem">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +20,7 @@
     <header class="cyber-app__header cyber-justify-between">
       <div class="cyber-flex cyber-items-center cyber-gap-xs">
         <button class="cyber-app__toggle" type="button" popovertarget="sessions" aria-label="Sessions"></button>
-        <a class="cyber-nav__brand" href="#">Murmur</a>
+        <a class="cyber-nav__brand" href="#" style="font-size: min(5.5vw, var(--text-lg))">Murmur</a>
       </div>
       <span class="cyber-status"><span class="cyber-status__dot"></span>Linked</span>
     </header>
@@ -103,6 +103,7 @@
           </li>
         </ol>
 
+        <!-- Set action to the URL that takes the message -->
         <form action="#" method="post" style="position: sticky; bottom: 0; max-width: 54rem; padding-block: var(--space-sm); background: var(--color-bg-primary)">
           <div class="cyber-flex cyber-flex-wrap cyber-gap-xs cyber-mb-xs" role="group" aria-label="Suggestions">
             <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="button">Write the incident report</button>

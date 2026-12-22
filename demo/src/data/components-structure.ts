@@ -7,7 +7,7 @@ const drawer: ModuleDoc = {
   name: 'Drawer',
   summary:
     'A panel that slides in from the end, the start or the bottom edge, on the native dialog element.',
-  behaviour: 'needs-js',
+  behaviour: 'fallback-js',
   thumbnail: `<dialog class="cyber-drawer" open style="position: relative; width: 100%; height: 11rem">
   <div class="cyber-modal__header">
     <span class="cyber-modal__title">Event log</span>
@@ -242,6 +242,7 @@ const command: ModuleDoc = {
 <dialog class="cyber-dialog cyber-command" id="palette" aria-label="Command palette" closedby="any">
   <div class="cyber-command__search">
     <input class="cyber-command__input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search commands" placeholder="Search commands" autocomplete="off" spellcheck="false">
+    <button class="cyber-modal__close" type="button" aria-label="Close"></button>
   </div>
   <div class="cyber-command__list" id="palette-list" role="listbox" aria-label="Commands">
     <div class="cyber-command__group" role="group" aria-labelledby="palette-relays">
@@ -295,8 +296,8 @@ document.querySelector('#palette-open').addEventListener('click', () => {
 input.addEventListener('input', filter);
 
 input.addEventListener('keydown', (event) => {
-  // Enter and the arrows belong to the input method while it composes.
-  if (event.isComposing) return;
+  // Enter and the arrows belong to the input method while it composes. Safari says so with 229.
+  if (event.isComposing || event.keyCode === 229) return;
   const list = enabled();
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
   const index = list.findIndex((item) => item.ariaSelected === 'true');
@@ -304,9 +305,15 @@ input.addEventListener('keydown', (event) => {
     event.preventDefault();
     select(list[(index + step + list.length) % list.length]);
   }
-  // Run the command here.
-  if (event.key === 'Enter' && list[index]) palette.close(list[index].id);
+  if (event.key === 'Enter' && list[index]) {
+    // Focus goes back to the button that opened the palette: this Enter must not press it.
+    event.preventDefault();
+    // Run the command here.
+    palette.close(list[index].id);
+  }
 });
+
+palette.querySelector('.cyber-modal__close').addEventListener('click', () => palette.close());
 
 palette.querySelector('[role="listbox"]').addEventListener('click', (event) => {
   const item = event.target.closest('[role="option"]');
@@ -319,7 +326,7 @@ palette.querySelector('[role="listbox"]').addEventListener('click', (event) => {
     'The active option carries a bar and a chevron as well as a tint, so it reads without colour.',
     'Write the number of results into a `role="status"` element. The empty message alone is not announced.',
     'Give the input an `aria-label`. A placeholder is not a name.',
-    'The shortcut that opens the palette needs a visible button too.',
+    'The shortcut that opens the palette needs a visible button too, and so does closing it: a touch screen has no Esc.',
   ],
   aria: [
     {
@@ -552,7 +559,9 @@ toolbar.addEventListener('click', (event) => {
 
 // One Tab stop; arrow keys move inside the bar.
 toolbar.addEventListener('keydown', (event) => {
-  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  // In a right-to-left page the next control is on the left.
+  const forward = getComputedStyle(toolbar).direction === 'rtl' ? -1 : 1;
+  const step = { ArrowRight: forward, ArrowLeft: -forward }[event.key];
   if (!step) return;
   const index = controls.indexOf(document.activeElement) + step;
   const next = controls[(index + controls.length) % controls.length];

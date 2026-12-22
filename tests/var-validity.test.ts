@@ -53,8 +53,9 @@ function substitute(
   const reference = firstVar(value);
   if (!reference) return value;
   if (depth > 100) return null; // a cycle: the longest value reads some 40 properties, one by one
-  const chosen = choose(reference.name) ?? reference.fallback;
-  if (chosen === undefined || chosen === 'initial') return null;
+  const given = choose(reference.name);
+  const chosen = given === undefined || given === 'initial' ? reference.fallback : given;
+  if (chosen === undefined) return null;
   return substitute(
     value.slice(0, reference.start) + chosen + value.slice(reference.end),
     choose,

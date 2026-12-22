@@ -253,7 +253,7 @@ describe('A registered icon', () => {
   // What a drawing program exports, under a name nobody checked
   const name = 'my "icon"';
   const svg =
-    '<?xml version="1.0"?>\n<!-- made by hand -->\n<svg xmlns="http://www.w3.org/2000/svg" id="Layer_1" viewBox="0 0 24 24"><path d="M0 0h9"/></svg>\n';
+    '<?xml version="1.0"?>\n<!-- made by hand -->\n<svg xmlns="http://www.w3.org/2000/svg" id="Layer_1" viewBox="0 0 24 24"><path d="M0 0h9"/></svg>\n<!-- end -->\n';
 
   it('becomes one symbol of the sprite, which renderIconRef() points at', () => {
     registerIcon({ name, svg, category: 'tech', description: '', tags: [] });
@@ -266,6 +266,23 @@ describe('A registered icon', () => {
       expect(renderIcon(name)).toMatch(/^<svg class="cyber-icon /);
     } finally {
       delete icons[name];
+    }
+  });
+});
+
+describe('An icon with a reserved name', () => {
+  it('is registered like any other, and leaves the registry itself alone', () => {
+    const before = Object.getPrototypeOf(icons) as object;
+    const svg = '<svg viewBox="0 0 24 24"></svg>';
+    registerIcon({ name: '__proto__', svg, category: 'tech', description: '', tags: [] });
+    try {
+      expect(Object.getPrototypeOf(icons)).toBe(before);
+      expect(iconExists('svg')).toBe(false);
+      expect(getIcon('__proto__')).toBe(svg);
+      expect(getRegisteredIcons()).toContain('__proto__');
+    } finally {
+      Reflect.deleteProperty(icons, '__proto__');
+      Object.setPrototypeOf(icons, before);
     }
   });
 });

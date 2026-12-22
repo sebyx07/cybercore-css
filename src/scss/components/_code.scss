@@ -12,6 +12,9 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$code-color: var(--code-color, var(--color-accent));
+
 @layer components {
   .cyber-code {
     --code-color: var(--color-accent);
@@ -35,7 +38,7 @@
       color: var(--color-text-secondary);
       background: linear-gradient(
         90deg,
-        color-mix(in srgb, var(--code-color) 14%, transparent),
+        color-mix(in srgb, $code-color 14%, transparent),
         transparent
       );
       overflow-wrap: anywhere;
@@ -81,12 +84,12 @@
       &--highlight,
       &--added,
       &--removed {
-        background: color-mix(in srgb, var(--code-color) 14%, transparent);
+        background: color-mix(in srgb, $code-color 14%, transparent);
       }
 
       // Forced colours drop the tint and draw the transparent outline
       &--highlight {
-        box-shadow: inset 2px 0 var(--code-color);
+        box-shadow: inset 2px 0 $code-color;
         outline: 1px solid transparent;
         outline-offset: -1px;
       }
@@ -104,7 +107,7 @@
 
       &::before {
         content: var(--code-sign, "");
-        color: var(--code-color);
+        color: $code-color;
       }
     }
 

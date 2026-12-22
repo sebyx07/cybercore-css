@@ -14,6 +14,17 @@
     overflow-wrap: break-word;
   }
 
+  // Links in running text. A link with a class is styled by that class.
+  :where(a[href]:not([class])) {
+    color: var(--color-link);
+  }
+
+  @media (hover: hover) {
+    :where(a[href]:not([class]):hover) {
+      color: var(--color-link-hover);
+    }
+  }
+
   code {
     padding: 0.125em 0.375em;
     border: 1px solid var(--color-border-default);

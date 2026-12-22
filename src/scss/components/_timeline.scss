@@ -18,6 +18,9 @@
 @use "../abstracts" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$timeline-color: var(--timeline-color, var(--color-accent));
+
 @layer components {
   .cyber-timeline {
     --timeline-color: var(--color-accent);
@@ -84,11 +87,11 @@
       // Filled with border, not background, so forced colours keep it filled
       &--done::after,
       &--error::after {
-        border: 0.375rem solid var(--timeline-color);
+        border: 0.375rem solid $timeline-color;
       }
 
       &--done::before {
-        border-inline-start: 2px solid var(--timeline-color);
+        border-inline-start: 2px solid $timeline-color;
       }
 
       &--error {
@@ -100,9 +103,9 @@
       }
 
       &[aria-current]:not([aria-current="false"], [aria-current=""])::after {
-        border-color: var(--timeline-color);
-        box-shadow: 0 0 1rem var(--timeline-color);
-        outline: 1px solid var(--timeline-color);
+        border-color: $timeline-color;
+        box-shadow: 0 0 1rem $timeline-color;
+        outline: 1px solid $timeline-color;
         outline-offset: 3px;
       }
     }

@@ -33,9 +33,9 @@ function colorOf(color: string): string {
   return color.split(';', 1)[0]?.trim() || COLOR_MAP.current;
 }
 
-/** Drops what a drawing program puts before the `<svg>`: an XML declaration, comments. */
+/** The `<svg>` alone: a drawing program puts an XML declaration before it and comments around it. */
 function trimSvg(svg: string): string {
-  return svg.replace(/^[^]*?(?=<svg\b)/, '').trim();
+  return /<svg\b[^]*<\/svg>/.exec(svg.replace(/<!--[^]*?-->/g, ''))?.[0] ?? svg.trim();
 }
 
 /** The class, style and accessibility attributes every render helper puts on its `<svg>`. */

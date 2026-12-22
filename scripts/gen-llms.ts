@@ -36,15 +36,15 @@ interface Module {
 
 const code = (names: string[]) => names.map((name) => `\`${name}\``).join(' ');
 
-function readModules({ modules, sassOnly }: Manifest): Module[] {
+function readModules({ modules, sassOnly }: Manifest, tokens: Set<string>): Module[] {
   return modules.map((path) => {
     const [group = '', slug = ''] = path.split('/');
     const css = compileModules([path]);
     return {
       group,
       slug,
-      classes: classesOf(css),
-      properties: componentPropertiesOf(css),
+      classes: classesOf(css).filter((name) => name.startsWith('cyber-')),
+      properties: componentPropertiesOf(css, tokens),
       inBundle: !sassOnly.includes(path),
     };
   });
@@ -164,7 +164,7 @@ const targets: [path: string, update: (text: string) => string][] = [
     (text) =>
       updateLlms(
         text,
-        readModules(manifest),
+        readModules(manifest, new Set(tokens.map(({ name }) => name))),
         tokens.map(({ name }) => name)
       ),
   ],

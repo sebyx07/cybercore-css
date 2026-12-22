@@ -13,6 +13,11 @@
 @use "../abstracts/mixins" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$hud-color: var(--hud-color, var(--color-accent));
+$hud-bracket: var(--hud-bracket, 18px);
+$stat-color: var(--stat-color, var(--color-accent));
+
 @layer components {
   .cyber-hud {
     --hud-color: var(--color-accent);
@@ -66,15 +71,15 @@
 
       position: absolute;
       top: 0;
-      max-width: calc(100% - var(--hud-bracket) * 2 - var(--space-md));
+      max-width: calc(100% - $hud-bracket * 2 - var(--space-md));
       margin: 0;
       padding: 0 var(--space-2xs);
       overflow: hidden;
       white-space: nowrap;
-      color: var(--hud-color);
+      color: $hud-color;
       background: var(--hud-label-bg, var(--color-bg-primary));
       transform: translateY(-50%);
-      inset-inline-start: calc(var(--hud-bracket) + var(--space-2xs));
+      inset-inline-start: calc($hud-bracket + var(--space-2xs));
       text-overflow: ellipsis;
     }
 
@@ -89,7 +94,7 @@
       color: var(--color-text-secondary);
       background: var(--hud-label-bg, var(--color-bg-primary));
       transform: translateY(50%);
-      inset-inline-end: calc(var(--hud-bracket) + var(--space-2xs));
+      inset-inline-end: calc($hud-bracket + var(--space-2xs));
     }
 
     // Blueprint grid behind the content
@@ -116,8 +121,8 @@
       background: linear-gradient(
         180deg,
         transparent,
-        color-mix(in srgb, var(--hud-color) 14%, transparent) 85%,
-        color-mix(in srgb, var(--hud-color) 55%, transparent)
+        color-mix(in srgb, $hud-color 14%, transparent) 85%,
+        color-mix(in srgb, $hud-color 55%, transparent)
       );
       opacity: 0%;
       animation: cyber-hud-scan 4s linear infinite;
@@ -155,9 +160,9 @@
       font-size: var(--text-3xl);
       font-weight: 700;
       line-height: 1;
-      color: var(--stat-color);
+      color: $stat-color;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 0.75rem color-mix(in srgb, var(--stat-color) 55%, transparent);
+      text-shadow: 0 0 0.75rem color-mix(in srgb, $stat-color 55%, transparent);
     }
 
     &__label {

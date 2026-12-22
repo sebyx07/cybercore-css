@@ -26,6 +26,8 @@ function Arrival() {
   const { pathname, hash, key } = useLocation();
   // The first page of a visit: the browser has put focus and scroll where they belong.
   const isEntry = key === 'default';
+  // Choosing the anchor the address already names changes only the key.
+  const anchorVisit = hash && key;
 
   useLayoutEffect(() => {
     if (!isEntry) {
@@ -37,7 +39,7 @@ function Arrival() {
     } else if (!isEntry) {
       window.scrollTo(0, 0);
     }
-  }, [pathname, hash, isEntry]);
+  }, [pathname, hash, isEntry, anchorVisit]);
 
   return null;
 }

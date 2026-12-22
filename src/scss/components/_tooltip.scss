@@ -17,6 +17,10 @@
 @use "../abstracts/mixins" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$tooltip-color: var(--tooltip-color, var(--color-accent));
+$tooltip-gap: var(--tooltip-gap, 0.5rem);
+
 @layer components {
   .cyber-tooltip {
     --tooltip-color: var(--color-accent);
@@ -37,13 +41,12 @@
     &[data-tooltip]::after,
     &__content {
       position: absolute;
-      bottom: calc(100% + var(--tooltip-gap));
+      bottom: calc(100% + $tooltip-gap);
       left: 50%;
       z-index: var(--z-tooltip, 1100);
       width: max-content;
       max-width: min(16rem, 80vw);
       padding: var(--space-3xs) var(--space-xs);
-      border: 1px solid var(--tooltip-color);
       font-family: var(--font-mono);
       font-size: kit.$text-xs;
       font-weight: 400;
@@ -53,10 +56,6 @@
       text-transform: none;
       white-space: normal;
       color: var(--color-text-primary);
-      background: var(--color-bg-elevated);
-      box-shadow:
-        0 0.5rem 1rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
-        0 0 0.75rem color-mix(in srgb, var(--tooltip-color) 25%, transparent);
       opacity: 0%;
       transform: translate(var(--tooltip-shift-x, -50%), var(--tooltip-shift-y, 4px));
 
@@ -67,16 +66,46 @@
         opacity var(--duration-fast) ease,
         transform var(--duration-fast) var(--ease-out-expo),
         display var(--duration-fast) allow-discrete;
-      border-inline-start-width: 3px;
     }
 
+    // The gap to the trigger belongs to the bubble, so the pointer can cross it
+    // and the bubble stays. Here it is a transparent border, pulled back over
+    // the gap; outline and background draw the edge inside it.
     &[data-tooltip]::after {
       content: attr(data-tooltip);
       display: none;
+      box-sizing: content-box;
+      margin: var(--tooltip-pull, calc(var(--tooltip-gap) * -1) 0);
+      border: calc(var(--tooltip-gap) + 1px) solid transparent;
+      background: linear-gradient(var(--tooltip-color), var(--tooltip-color)) 0 0 / 2px 100%
+        no-repeat var(--color-bg-elevated);
+      background-clip: padding-box;
+      filter: drop-shadow(0 0 0.4rem color-mix(in srgb, var(--tooltip-color) 25%, transparent));
+      outline: 1px solid var(--tooltip-color);
+      outline-offset: calc(var(--tooltip-gap) * -1 - 1px);
+      padding-inline-start: calc(var(--space-xs) + 2px);
+    }
+
+    &[data-tooltip]:dir(rtl)::after {
+      background-position-x: 100%;
     }
 
     &__content {
       display: none;
+      border: 1px solid $tooltip-color;
+      background: var(--color-bg-elevated);
+      box-shadow:
+        0 0.5rem 1rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
+        0 0 0.75rem color-mix(in srgb, $tooltip-color 25%, transparent);
+      border-inline-start-width: 3px;
+
+      // The gap again, as a box behind the bubble
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: calc($tooltip-gap * -1 - 3px);
+      }
     }
 
     // Short delay on the way in stops flicker when the pointer just passes over
@@ -84,7 +113,7 @@
     &:is(:hover, :focus-within) > &__content {
       display: block;
       opacity: 100%;
-      transform: translate(var(--tooltip-shift-x, -50%), 0);
+      transform: translate(var(--tooltip-shift-x, -50%), var(--tooltip-rest-y, 0));
       transition-delay: 0.15s;
 
       @starting-style {
@@ -103,7 +132,7 @@
 
     &--bottom[data-tooltip]::after,
     &--bottom > &__content {
-      top: calc(100% + var(--tooltip-gap));
+      top: calc(100% + $tooltip-gap);
       bottom: auto;
     }
 
@@ -112,6 +141,8 @@
     &--end {
       --tooltip-shift-x: 0;
       --tooltip-shift-y: -50%;
+      --tooltip-rest-y: -50%;
+      --tooltip-pull: 0 calc(var(--tooltip-gap) * -1);
     }
 
     &--start[data-tooltip]::after,
@@ -125,19 +156,12 @@
 
     &--start[data-tooltip]::after,
     &--start > &__content {
-      inset-inline-end: calc(100% + var(--tooltip-gap));
+      inset-inline-end: calc(100% + $tooltip-gap);
     }
 
     &--end[data-tooltip]::after,
     &--end > &__content {
-      inset-inline-start: calc(100% + var(--tooltip-gap));
-    }
-
-    &--start:is(:hover, :focus-visible)::after,
-    &--start:is(:hover, :focus-within) > &__content,
-    &--end:is(:hover, :focus-visible)::after,
-    &--end:is(:hover, :focus-within) > &__content {
-      transform: translate(0, -50%);
+      inset-inline-start: calc(100% + $tooltip-gap);
     }
 
     // Pin the bubble to one edge of the trigger instead of centring it.
@@ -145,6 +169,7 @@
     &--align-start,
     &--align-end {
       --tooltip-shift-x: 0;
+      --tooltip-pull: calc(var(--tooltip-gap) * -1);
     }
 
     &--align-start[data-tooltip]::after,
@@ -180,9 +205,21 @@
     @include cyber.when-more-contrast {
       &[data-tooltip]::after,
       .cyber-tooltip__content {
-        border-width: 2px;
-        background: var(--cyber-void-900);
+        background-color: var(--cyber-void-900);
+        outline-width: 2px;
       }
+
+      .cyber-tooltip__content {
+        border-width: 2px;
+      }
+    }
+  }
+
+  // Forced colours would draw the transparent border, and a shadow around it
+  @media (forced-colors: active) {
+    .cyber-tooltip[data-tooltip]::after {
+      border-color: Canvas;
+      filter: none;
     }
   }
 }

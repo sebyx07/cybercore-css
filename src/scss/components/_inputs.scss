@@ -10,47 +10,9 @@
 
 @use "kit";
 
-// Variant + size modifiers shared by input, textarea and select
-@mixin control-modifiers {
-  &--error {
-    --input-accent: var(--cyber-magenta-500);
-    --input-border: var(--cyber-magenta-500);
-  }
-
-  &--success {
-    --input-accent: var(--cyber-green-500);
-    --input-border: var(--cyber-green-700);
-  }
-
-  &--warning {
-    --input-accent: var(--cyber-yellow-500);
-    --input-border: var(--cyber-yellow-700);
-  }
-
-  &--magenta {
-    --input-accent: var(--cyber-magenta-500);
-  }
-
-  &--yellow {
-    --input-accent: var(--cyber-yellow-500);
-  }
-
-  &--green {
-    --input-accent: var(--cyber-green-500);
-  }
-
-  &--sm {
-    --input-height: var(--control-height-sm, 2rem);
-
-    font-size: kit.$text-xs;
-  }
-
-  &--lg {
-    --input-height: var(--control-height-lg, 3.25rem);
-
-    font-size: var(--text-base);
-  }
-}
+// Read by the elements: one of them may be used without the block around it
+$input-accent: var(--input-accent, var(--color-accent));
+$check-color: var(--check-color, var(--color-accent));
 
 @layer components {
   // --------------------------------------------------------
@@ -104,8 +66,6 @@
     }
 
     &[readonly] {
-      --input-border: var(--color-border-default);
-
       color: var(--color-text-secondary);
       border-inline-start-style: dashed;
     }
@@ -138,7 +98,6 @@
 
   .cyber-input {
     @extend %cyber-control;
-    @include control-modifiers;
   }
 
   // --------------------------------------------------------
@@ -147,7 +106,6 @@
 
   .cyber-textarea {
     @extend %cyber-control;
-    @include control-modifiers;
     @include kit.scrollbar;
 
     min-height: 7.5rem;
@@ -162,7 +120,6 @@
 
   .cyber-select {
     @extend %cyber-control;
-    @include control-modifiers;
     @include kit.label-text(var(--text-sm), 0.05em);
 
     // Chevron drawn from two gradients so it follows --input-accent
@@ -190,6 +147,53 @@
       text-transform: none;
       color: var(--color-text-primary);
       background: var(--color-bg-secondary);
+    }
+  }
+
+  // --------------------------------------------------------
+  // States, colours and sizes of all three
+  // --------------------------------------------------------
+
+  .cyber-input,
+  .cyber-textarea,
+  .cyber-select {
+    &--error {
+      --input-accent: var(--cyber-magenta-500);
+      --input-border: var(--cyber-magenta-500);
+    }
+
+    &--success {
+      --input-accent: var(--cyber-green-500);
+      --input-border: var(--cyber-green-700);
+    }
+
+    &--warning {
+      --input-accent: var(--cyber-yellow-500);
+      --input-border: var(--cyber-yellow-700);
+    }
+
+    &--magenta {
+      --input-accent: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --input-accent: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --input-accent: var(--cyber-green-500);
+    }
+
+    &--sm {
+      --input-height: var(--control-height-sm, 2rem);
+
+      font-size: kit.$text-xs;
+    }
+
+    &--lg {
+      --input-height: var(--control-height-lg, 3.25rem);
+
+      font-size: var(--text-base);
     }
   }
 
@@ -234,8 +238,8 @@
       align-items: center;
       font-family: var(--font-mono);
       font-size: var(--text-sm);
-      color: var(--input-accent);
-      background: color-mix(in srgb, var(--input-accent) 7%, transparent);
+      color: $input-accent;
+      background: color-mix(in srgb, $input-accent 7%, transparent);
       padding-inline: var(--space-xs);
 
       svg {
@@ -330,7 +334,7 @@
     @include kit.hover {
       .cyber-checkbox__box,
       .cyber-radio__dot {
-        background: color-mix(in srgb, var(--check-color) 12%, var(--color-bg-tertiary));
+        background: color-mix(in srgb, $check-color 12%, var(--color-bg-tertiary));
       }
     }
 
@@ -356,7 +360,7 @@
       justify-content: center;
       width: 1.25rem;
       height: 1.25rem;
-      border: 2px solid var(--check-color);
+      border: 2px solid $check-color;
       background: var(--color-bg-tertiary);
       transition:
         box-shadow var(--duration-fast) ease,
@@ -367,7 +371,7 @@
         content: "";
         width: 0.625rem;
         height: 0.625rem;
-        background: var(--check-color);
+        background: $check-color;
         transform: scale(0);
         transition: transform var(--duration-fast) var(--ease-out-expo);
       }
@@ -388,7 +392,7 @@
     }
 
     input:checked ~ :is(&__box, &__dot) {
-      box-shadow: 0 0 0.6rem color-mix(in srgb, var(--check-color) 70%, transparent);
+      box-shadow: 0 0 0.6rem color-mix(in srgb, $check-color 70%, transparent);
 
       &::before {
         transform: scale(1);
@@ -402,7 +406,7 @@
     }
 
     input:focus-visible ~ :is(&__box, &__dot) {
-      @include kit.focus-ring(var(--check-color));
+      @include kit.focus-ring($check-color);
     }
 
     input:disabled ~ :is(&__box, &__dot, &__label) {

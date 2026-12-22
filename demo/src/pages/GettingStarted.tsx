@@ -92,8 +92,10 @@ function GettingStarted() {
         <CodeBlock code={SASS_MODULES} language="scss" title="Selected modules" />
         <p>
           Each <Link to="/components">component</Link>, <Link to="/effects">effect</Link> and{' '}
-          <Link to="/utilities">utility</Link> page shows its own import line. Some utility modules
-          are Sass-only and are not part of the CDN build. Their pages say so.
+          <Link to="/utilities">utility</Link> page shows its own import line. Without Sass, the
+          package has one file per module in <code>dist/modules</code>, and{' '}
+          <code>dist/cybercore.full.min.css</code> is the default stylesheet plus every module it
+          leaves out.
         </p>
       </section>
 

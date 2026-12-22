@@ -485,7 +485,7 @@ Pure CSS, shown on hover and keyboard focus. Never put essential or interactive 
 
 ### popover
 
-A small panel on the native `popover` attribute, next to its button; no script. Under the button by default, `cyber-popover--top`, `cyber-popover--start` or `cyber-popover--end` move it. `cyber-popover--menu` takes `cyber-dropdown__item` rows.
+A small panel on the native `popover` attribute, next to its button; no script. Under the button by default, `cyber-popover--top`, `cyber-popover--start` or `cyber-popover--end` move it. `cyber-popover--menu` takes `cyber-dropdown__item` rows. `popover` needs Chrome 114, Firefox 125 or Safari 17; before that the panel is part of the page and the button does nothing.
 
 ```html
 <button class="cyber-btn" type="button" popovertarget="relay">Relay 04</button>
@@ -503,12 +503,14 @@ Preferred: native `<dialog class="cyber-dialog">`, opened with `dialog.showModal
 
 ```html
 <dialog class="cyber-dialog" aria-labelledby="purge-title">
-  <div class="cyber-modal__header">
-    <h2 class="cyber-modal__title" id="purge-title">Purge cache?</h2>
-    <button class="cyber-modal__close" type="button" aria-label="Close"></button>
-  </div>
-  <div class="cyber-modal__body">This clears session data.</div>
-  <div class="cyber-modal__footer"><button class="cyber-btn cyber-btn--magenta" type="button">Purge</button></div>
+  <form method="dialog">
+    <div class="cyber-modal__header">
+      <h2 class="cyber-modal__title" id="purge-title">Purge cache?</h2>
+      <button class="cyber-modal__close" aria-label="Close"></button>
+    </div>
+    <div class="cyber-modal__body">This clears session data.</div>
+    <div class="cyber-modal__footer"><button class="cyber-btn cyber-btn--magenta" value="purge">Purge</button></div>
+  </form>
 </dialog>
 ```
 
@@ -885,7 +887,7 @@ CSS custom properties on `:root`. Read them in your own CSS (`color: var(--color
 
 Component properties: set on the component (inline or in your CSS) to adjust one instance, for example `style="--progress-value: 60%"` or `.my-panel { --card-bg: var(--color-bg-inset); }`.
 
-`--accordion-accent` `--accordion-bar` `--alert-color` `--alert-icon` `--app-accent` `--app-aside` `--app-away` `--app-header` `--app-sidebar` `--avatar-color` `--avatar-cut` `--avatar-shape` `--avatar-size` `--badge-bg` `--badge-color` `--badge-text` `--bar-color` `--bar-height` `--bar-width` `--beam-color` `--breadcrumb-accent` `--btn-bg` `--btn-color` `--btn-cut` `--btn-glow` `--btn-height` `--btn-on-color` `--btn-padding` `--card-accent` `--card-bg` `--card-border` `--card-cut` `--card-padding` `--check-color` `--chip-color` `--chip-edge` `--chip-pins` `--code-color` `--code-sign` `--command-accent` `--confirm-color` `--crt-color` `--crt-curve` `--divider-color` `--dot-color` `--dot-size` `--drawer-accent` `--drawer-angle` `--drawer-away` `--drawer-cut` `--drawer-edge` `--drawer-ruler` `--drawer-side` `--drawer-size` `--dropdown-accent` `--empty-color` `--empty-ring` `--file-color` `--frame-bg` `--frame-bg-image` `--frame-bg-position` `--frame-bg-repeat` `--frame-bg-size` `--frame-border-color` `--frame-border-style` `--frame-border-width` `--frame-cut` `--glitch-color-1` `--glitch-color-2` `--glitch-duration` `--glitch-offset` `--grid-floor-cell` `--grid-floor-color` `--grid-floor-haze` `--grid-floor-height` `--grid-floor-sun` `--hologram-color` `--hud-bg` `--hud-bracket` `--hud-color` `--input-accent` `--input-bg` `--input-border` `--input-height` `--list-color` `--marquee-to` `--meter-cell` `--meter-color` `--meter-height` `--modal-accent` `--modal-width` `--nav-accent` `--pagination-accent` `--pagination-size` `--popover-accent` `--popover-gap` `--progress-color` `--progress-height` `--progress-size` `--progress-stroke` `--progress-value` `--range-color` `--range-value` `--rating-color` `--segmented-accent` `--sidebar-accent` `--sidebar-width` `--skeleton-base` `--skeleton-color` `--skeleton-glow` `--skeleton-shine` `--spinner-color-primary` `--spinner-color-secondary` `--spinner-size` `--spinner-thickness` `--stat-color` `--status-color` `--step-glyph` `--step-ink` `--step-plate` `--stepper-accent` `--switch-color` `--switch-height` `--switch-thumb` `--switch-width` `--tab-color` `--table-accent` `--table-cell-padding` `--terminal-border` `--terminal-color` `--terminal-text` `--timeline-color` `--timeline-rail` `--toast-color` `--toast-duration` `--toast-icon` `--toolbar-accent` `--tooltip-color` `--tooltip-gap` `--tooltip-shift-x` `--tooltip-shift-y` `--typing-back` `--typing-chars` `--typing-end` `--typing-hidden` `--typing-speed` `--typing-time`
+`--accordion-accent` `--accordion-bar` `--alert-color` `--alert-icon` `--app-accent` `--app-aside` `--app-away` `--app-header` `--app-sidebar` `--avatar-color` `--avatar-cut` `--avatar-shape` `--avatar-size` `--badge-bg` `--badge-color` `--badge-text` `--bar-color` `--bar-height` `--bar-width` `--beam-angle` `--beam-color` `--beam-duration` `--beam-width` `--breadcrumb-accent` `--btn-bg` `--btn-color` `--btn-cut` `--btn-glow` `--btn-height` `--btn-on-color` `--btn-padding` `--card-accent` `--card-bg` `--card-border` `--card-cut` `--card-padding` `--carousel-next` `--carousel-prev` `--carousel-slide` `--check-color` `--chip-color` `--chip-edge` `--chip-pins` `--code-color` `--code-sign` `--command-accent` `--confirm-color` `--crt-color` `--crt-curve` `--divider-bg` `--divider-color` `--dot-color` `--dot-size` `--drawer-accent` `--drawer-angle` `--drawer-away` `--drawer-cut` `--drawer-edge` `--drawer-ruler` `--drawer-side` `--drawer-size` `--dropdown-accent` `--empty-bg` `--empty-color` `--empty-ring` `--file-color` `--frame-bg` `--frame-bg-image` `--frame-bg-position` `--frame-bg-repeat` `--frame-bg-size` `--frame-border-color` `--frame-border-style` `--frame-border-width` `--frame-cut` `--glitch-color-1` `--glitch-color-2` `--glitch-duration` `--glitch-offset` `--grid-floor-cell` `--grid-floor-color` `--grid-floor-haze` `--grid-floor-height` `--grid-floor-sun` `--hologram-color` `--hud-bg` `--hud-bracket` `--hud-color` `--hud-label-bg` `--input-accent` `--input-bg` `--input-border` `--input-height` `--list-color` `--marquee-duration` `--marquee-to` `--meter-cell` `--meter-color` `--meter-height` `--modal-accent` `--modal-width` `--nav-accent` `--pagination-accent` `--pagination-size` `--popover-accent` `--popover-gap` `--progress-color` `--progress-height` `--progress-size` `--progress-stroke` `--progress-value` `--range-color` `--range-value` `--rating-color` `--reveal-from` `--segmented-accent` `--sidebar-accent` `--sidebar-width` `--skeleton-base` `--skeleton-color` `--skeleton-glow` `--skeleton-shine` `--spinner-color-primary` `--spinner-color-secondary` `--spinner-size` `--spinner-thickness` `--stat-color` `--status-color` `--step-glyph` `--step-ink` `--step-plate` `--stepper-accent` `--switch-color` `--switch-height` `--switch-thumb` `--switch-width` `--tab-color` `--table-accent` `--table-cell-padding` `--terminal-border` `--terminal-color` `--terminal-text` `--timeline-color` `--timeline-rail` `--toast-color` `--toast-duration` `--toast-icon` `--toolbar-accent` `--tooltip-color` `--tooltip-gap` `--tooltip-pull` `--tooltip-rest-y` `--tooltip-shift-x` `--tooltip-shift-y` `--typing-back` `--typing-chars` `--typing-delay` `--typing-end` `--typing-hidden` `--typing-speed` `--typing-time`
 
 ## Icons
 

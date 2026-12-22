@@ -16,6 +16,9 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$rating-color: var(--rating-color, var(--color-accent));
+
 @layer components {
   .cyber-rating {
     --rating-color: var(--color-accent);
@@ -42,7 +45,7 @@
         content: "";
         width: 1rem;
         height: 1rem;
-        border: 2px solid var(--rating-color);
+        border: 2px solid $rating-color;
         transform: rotate(45deg);
       }
 
@@ -62,14 +65,14 @@
 
       // Preview up to the hovered radio
       &:has(:hover, ~ & :hover)::before {
-        background: color-mix(in srgb, var(--rating-color) 40%, transparent);
+        background: color-mix(in srgb, $rating-color 40%, transparent);
       }
 
       // Filled with border, not background, so forced colours keep it filled
       &--on::before,
       &:has(:checked, ~ & :checked)::before {
         border-width: 0.5rem;
-        box-shadow: 0 0 0.6rem color-mix(in srgb, var(--rating-color) 60%, transparent);
+        box-shadow: 0 0 0.6rem color-mix(in srgb, $rating-color 60%, transparent);
       }
 
       &:has(:focus-visible) {

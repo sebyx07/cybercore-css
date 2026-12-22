@@ -12,6 +12,7 @@
 // --carousel-prev and --carousel-next. Slide width: --carousel-slide.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
 
 @layer components {
@@ -26,13 +27,10 @@
       counter-reset: cyber-slide;
       list-style: none;
       padding-block-end: var(--space-2xs);
+      scroll-behavior: smooth;
       scroll-snap-type: x mandatory;
       scrollbar-color: var(--cyber-chrome-600) transparent;
       scrollbar-width: thin;
-
-      @include kit.motion-safe {
-        scroll-behavior: smooth;
-      }
 
       &:focus-visible {
         @include kit.focus-ring;
@@ -137,6 +135,12 @@
       &__slide::scroll-marker:focus-visible {
         @include kit.focus-ring($offset: -2px);
       }
+    }
+  }
+
+  .cyber-carousel__track {
+    @include cyber.when-reduced-motion {
+      scroll-behavior: auto;
     }
   }
 }

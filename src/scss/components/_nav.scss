@@ -18,6 +18,10 @@
 @use "../abstracts/mixins" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$nav-accent: var(--nav-accent, var(--color-accent));
+$status-color: var(--status-color, var(--cyber-green-500));
+
 @layer components {
   .cyber-nav {
     --nav-accent: var(--color-accent);
@@ -61,8 +65,8 @@
     letter-spacing: 0.15em;
     text-decoration: none;
     text-transform: uppercase;
-    color: var(--nav-accent);
-    text-shadow: 0 0 0.75rem color-mix(in srgb, var(--nav-accent) 55%, transparent);
+    color: $nav-accent;
+    text-shadow: 0 0 0.75rem color-mix(in srgb, $nav-accent 55%, transparent);
 
     &::before {
       content: "//";
@@ -119,8 +123,8 @@
       position: absolute;
       bottom: 0;
       height: 2px;
-      background: var(--nav-accent);
-      box-shadow: 0 0 0.5rem var(--nav-accent);
+      background: $nav-accent;
+      box-shadow: 0 0 0.5rem $nav-accent;
       transform: scaleX(0);
       transition: transform var(--duration-normal) var(--ease-cyber);
       inset-inline: 0;
@@ -132,7 +136,7 @@
     }
 
     &:focus-visible {
-      @include kit.focus-ring(var(--nav-accent), -2px);
+      @include kit.focus-ring($nav-accent, -2px);
 
       color: var(--color-text-primary);
     }
@@ -141,7 +145,7 @@
     &--active:hover,
     &[aria-current="page"],
     &[aria-current="page"]:hover {
-      color: var(--nav-accent);
+      color: $nav-accent;
 
       &::before {
         transform: scaleX(1);
@@ -172,13 +176,13 @@
     margin-inline-start: auto;
 
     @include kit.hover {
-      border-color: var(--nav-accent);
+      border-color: $nav-accent;
     }
 
     &:focus-visible {
-      @include kit.focus-ring(var(--nav-accent));
+      @include kit.focus-ring($nav-accent);
 
-      border-color: var(--nav-accent);
+      border-color: $nav-accent;
     }
   }
 
@@ -186,7 +190,7 @@
     display: block;
     width: 1.25rem;
     height: 2px;
-    background: var(--nav-accent);
+    background: $nav-accent;
     transition:
       transform var(--duration-fast) ease,
       opacity var(--duration-fast) ease;
@@ -234,7 +238,7 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    color: var(--status-color);
+    color: $status-color;
     background: currentcolor;
     animation: cyber-status-pulse 2s ease-out infinite;
   }

@@ -18,8 +18,8 @@
 //   under 48rem  one column; the sidebar is a popover the toggle opens
 //   from 48rem   sidebar | main, aside under main
 //   from 64rem   sidebar | main | aside
-// The sidebar sticks under the header: set `--app-header` to its height when
-// you change it, and `--app-sidebar` when you change the sidebar's width.
+// `--app-sidebar` is the width of the sidebar. It sticks under the header: set
+// `--app-header` to its height when you change that.
 // Browsers without `popover` show the sidebar above main and no toggle.
 // Links to a section of the same page leave the popover open over it, and CSS
 // cannot close it. Let the panel do it:
@@ -28,6 +28,12 @@
 // ============================================================
 
 @use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$app-accent: var(--app-accent, var(--color-accent));
+$app-header: var(--app-header, 3.75rem);
+$app-aside: var(--app-aside, 19rem);
+$app-sidebar: var(--app-sidebar, 16rem);
 
 @layer components {
   .cyber-app {
@@ -50,7 +56,7 @@
       display: flex;
       gap: var(--space-sm);
       align-items: center;
-      min-height: var(--app-header);
+      min-height: $app-header;
       padding: 0 var(--space-sm);
       border-bottom: 1px solid var(--color-border-default);
       background: var(--color-bg-secondary);
@@ -61,7 +67,7 @@
         position: absolute;
         bottom: -1px;
         height: 1px;
-        background: linear-gradient(90deg, var(--app-accent), transparent 40%);
+        background: linear-gradient(90deg, $app-accent, transparent 40%);
         pointer-events: none;
         inset-inline: 0;
       }
@@ -75,7 +81,7 @@
       height: 2.75rem;
       padding: 0;
       border: 0;
-      color: var(--app-accent);
+      color: $app-accent;
       background: none;
       cursor: pointer;
 
@@ -89,7 +95,7 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--app-accent), 0);
+        @include kit.focus-ring($app-accent, 0);
       }
     }
 
@@ -103,6 +109,8 @@
     // Undoes the browser's [popover] box; `:popover-open` below brings the
     // panel back on narrow screens
     &__sidebar {
+      --sidebar-width: #{$app-sidebar};
+
       margin: 0;
       padding: 0;
       border: 0;
@@ -120,7 +128,7 @@
 
     // The sticky header covers the top of the window: stop below it
     &__main :is(:target, :focus) {
-      scroll-margin-top: calc(var(--app-header) + var(--space-sm));
+      scroll-margin-top: calc($app-header + var(--space-sm));
     }
 
     &__footer {
@@ -143,11 +151,11 @@
 
   .cyber-app__sidebar:popover-open {
     position: fixed;
-    min-width: var(--app-sidebar);
+    min-width: $app-sidebar;
     height: 100dvh;
     overflow-y: auto;
     transition: translate var(--duration-normal) var(--ease-out-expo);
-    border-inline-end: 2px solid var(--app-accent);
+    border-inline-end: 2px solid $app-accent;
     inset-block: 0;
     inset-inline: 0 auto;
 
@@ -185,12 +193,12 @@
 
     .cyber-app__sidebar {
       position: sticky;
-      top: var(--app-header);
+      top: $app-header;
       z-index: var(--z-raised, 10);
       display: block;
       grid-area: 1 / 1 / span 2;
       align-self: start;
-      max-height: calc(100dvh - var(--app-header));
+      max-height: calc(100dvh - $app-header);
       overflow-y: auto;
       background: none;
 
@@ -208,7 +216,7 @@
       height: auto;
       transition: none;
       border-inline-end: 0;
-      inset: var(--app-header) auto auto;
+      inset: $app-header auto auto;
 
       &::backdrop {
         display: none;
@@ -216,7 +224,7 @@
     }
 
     .cyber-app__body:has(> .cyber-app__sidebar:popover-open) {
-      grid-template-columns: var(--app-sidebar) minmax(0, 1fr) auto;
+      grid-template-columns: $app-sidebar minmax(0, 1fr) auto;
     }
 
     // An icon rail opens its labels beside itself: nothing may clip them. The
@@ -241,7 +249,7 @@
   @container cyber-app (width >= 64rem) {
     .cyber-app__aside {
       grid-area: 1 / 3;
-      width: var(--app-aside);
+      width: $app-aside;
       border-inline-start: 1px solid var(--color-border-default);
     }
   }

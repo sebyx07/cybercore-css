@@ -12,6 +12,11 @@
 @use "../abstracts/mixins" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$progress-value: var(--progress-value, 0%);
+$progress-color: var(--progress-color, var(--color-accent));
+$progress-stroke: var(--progress-stroke, 6px);
+
 @layer components {
   .cyber-progress {
     --progress-value: 0%;
@@ -27,16 +32,16 @@
     // Fill
     &__bar {
       position: relative;
-      width: var(--progress-value);
+      width: $progress-value;
       max-width: 100%;
       height: 100%;
       overflow: hidden;
       background: linear-gradient(
         90deg,
-        color-mix(in srgb, var(--progress-color) 75%, var(--cyber-void-500)),
-        var(--progress-color)
+        color-mix(in srgb, $progress-color 75%, var(--cyber-void-500)),
+        $progress-color
       );
-      box-shadow: 0 0 0.75rem color-mix(in srgb, var(--progress-color) 70%, transparent);
+      box-shadow: 0 0 0.75rem color-mix(in srgb, $progress-color 70%, transparent);
       transition: width var(--duration-slow) var(--ease-cyber);
 
       // Travelling diagonal stripes: one period wider than the bar, slid by that period
@@ -153,9 +158,9 @@
           border-color var(--duration-fast) ease;
 
         &--active {
-          border-color: var(--progress-color);
-          background: var(--progress-color);
-          box-shadow: 0 0 0.5rem color-mix(in srgb, var(--progress-color) 60%, transparent);
+          border-color: $progress-color;
+          background: $progress-color;
+          box-shadow: 0 0 0.5rem color-mix(in srgb, $progress-color 60%, transparent);
         }
       }
     }
@@ -186,18 +191,18 @@
     &__track {
       fill: none;
       stroke: var(--color-bg-elevated);
-      stroke-width: var(--progress-stroke);
+      stroke-width: $progress-stroke;
     }
 
     &__bar {
       transition: stroke-dashoffset var(--duration-slow) var(--ease-out-expo);
       fill: none;
-      filter: drop-shadow(0 0 4px var(--progress-color));
-      stroke: var(--progress-color);
+      filter: drop-shadow(0 0 4px $progress-color);
+      stroke: $progress-color;
       stroke-dasharray: 251.2;
-      stroke-dashoffset: calc(251.2 - (251.2 * var(--progress-value) / 100));
+      stroke-dashoffset: calc(251.2 - (251.2 * var(--progress-value, 0) / 100));
       stroke-linecap: butt;
-      stroke-width: var(--progress-stroke);
+      stroke-width: $progress-stroke;
     }
 
     &__value {

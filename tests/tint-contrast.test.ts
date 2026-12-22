@@ -9,7 +9,7 @@ import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
-import { contrast, resolveColour, tokensFor } from './css-color';
+import { contrast, contrastOf, resolveColour, tokensFor } from './css-color';
 import { compounds, conditions, specificity, withBase } from './css-selectors';
 
 const COMPONENTS = readManifest().modules.filter((name) => name.startsWith('components/'));
@@ -53,8 +53,9 @@ function partsOf(module: string): Map<string, Part> {
     if (conditions(rule).some((name) => !name.includes('hover'))) return;
     for (const selector of rule.selectors) {
       const subject = compounds(selector).at(-1) ?? [];
-      const element = elementOf(subject);
-      const pseudo = subject.find((simple) => simple.startsWith('::')) ?? 'own';
+      const inner = subject.includes('::file-selector-button') ? '::file-selector-button' : '';
+      const element = `${elementOf(subject) ?? ''}${inner}`;
+      const pseudo = (!inner && subject.find((simple) => simple.startsWith('::'))) || 'own';
       if (!element || !(pseudo in newLook())) continue;
       const part = parts.get(element) ?? new Map<string, Look>([[element, newLook()]]);
       parts.set(element, part);
@@ -89,8 +90,9 @@ function coloursIn(value: string, tokens: Declarations): string[] {
       pattern.lastIndex = end;
     }
     const colour = value.slice(match.index, end);
-    // A bar a few pixels wide at the edge of a gradient, not what the text is on
-    if (/^ [0-4](\.\d+)?px\b/.test(value.slice(end))) continue;
+    // A bar a few pixels wide at the edge of a gradient, or a cut corner, not what the text is on
+    if (/^ ([0-4](\.\d+)?px\b|calc\(0\.\d+rem \* var\(--cut-scale)/.test(value.slice(end)))
+      continue;
     try {
       resolveColour(colour, tokens);
       found.push(colour);
@@ -165,7 +167,7 @@ function* drawings(module: string): Generator<{ name: string; element: string; c
     return part ? resolve(part, compound.join('')) : newLook();
   };
   for (const [element, part] of parts) {
-    const block = element.replace(/__.*$/, '');
+    const block = element.replace(/(__|::).*$/, '');
     const host = element === block ? undefined : parts.get(block);
     // The block's own modifiers colour its elements too: .cyber-toast--error .cyber-toast__title
     for (const around of host?.keys() ?? ['']) {
@@ -206,6 +208,71 @@ function failures(module: string): string[] {
   }
   return found;
 }
+
+/** What outlines a control: its border, or the stroke of the cut-corner frame. */
+function edgeOf({ own, ...look }: Look, tokens: Declarations): string | undefined {
+  const drawn = [own, look['::before']].map(
+    (style) => style.get('border-color') ?? style.get('border')
+  );
+  for (const value of drawn) {
+    const [colour] = coloursIn(value ?? '', tokens);
+    if (colour) return colour;
+  }
+  return undefined;
+}
+
+describe('the edge of a control', () => {
+  const CONTROLS: [module: string, elements: string[]][] = [
+    ['components/buttons', ['.cyber-btn']],
+    [
+      'components/inputs',
+      [
+        ...['.cyber-input', '.cyber-textarea', '.cyber-select', '.cyber-input-group'],
+        ...['.cyber-checkbox__box', '.cyber-radio__dot'],
+      ],
+    ],
+    ['components/switch', ['.cyber-switch__track']],
+    ['components/file', ['.cyber-file::file-selector-button', '.cyber-file-zone']],
+    ['components/segmented', ['.cyber-segmented']],
+    ['components/chip', ['.cyber-chip']],
+    ['components/tabs', ['.cyber-tab']],
+    ['components/pagination', ['.cyber-pagination__link']],
+    ['components/rating', ['.cyber-rating__item']],
+    ['components/dropdown', ['.cyber-dropdown__trigger']],
+    ['components/nav', ['.cyber-nav__toggle']],
+    ['components/modal', ['.cyber-modal__close']],
+  ];
+
+  // WCAG 1.4.11: 3:1 against what is outside, and against the fill, unless the fill itself stands
+  // out from the page and is the shape people see
+  it.each(CONTROLS)('%s stands out from both sides of it on every surface', (module, elements) => {
+    const faint: string[] = [];
+    const seen = new Set<string>();
+    for (const { name, element, chain } of drawings(module)) {
+      if (!elements.includes(element)) continue;
+      const look = chain.at(-1) ?? newLook();
+      for (const [theme, themed] of themes) {
+        const tokens = merge(themed, ...chain.map(({ own }) => own));
+        const edge = edgeOf(look, tokens);
+        if (!edge) continue;
+        seen.add(element);
+        const fills = layersOf(look, tokens).map((layer) => layer.at(-1) ?? 'transparent');
+        for (const surface of SURFACES) {
+          const inside = [surface, ...fills];
+          const shape = contrastOf(inside, [surface], tokens);
+          const ratios = [[surface], inside].map((side) =>
+            Math.max(shape, contrastOf([...inside, edge], side, tokens))
+          );
+          const worst = Math.min(...ratios);
+          if (worst < AA_GRAPHIC)
+            faint.push(`${name} (${theme}) on ${surface}: ${worst.toFixed(2)}`);
+        }
+      }
+    }
+    expect(faint).toEqual([]);
+    expect([...seen].sort()).toEqual([...elements].sort());
+  });
+});
 
 describe('text on the fills behind it', () => {
   it.each(COMPONENTS)('%s reads in every state, colour and theme', (module) => {

@@ -120,25 +120,27 @@ function over(top: Colour, bottom: Colour): Colour {
 const luminance = ([r, g, b]: Colour) =>
   0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 
+/** The colour a stack of layers is seen as, bottom layer first. */
+const flatten = (layers: string[], tokens: Map<string, string>): Colour =>
+  layers.map((value) => resolveColour(value, tokens)).reduce((bottom, top) => over(top, bottom));
+
+/** WCAG contrast between two stacks of layers, each seen as a whole: an edge and what is beside it. */
+export function contrastOf(one: string[], other: string[], tokens: Map<string, string>): number {
+  const [high = 0, low = 0] = [one, other]
+    .map((layers) => luminance(flatten(layers, tokens)))
+    .sort((a, b) => b - a);
+  return (high + 0.05) / (low + 0.05);
+}
+
 /**
  * WCAG contrast of `foreground` on a stack of backgrounds, bottom layer first. Translucent layers
  * are composited, so a tint over a surface is measured as it is painted.
  */
-export function contrast(
+export const contrast = (
   foreground: string,
   backgrounds: string[],
   tokens: Map<string, string>
-): number {
-  const surface = backgrounds
-    .map((value) => resolveColour(value, tokens))
-    .reduce((bottom, top) => over(top, bottom));
-  const ink = over(resolveColour(foreground, tokens), surface);
-  const [high, low] = [luminance(ink), luminance(surface)].sort((a, b) => b - a) as [
-    number,
-    number,
-  ];
-  return (high + 0.05) / (low + 0.05);
-}
+): number => contrastOf([...backgrounds, foreground], backgrounds, tokens);
 
 /**
  * Custom properties in effect on an element that matches `selectors`, in source order (every token

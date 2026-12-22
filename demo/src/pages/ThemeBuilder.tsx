@@ -253,7 +253,7 @@ function ThemeBuilder() {
             stylesheet={BUNDLE_CSS}
             html={preview}
             css={css}
-            fonts={fonts ?? undefined}
+            fonts={fonts}
           />
         </div>
       </div>
@@ -320,17 +320,19 @@ function ThemeBuilder() {
               <p className="site-example__text">
                 Load this after Cybercore. It is plain CSS and needs no build step.
               </p>
-              {fonts && (
-                <CodeBlock
-                  code={`<link href="${fonts}" rel="stylesheet">`}
-                  language="html"
-                  title="Fonts"
-                />
-              )}
               <CodeBlock
                 code={`/* Cybercore CSS theme\n   ${link} */\n${css}`}
                 language="css"
                 title="theme.css"
+              />
+              <p className="site-example__text">
+                Cybercore names its fonts and loads none. This link has every family of the theme
+                and takes the place of the one in the install guide.
+              </p>
+              <CodeBlock
+                code={`<link href="${fonts}" rel="stylesheet">`}
+                language="html"
+                title="Fonts"
               />
             </>
           )}

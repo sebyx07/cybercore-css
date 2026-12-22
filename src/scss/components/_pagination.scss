@@ -12,6 +12,10 @@
 
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$pagination-accent: var(--pagination-accent, var(--color-accent));
+$pagination-size: var(--pagination-size, 2.5rem);
+
 @layer components {
   .cyber-pagination {
     --pagination-accent: var(--color-accent);
@@ -32,8 +36,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: var(--pagination-size);
-      height: var(--pagination-size);
+      min-width: $pagination-size;
+      height: $pagination-size;
       padding: 0 var(--space-2xs);
       font-family: var(--font-mono);
       font-size: var(--text-sm);
@@ -59,25 +63,25 @@
       cursor: pointer;
 
       @include kit.hover {
-        border-color: var(--pagination-accent);
-        color: var(--pagination-accent);
-        background: color-mix(in srgb, var(--pagination-accent) 10%, var(--color-bg-secondary));
+        border-color: $pagination-accent;
+        color: $pagination-accent;
+        background: color-mix(in srgb, $pagination-accent 10%, var(--color-bg-secondary));
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--pagination-accent), 2px);
+        @include kit.focus-ring($pagination-accent, 2px);
 
-        border-color: var(--pagination-accent);
+        border-color: $pagination-accent;
       }
 
       &--active,
       &--active:hover,
       &[aria-current="page"],
       &[aria-current="page"]:hover {
-        border-color: var(--pagination-accent);
+        border-color: $pagination-accent;
         color: var(--color-text-on-accent);
-        background: var(--pagination-accent);
-        box-shadow: 0 0 0.75rem color-mix(in srgb, var(--pagination-accent) 50%, transparent);
+        background: $pagination-accent;
+        box-shadow: 0 0 0.75rem color-mix(in srgb, $pagination-accent 50%, transparent);
       }
 
       &--disabled,

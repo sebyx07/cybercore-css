@@ -13,6 +13,9 @@
 @use "../abstracts/mixins" as cyber;
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$dropdown-accent: var(--dropdown-accent, var(--color-accent));
+
 @layer components {
   .cyber-dropdown {
     --dropdown-accent: var(--color-accent);
@@ -42,7 +45,7 @@
       list-style: none;
 
       @include kit.hover {
-        border-color: var(--dropdown-accent);
+        border-color: $dropdown-accent;
         background: var(--color-bg-elevated);
       }
 
@@ -57,16 +60,16 @@
         width: 0.4rem;
         height: 0.4rem;
         margin-top: -0.2rem;
-        border-right: 2px solid var(--dropdown-accent);
-        border-bottom: 2px solid var(--dropdown-accent);
+        border-right: 2px solid $dropdown-accent;
+        border-bottom: 2px solid $dropdown-accent;
         transform: rotate(45deg);
         transition: transform var(--duration-fast) ease;
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--dropdown-accent));
+        @include kit.focus-ring($dropdown-accent);
 
-        border-color: var(--dropdown-accent);
+        border-color: $dropdown-accent;
       }
     }
 
@@ -85,7 +88,7 @@
       background: var(--color-bg-secondary);
       box-shadow:
         0 0.75rem 1.5rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
-        0 0 1rem color-mix(in srgb, var(--dropdown-accent) 14%, transparent);
+        0 0 1rem color-mix(in srgb, $dropdown-accent 14%, transparent);
       opacity: 0%;
       visibility: hidden;
       transform: translateY(-6px);
@@ -93,7 +96,7 @@
         opacity var(--duration-fast) ease,
         visibility var(--duration-fast) ease,
         transform var(--duration-fast) var(--ease-out-expo);
-      border-inline-start: 3px solid var(--dropdown-accent);
+      border-inline-start: 3px solid $dropdown-accent;
       inset-inline-start: 0;
       list-style: none;
 
@@ -143,22 +146,22 @@
       overflow-wrap: anywhere;
 
       @include kit.hover {
-        color: var(--dropdown-accent);
-        background: color-mix(in srgb, var(--dropdown-accent) 10%, transparent);
+        color: $dropdown-accent;
+        background: color-mix(in srgb, $dropdown-accent 10%, transparent);
       }
 
       // Inset ring: the menu clips nothing, but items sit edge to edge
       &:focus-visible {
-        @include kit.focus-ring(var(--dropdown-accent), -2px);
+        @include kit.focus-ring($dropdown-accent, -2px);
 
-        color: var(--dropdown-accent);
-        background: color-mix(in srgb, var(--dropdown-accent) 12%, transparent);
+        color: $dropdown-accent;
+        background: color-mix(in srgb, $dropdown-accent 12%, transparent);
       }
 
       &--active,
       &[aria-current="true"],
       &[aria-checked="true"] {
-        color: var(--dropdown-accent);
+        color: $dropdown-accent;
 
         &::before {
           content: ">";

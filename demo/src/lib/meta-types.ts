@@ -20,7 +20,8 @@ export interface TokenMeta {
 export interface CustomPropertyMeta {
   name: string;
   value: string;
-  selector: string;
+  /** Where the module declares it. Null: it only reads it, and the value may come from an ancestor. */
+  selector: string | null;
 }
 
 export interface ModuleMeta {

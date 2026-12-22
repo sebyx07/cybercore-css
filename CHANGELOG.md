@@ -27,19 +27,24 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - `dist/vscode/`: VS Code custom data that completes token names and theme attributes.
 - `dist/tokens.json`: the design tokens in the Design Tokens Community Group format.
 - `dist/icons.svg` and `dist/icons/<name>.svg`: the icons as a sprite and as single files, for pages without JavaScript.
-- Demo: a [theme builder](https://sebyx07.github.io/cybercore-css/theme-builder/) with live contrast checks and shareable links, five [page templates](https://sebyx07.github.io/cybercore-css/templates/) (also in `examples/templates/`), site search with Ctrl/Cmd+K, and an editor on every example.
+- Demo: a [theme builder](https://sebyx07.github.io/cybercore-css/theme-builder/) with live contrast checks and shareable links, five [page templates](https://sebyx07.github.io/cybercore-css/templates/) (also in `examples/templates/`), site search with Ctrl/Cmd+K, and an editor on every example. The theme builder checks text, tints and control edges against every surface they touch, and exports the font link its theme needs.
 - Documentation: [what each file in `dist/` is for](docs/DISTRIBUTION.md) and [how to move from 0.4 to 1.0](docs/MIGRATION.md).
 
 ### Changed
 
-- The default stylesheet is larger, because the new components and three of the effects are in it: 29.5 KB gzipped, 22.1 KB before.
+- The default stylesheet is larger, because the new components and three of the effects are in it: 30.0 KB gzipped, 22.1 KB before.
 - Neon border, holo card, scanlines and progress stripes take about half the painting work.
 - `--cyber-cyan-800` is lighter (`#007a88`). It was darker than `--cyber-cyan-900`.
 - Muted text is lighter and `--cyber-void-200`, the elevated surface, slightly darker, so muted, magenta and scarlet text reach 4.5:1 on every surface.
+- `--color-border-strong` is lighter, so the edges of inputs, switches and dialogs reach 3:1 on every surface.
 - The `--color-*-soft` tokens are opaque: mixed into the page colour instead of `transparent`.
 - `hidden` hides any element, also one with a class that sets `display`.
 - Long dropdown menus scroll instead of leaving the screen.
+- Read-only fields keep the full border colour, so their edge reaches 3:1. The start edge stays dashed.
+- `--font-orbitron` falls back to `--font-display`.
+- Small component text follows `--text-xs` exactly. Before, it never got below 11px.
 - A word wider than its box breaks instead of widening the page.
+- Links without a class take `--color-link`, the accent. No rule read that token before.
 - Development uses bun (`bin/setup` installs it). Using the package is unchanged.
 
 ### Fixed
@@ -54,11 +59,15 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - Text on a tint of its own colour (badges, alerts, tabs, code) reaches 4.5:1 in every theme and on every surface.
 - Parts of fields, terminals, tables, skeletons and effects stayed cyan under another `data-theme`.
 - `--scanline-opacity` and `--noise-opacity` had no effect, and `cyber-scanlines--scroll` did not move.
-- `data-motion="reduce"` and `data-contrast="high"` were ignored on the element that carries them.
+- `data-motion="reduce"` and `data-contrast="high"` were ignored on the element that carries them, and `data-motion` on `<html>` did not stop smooth scrolling.
+- Under reduced motion, cards, checkboxes, navigation links and accordions still moved when a page set its own `--duration-*`.
+- A tooltip closed when the pointer crossed the gap to it.
+- `cyber-accordion__item` and other elements lost their focus ring and colours without the block around them.
+- `registerIcon()` accepts any name, also `__proto__`.
 - `--font-orbitron` had no effect on `cyber-stat__value` and `cyber-nav__brand`.
 - Dialogs: a `<form>` around the body stopped the body from scrolling.
 - Menus and tooltips in a card, toolbar or alert opened below the next one.
-- Badges, dialogs and toolbars in a card or alert inherited its bar, scanlines or border colour.
+- Badges, dialogs, toolbars, alerts and toasts inside a card or alert inherited its bar, scanlines or border colour.
 - Scanlines and other patterns were drawn unevenly in Firefox.
 - Printed pages lost fills, glyphs and the hidden part of scrolling boxes.
 - `getIcon()` and the render functions took names such as `constructor` for icons, `color` and `size` could add CSS declarations, and an icon without a label could be announced as "undefined".

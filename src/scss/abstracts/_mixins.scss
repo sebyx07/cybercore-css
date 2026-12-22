@@ -67,12 +67,18 @@
   }
 }
 
-// Right-to-left text: `dir` on the element itself or around it, unless it is
-// turned back in between. For what must not break in browsers without `:dir()`
-// (Chrome before 120); elsewhere `:dir(rtl)` is shorter.
+// Right-to-left text, for what must not break in browsers without `:dir()`
+// (Chrome before 120, Safari before 16.4); elsewhere `:dir(rtl)` is enough. They
+// go by the attribute, on the element or around it, turned back at most once.
 @mixin when-rtl {
-  &:is([dir="rtl"], [dir="rtl"] *):not([dir="ltr"], [dir="rtl"] [dir="ltr"] *) {
+  &:dir(rtl) {
     @content;
+  }
+
+  @supports not selector(:dir(rtl)) {
+    &:is([dir="rtl"], [dir="rtl"] *):not([dir="ltr"], [dir="rtl"] [dir="ltr"] *) {
+      @content;
+    }
   }
 }
 

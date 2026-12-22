@@ -7,17 +7,20 @@ import { describe, expect, it } from 'vitest';
 
 import { themeSource } from '../demo/src/data/site-data';
 import { PRESETS } from '../demo/src/data/theme-presets';
-import { contrast, formatRatio, mixOklab, parseHex, toHex } from '../demo/src/lib/color';
+import { contrast, formatRatio, mixOklab, mixSrgb, parseHex, toHex } from '../demo/src/lib/color';
 import {
   accentNames,
   applyFix,
+  badgeTint,
   checkContrast,
   DEFAULT_CONFIG,
   parseTheme,
   serializeTheme,
+  SURFACES,
   themeCss,
   themeFontsHref,
 } from '../demo/src/lib/theme-config';
+import { FONTS_HREF } from '../demo/src/site';
 import { readCybercoreMeta } from '../demo/vite/cybercore-meta';
 
 import type { LinearRgb } from '../demo/src/lib/color';
@@ -46,6 +49,15 @@ describe('colour maths', () => {
       Math.abs(value - (channels(expected)[index] ?? NaN))
     );
     expect(Math.max(...distance), `${mixed} vs ${expected}`).toBeLessThanOrEqual(1);
+  });
+
+  // Painted by Chromium: color-mix(in srgb, <first> <share>%, <second>).
+  it.each([
+    ['#ff2a6d', 14, '#0d0e14', '#2f1220'],
+    ['#00f0ff', 12, '#0a0b10', '#09262d'],
+    ['#7e86a0', 32, '#5c647a', '#676f86'],
+  ])('mixes %s %i%% into %s in sRGB like the browser', (first, share, second, expected) => {
+    expect(toHex(mixSrgb(rgb(first), rgb(second), share / 100))).toBe(expected);
   });
 
   it('measures WCAG contrast and never rounds a failure up', () => {
@@ -98,7 +110,6 @@ describe('a theme from a link', () => {
 describe('the exported CSS', () => {
   it('is empty for the default theme, which passes AA', () => {
     expect(themeCss(DEFAULT_CONFIG, source)).toBe('');
-    expect(themeFontsHref(DEFAULT_CONFIG)).toBeNull();
     expect(checkContrast(DEFAULT_CONFIG, source).filter((check) => !check.pass)).toEqual([]);
   });
 
@@ -117,15 +128,48 @@ describe('the exported CSS', () => {
     expect(meta.tokens.find(({ name }) => name === '--cut-scale')?.value).toBe('1');
   });
 
-  it('asks Google Fonts only for families the framework does not name', () => {
-    expect(themeFontsHref(parse('display=orbitron&body=system').config)).toBeNull();
-    expect(themeFontsHref(parse('display=oxanium&mono=ibm-plex-mono').config)).toBe(
-      'https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap'
-    );
+  // Cybercore names its families and loads none: a page with only its stylesheet shows system fonts.
+  it('loads every family the theme uses, once', () => {
+    expect(themeFontsHref(DEFAULT_CONFIG)).toBe(FONTS_HREF);
+    const familiesOf = (query: string) =>
+      new URL(themeFontsHref(parse(query).config)).searchParams
+        .getAll('family')
+        .map((family) => family.replace(/:.*/, ''))
+        .sort();
+    expect(familiesOf('display=orbitron&body=system')).toEqual(['JetBrains Mono', 'Orbitron']);
+    expect(familiesOf('body=rajdhani&mono=ibm-plex-mono')).toEqual([
+      'IBM Plex Mono',
+      'Orbitron',
+      'Rajdhani',
+    ]);
   });
 });
 
 describe('contrast', () => {
+  it('measures badge text on the tint the badges have', () => {
+    const badge = meta.modules.find(({ id }) => id === 'components/badges');
+    const tint = badge?.customProperties.find(({ name }) => name === '--badge-bg')?.value;
+    expect(tint).toBe(badgeTint('--badge-color'));
+  });
+
+  it('fails a colour that is readable on panels and not on its own tint', () => {
+    const danger = rgb('#f5286a');
+    const surface = (step: number) => rgb(source.tokens[`--cyber-void-${step}`] ?? '');
+    expect(contrast(danger, surface(400))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(danger, mixSrgb(danger, surface(500), 0.14))).toBeLessThan(4.5);
+    const failing = checkContrast(parse('magenta=f5286a').config, source).filter(
+      (check) => !check.pass
+    );
+    expect(failing.map((check) => check.foreground)).toEqual(['#f5286a']);
+  });
+
+  it('measures control borders on the fill of the control too', () => {
+    const border = checkContrast(DEFAULT_CONFIG, source).find(
+      ({ label }) => label === 'Control borders'
+    );
+    expect(border?.background).toBe(source.tokens['--cyber-void-300']);
+  });
+
   it.each(PRESETS)('preset $name is a valid link and passes AA', ({ query }) => {
     const { config, rejected } = parse(query);
     expect(rejected).toEqual([]);
@@ -134,6 +178,11 @@ describe('contrast', () => {
       Object.fromEntries(new URLSearchParams(query))
     );
     expect(checkContrast(config, source).filter((check) => !check.pass)).toEqual([]);
+  });
+
+  it.each(Object.keys(SURFACES))('surface %s passes AA', (surface) => {
+    const checks = checkContrast(parse(`surface=${surface}`).config, source);
+    expect(checks.filter((check) => !check.pass)).toEqual([]);
   });
 
   it('knows every accent the framework ships', () => {

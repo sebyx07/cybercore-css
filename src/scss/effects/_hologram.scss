@@ -32,6 +32,11 @@
       mask: repeating-linear-gradient(#000 0 2px, rgb(0 0 0 / 70%) 2px 4px);
     }
 
+    // An accent ink is too dark under the tint
+    a:not([class]) {
+      color: inherit;
+    }
+
     // Tint
     &::before {
       content: "";

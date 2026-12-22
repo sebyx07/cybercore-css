@@ -23,6 +23,10 @@ The default bundle leaves out four effects (typing, hologram, grid floor, CRT) a
 />
 ```
 
+## Warnings from Lightning CSS
+
+Vite 8 minifies with Lightning CSS, which does not know the carousel's `::scroll-button` and `::scroll-marker` yet and warns about them. The rules arrive in the output unchanged; the warnings are safe to ignore.
+
 ## Only the modules a page uses
 
 `core` has the tokens, the themes, the reset and the element defaults; every page needs it. Add one file per component, effect or utility family. The names are the files in `src/scss/components`, `effects` and `utilities`. Drawer and command also need `components/modal`, a popover menu needs `components/dropdown`, and `cyber-sr-only` is in `utilities/accessibility`.

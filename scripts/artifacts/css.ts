@@ -6,21 +6,11 @@ import postcss, { type AcceptedPlugin } from 'postcss';
 
 import { compileModules, type Manifest, ROOT } from './sources.ts';
 
-/** The plugins `build:css` minifies the default bundle with: postcss.config.js, production mode. */
-async function productionPlugins(): Promise<AcceptedPlugin[]> {
-  const before = process.env['NODE_ENV'];
-  process.env['NODE_ENV'] = 'production';
-  try {
-    const url = pathToFileURL(join(ROOT, 'postcss.config.js')).href;
-    const config = (await import(url)) as { default: { plugins: AcceptedPlugin[] } };
-    return config.default.plugins;
-  } finally {
-    if (before === undefined) {
-      delete process.env['NODE_ENV'];
-    } else {
-      process.env['NODE_ENV'] = before;
-    }
-  }
+/** The plugins `build:css` minifies the default bundle with. */
+async function minifiers(): Promise<AcceptedPlugin[]> {
+  const url = pathToFileURL(join(ROOT, 'postcss.config.js')).href;
+  const config = (await import(url)) as { plugins: (minify: boolean) => AcceptedPlugin[] };
+  return config.plugins(true);
 }
 
 /**
@@ -29,7 +19,7 @@ async function productionPlugins(): Promise<AcceptedPlugin[]> {
  * applies first fixes the same order.
  */
 export async function buildCss(manifest: Manifest): Promise<Map<string, string>> {
-  const processor = postcss(await productionPlugins());
+  const processor = postcss(await minifiers());
   const minify = async (css: string) =>
     (await processor.process(css, { from: undefined, map: false })).css;
 

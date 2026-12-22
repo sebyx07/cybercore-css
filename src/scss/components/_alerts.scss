@@ -8,6 +8,9 @@
 @use "../shared/surfaces";
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$alert-color: var(--alert-color, var(--color-accent));
+
 @layer components {
   .cyber-alert {
     --alert-color: var(--color-accent);
@@ -60,7 +63,7 @@
     &__title {
       @include kit.label-text(var(--text-sm), 0.06em);
 
-      color: var(--alert-color);
+      color: $alert-color;
     }
 
     &__body {
@@ -94,8 +97,8 @@
       inset-inline-end: var(--space-xs);
 
       @include kit.hover {
-        border-color: var(--alert-color);
-        color: var(--alert-color);
+        border-color: $alert-color;
+        color: $alert-color;
       }
 
       &::before {
@@ -105,7 +108,7 @@
       }
 
       &:focus-visible {
-        @include kit.focus-ring(var(--alert-color), 1px);
+        @include kit.focus-ring($alert-color, 1px);
       }
     }
 

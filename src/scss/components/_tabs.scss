@@ -15,6 +15,9 @@
 @use "../shared/surfaces";
 @use "kit";
 
+// Read by the elements: one of them may be used without the block around it
+$tab-color: var(--tab-color, var(--color-accent));
+
 @layer components {
   .cyber-tabs {
     display: flex;
@@ -238,14 +241,14 @@
     &__badge {
       min-width: 1.25rem;
       padding: 0 0.3rem;
-      border: 1px solid color-mix(in srgb, var(--tab-color) 70%, transparent);
+      border: 1px solid color-mix(in srgb, $tab-color 70%, transparent);
       font-family: var(--font-mono);
       font-size: kit.$text-xs;
       line-height: 1.5;
       letter-spacing: 0;
       text-align: center;
-      color: var(--tab-color);
-      background: kit.tint(var(--tab-color), 14%);
+      color: $tab-color;
+      background: kit.tint($tab-color, 14%);
     }
 
     &--magenta {

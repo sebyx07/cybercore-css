@@ -44,6 +44,11 @@ export function cdnSnippet(name: CdnName): string {
   return `<link rel="stylesheet" href="${CDN_URLS[name]}" integrity="${CDN_INTEGRITY}" crossorigin="anonymous">`;
 }
 
+/** One module's own file, for the ones the default stylesheet leaves out. */
+export function moduleSnippet(id: string): string {
+  return `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cybercore-css@${cdn.version}/dist/modules/${id}.min.css">`;
+}
+
 export const NPM_INSTALL = 'npm install cybercore-css';
 
 /** A complete page: paste into index.html, open it, get the framework. */
