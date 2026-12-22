@@ -255,6 +255,12 @@ describe('the release and the toolchain', () => {
     rejects({ [RELEASE]: change }, 'can publish without the gate');
   });
 
+  it('cannot stop publishing, or publish without provenance', () => {
+    const message = 'does not publish the package';
+    rejects({ [RELEASE]: (s) => s.replace('run: npm publish', 'run: npm pack') }, message);
+    rejects({ [RELEASE]: (s) => s.replace(' --provenance', '') }, message);
+  });
+
   it('cannot publish without the gate, or with a token', () => {
     rejects(
       {

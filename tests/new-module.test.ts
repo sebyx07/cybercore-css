@@ -8,7 +8,9 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readlinkSync,
   rmSync,
+  symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -129,6 +131,16 @@ describe('bin/new', () => {
 
     chmodSync(locked, 0o644);
     expect(run('component', 'zero-day').status).toBe(0);
+  });
+
+  it('leaves a dangling link where a new file would go alone', () => {
+    const { root, run, all } = checkout();
+    const link = join(root, 'tests/zero-day.test.ts');
+    symlinkSync('missing/zero-day.test.ts', link);
+    const before = all();
+    expect(run('component', 'zero-day').status).toBe(1);
+    expect(readlinkSync(link)).toBe('missing/zero-day.test.ts');
+    expect(all()).toBe(before);
   });
 
   it('keeps a --sass-only module out of the bundle', () => {

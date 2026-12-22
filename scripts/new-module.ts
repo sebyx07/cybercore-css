@@ -347,17 +347,24 @@ const files: [string, string][] = [
   ...(newEntry ? [[ENTRY, newEntry] as [string, string]] : []),
   [data, newData],
 ];
-const written: { file: string; original: string | undefined }[] = [];
+const created: string[] = [];
+const changed: { file: string; original: string }[] = [];
 try {
   for (const [file, content] of files) {
-    written.push({ file, original: existsSync(file) ? read(file) : undefined });
-    writeFileSync(file, content);
+    if (file === partial || file === test) {
+      // wx: fails on anything already there, a dangling link included
+      writeFileSync(file, content, { flag: 'wx' });
+      created.push(file);
+    } else {
+      changed.push({ file, original: read(file) });
+      writeFileSync(file, content);
+    }
   }
 } catch (error) {
-  for (const { file, original } of written) {
-    if (original === undefined) rmSync(file, { force: true });
+  for (const file of created) rmSync(file, { force: true });
+  for (const { file, original } of changed) {
     // The file that failed may be untouched, and not writable now either.
-    else if (read(file) !== original) writeFileSync(file, original);
+    if (read(file) !== original) writeFileSync(file, original);
   }
   refuse(`${(error as Error).message}; nothing was changed`);
 }

@@ -61,6 +61,10 @@ if [ -f "$release" ]; then
   fi
   [ "$(uncommented "$release" | grep -cE '(npm|bun) publish')" = "$(grep -cE '(npm|bun) publish' <<<"$publish")" ] ||
     fail "$release can publish without the gate" "Only the job 'publish' may run npm publish: it is the one that waits for verify."
+  # shellcheck disable=SC2016  # $DIST_TAG is the workflow's variable
+  publish_step='        run: npm publish --provenance --access public --tag "$DIST_TAG" --ignore-scripts'
+  grep -qxF -- "$publish_step" <<<"$publish" ||
+    fail "$release does not publish the package" "Restore this line in the job 'publish': ${publish_step#"${publish_step%%[! ]*}"}"
   uncommented "$release" | matches 'NPM_TOKEN|NODE_AUTH_TOKEN' &&
     fail "$release uses an npm token" "Publishing is npm trusted publishing (OIDC, id-token: write): no token secret."
 fi
