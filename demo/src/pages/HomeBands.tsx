@@ -13,7 +13,7 @@ import { TEMPLATE_LIST } from '../data/template-list';
 import { WHATS_NEW } from '../data/whats-new';
 import { formatBytes } from '../lib/format';
 import { hashTarget, landOn } from '../lib/hash';
-import { CHARTS_URL, FONTS_SNIPPET, PENDING } from '../site';
+import { CHARTS_URL, FONTS_SNIPPET } from '../site';
 
 const { counts } = hero;
 
@@ -83,7 +83,6 @@ function News() {
           </h2>
           <p className="site-band__lead">
             The first release with a frozen API: class names and tokens stay put until 2.0.
-            {PENDING && ' It is not on npm yet.'}
           </p>
         </div>
         <ul className="site-news">

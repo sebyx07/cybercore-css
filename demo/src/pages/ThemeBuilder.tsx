@@ -28,7 +28,7 @@ import {
   themeCss,
   themeFontsHref,
 } from '../lib/theme-config';
-import { PENDING, SITE_URL } from '../site';
+import { SITE_URL } from '../site';
 
 import type { FontRole, RangeName, ThemeConfig, ThemeFix } from '../lib/theme-config';
 import type { CSSProperties, ReactNode } from 'react';
@@ -350,7 +350,6 @@ function ThemeBuilder() {
             <>
               <p className="site-example__text">
                 Load this after Cybercore. It is plain CSS and needs no build step.
-                {config.cut !== 1 && PENDING && ` Corner cut: ${PENDING}`}
               </p>
               <CodeBlock
                 code={`/* Cybercore CSS theme\n   ${share} */\n${css}`}

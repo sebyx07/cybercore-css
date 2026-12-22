@@ -1497,23 +1497,6 @@ pre.site-editor__layer {
   min-width: 5.5rem;
 }
 
-// Why a copy button is off
-.site-pending {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-
-  .site-code__bar & {
-    margin-inline-start: auto;
-    text-align: end;
-  }
-
-  // Below the row of buttons, which has no room for it
-  .site-template__actions & {
-    flex-basis: 100%;
-    order: 1;
-  }
-}
-
 // ------------------------------------------------------------
 // Icons page
 // ------------------------------------------------------------

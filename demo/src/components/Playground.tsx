@@ -29,12 +29,10 @@ interface PlaygroundProps {
   example: Example;
   draft: Draft;
   onDraft: (draft: Draft) => void;
-  /** Why the code does not work yet. */
-  pending?: string;
 }
 
 /** An example in edit mode: its markup in an editor, the result in a sandboxed frame. */
-function Playground({ example, draft, onDraft, pending }: PlaygroundProps) {
+function Playground({ example, draft, onDraft }: PlaygroundProps) {
   const { html, js } = draft;
   const [width, setWidth] = useState<number | null>(null);
   // The error belongs to the exact script that raised it.
@@ -99,7 +97,6 @@ function Playground({ example, draft, onDraft, pending }: PlaygroundProps) {
         value={html}
         language="html"
         title="HTML"
-        pending={pending}
         onChange={(value) => onDraft({ html: value, js })}
       />
       {example.js && (
@@ -107,7 +104,6 @@ function Playground({ example, draft, onDraft, pending }: PlaygroundProps) {
           value={js}
           language="js"
           title="JavaScript"
-          pending={pending}
           onChange={(value) => onDraft({ html, js: value })}
         />
       )}

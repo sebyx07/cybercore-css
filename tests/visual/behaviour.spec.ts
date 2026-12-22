@@ -1,10 +1,5 @@
 // What the demo site does, where only a browser can tell. How it looks: pages.spec.ts.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { expect, test } from '@playwright/test';
-
-import { pendingNote } from '../../demo/src/lib/release';
 
 import type { Page } from '@playwright/test';
 
@@ -409,50 +404,37 @@ test('a held Enter opens the search and chooses nothing in it', async ({ page })
   expect(new URL(page.url()).pathname).toMatch(/\/docs\/?$/);
 });
 
-const PENDING = pendingNote(
-  (
-    JSON.parse(readFileSync(join(import.meta.dirname, '../../demo/src/data/cdn.json'), 'utf8')) as {
-      version: string;
-    }
-  ).version
-);
-
-// Until npm serves 1.0 its version is in every CDN link, and does not have what is new.
-for (const { name, route, copy } of [
-  { name: 'template', route: 'templates/console', copy: /^Copy (HTML of|console\.html)/ },
-  { name: 'template list', route: 'templates', copy: /^Copy HTML of/ },
-  { name: 'new component', route: 'components/drawer', copy: /^Copy (HTML|SCSS|JavaScript) code/ },
-  { name: 'new effect', route: 'effects/beam', copy: /^Copy (HTML|SCSS) code/ },
-]) {
-  test(`${name}: can be copied when npm has it, and says so until then`, async ({ page }) => {
-    await page.goto(`./${route}`);
-    const buttons = page.getByRole('button', { name: copy });
+for (const route of ['docs', 'templates', 'templates/console', 'components/drawer']) {
+  test(`${route}: every Copy button copies its code`, async ({ page, context, browserName }) => {
+    // On a click Chrome allows it by itself, but not without a window.
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
+    const copied: string[] = [];
+    await page.exposeBinding('tell', (_, text: string) => copied.push(text));
+    await page.addInitScript(() => {
+      const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+      navigator.clipboard.writeText = async (text) => {
+        await write(text);
+        await (window as unknown as { tell: (text: string) => Promise<void> }).tell(text);
+      };
+    });
+    // The editor has buttons of its own.
+    await (route === 'components/drawer' ? edit(page, route) : page.goto(`./${route}`));
+    const buttons = page.getByRole('main').getByRole('button', { name: /^Copy / });
     await expect(buttons.first()).toBeVisible();
     for (const button of await buttons.all()) {
-      await (PENDING ? expect(button).toBeDisabled() : expect(button).toBeEnabled());
+      await expect(button).toBeEnabled();
+      await button.click();
+      await expect(button).toHaveText('Copied');
+      // A template's button stands alone: it copies the whole page.
+      const shown = await button.evaluate(
+        (element) => element.closest('.site-code')?.querySelector('pre')?.textContent
+      );
+      if (shown) expect(copied.at(-1)?.trim()).toBe(shown.trim());
+      else expect(copied.at(-1)).toMatch(/^<!doctype html>/i);
     }
-    const notes = page.locator('main .site-pending');
-    await expect(notes).toHaveCount(PENDING ? await buttons.count() : 0);
-    if (PENDING) await expect(notes.first()).toHaveText(PENDING);
+    expect(copied.length).toBeGreaterThan(1);
   });
 }
-
-test('the editor of a new component says so too', async ({ page }) => {
-  await edit(page, 'components/command');
-  const buttons = page.getByRole('button', { name: /^Copy edited/ });
-  await expect(buttons).toHaveCount(2);
-  for (const button of await buttons.all()) {
-    await (PENDING ? expect(button).toBeDisabled() : expect(button).toBeEnabled());
-  }
-});
-
-test('what npm has can be copied', async ({ page }) => {
-  await page.goto('./components/buttons');
-  const buttons = page.getByRole('button', { name: /^Copy .* code$/ });
-  await expect(buttons.first()).toBeVisible();
-  for (const button of await buttons.all()) await expect(button).toBeEnabled();
-  await expect(page.locator('main').getByText('not on npm yet')).toHaveCount(0);
-});
 
 /** Opens a module page and waits until the scripts of its examples run. */
 async function openExamples(page: Page, route: string) {
