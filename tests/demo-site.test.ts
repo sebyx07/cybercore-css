@@ -207,13 +207,14 @@ describe('preview frame', () => {
       message: 'x',
     });
     expect(parseFrameMessage({ type: 'size', height: 120 })).toEqual({ type: 'size', height: 120 });
-    expect(parseFrameMessage({ type: 'shown' })).toEqual({ type: 'shown' });
+    expect(parseFrameMessage({ type: 'shown', id: 3 })).toEqual({ type: 'shown', id: 3 });
     for (const junk of [
       null,
       'ready',
       {},
       { type: 'size', height: '9' },
       { type: 'size', height: NaN },
+      { type: 'shown' },
       { type: 'eval' },
     ]) {
       expect(parseFrameMessage(junk)).toBeNull();
