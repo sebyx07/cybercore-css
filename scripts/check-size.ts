@@ -1,7 +1,7 @@
 // Size budget for the CDN bundle: fails when the gzipped dist/cybercore.min.css grows past
-// BUDGET_GZIP_BYTES. Run after `npm run build:css`.
+// BUDGET_GZIP_BYTES. Run after `bun run build:css`.
 //
-//   npm run check:size
+//   bun run check:size
 //
 // Raising the budget is a deliberate, reviewed change to this file: say in the pull request
 // what the extra bytes buy.
@@ -13,7 +13,7 @@ const BUDGET_GZIP_BYTES = 30 * 1024;
 const file = resolve(import.meta.dirname, '../dist/cybercore.min.css');
 
 if (!existsSync(file)) {
-  console.error(`✗ ${file} is missing. Build it first: npm run build:css`);
+  console.error(`✗ ${file} is missing. Build it first: bun run build:css`);
   process.exit(1);
 }
 

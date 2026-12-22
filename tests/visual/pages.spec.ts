@@ -1,42 +1,88 @@
-// One full-page screenshot per demo page: the landing pages, plus every component, effect and
-// utility page the index pages link to. A new module page has no baseline yet and fails until
-// its baseline is accepted: `npm run build && scripts/visual.sh --update-snapshots`.
-import { expect, test } from '@playwright/test';
+// One full-page screenshot per page of the built demo, one test per page so they run in parallel.
+// The page list is every HTML file in demo/dist: a new page is picked up by itself, and fails until
+// its baseline is accepted: `bun run build:demo && scripts/visual.sh --update-snapshots`.
+import { globSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { test as base, expect } from '@playwright/test';
 
 import type { Page } from '@playwright/test';
 
-const LANDING = ['', 'docs', 'docs/theming', 'components', 'effects', 'utilities', 'icons'];
+// One browser page per worker instead of one per test: the demo's scripts and web fonts are then
+// fetched and compiled once per worker, which is a third of the suite's CPU time. Every navigation
+// starts with empty storage, and every test with the configured viewport, as in a page of its own.
+const test = base.extend<{ page: Page }, { sharedPage: Page }>({
+  sharedPage: [
+    async ({ browser }, use, workerInfo) => {
+      const context = await browser.newContext(workerInfo.project.use);
+      await context.addInitScript(() => {
+        if (window === window.top) {
+          localStorage.clear();
+          sessionStorage.clear();
+        }
+      });
+      await use(await context.newPage());
+      await context.close();
+    },
+    { scope: 'worker' },
+  ],
+  page: async ({ sharedPage, viewport }, use) => {
+    if (viewport) await sharedPage.setViewportSize(viewport);
+    await use(sharedPage);
+  },
+});
+
+const DEMO = join(import.meta.dirname, '../../demo/dist');
 const INDEXES = ['components', 'effects', 'utilities'];
 
-// Routes are relative to the demo's base URL (playwright.config.ts): `components/buttons`.
+// Routes are relative to the demo's base URL (playwright.config.ts): `components/buttons`, '' = home.
+// 404.html is the one file that is no page: the app's shell, for addresses that do not exist.
+const PAGES = globSync('**/*.html', { cwd: DEMO })
+  .map((file) => file.replaceAll('\\', '/').replace(/(^|\/)index\.html$/, ''))
+  .filter((route) => route !== '404.html')
+  .sort();
+
+const modulesOf = (index: string) => PAGES.filter((route) => route.startsWith(`${index}/`));
+const isModule = (route: string) => INDEXES.some((index) => modulesOf(index).includes(route));
+
+/** Opens a page and waits until the app has rendered it with its web fonts. */
 async function open(page: Page, route: string) {
   await page.goto(`./${route}`);
-  await page.waitForLoadState('networkidle');
+  await expect(page.locator('h1').first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 
 function snapshotName(route: string) {
-  return `${route.replaceAll('/', '--') || 'home'}.png`;
+  return `${route.replace(/\.html$/, '').replaceAll('/', '--') || 'home'}.png`;
 }
 
-async function screenshot(page: Page, route: string) {
-  await open(page, route);
-  await expect(page).toHaveScreenshot(snapshotName(route), { fullPage: true });
-}
-
-for (const route of LANDING) {
+for (const route of PAGES) {
   test(`page /${route}`, async ({ page }) => {
-    await screenshot(page, route);
+    await open(page, route);
+    await expect(page).toHaveScreenshot(snapshotName(route), { fullPage: true });
+
+    if (isModule(route)) {
+      // Docs data marks inline code with backticks; one that reaches the page was not parsed.
+      const stray = await page
+        .locator('table code')
+        .evaluateAll((codes) =>
+          codes.map((code) => code.textContent ?? '').filter((text) => text.includes('`'))
+        );
+      expect(stray, `unparsed backticks in tables on /${route}`).toEqual([]);
+    }
   });
 }
 
 // A gallery tile has a fixed height and clips its preview: an example that does not fit is cut
 // off mid-word. A module whose first example is too big gets a `thumbnail` in its docs data.
 for (const width of [390, 1280]) {
-  test(`gallery previews fit their tiles at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    for (const route of ['', ...INDEXES]) {
+  for (const route of ['', ...INDEXES]) {
+    test(`gallery previews on /${route} fit their tiles at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
       await open(page, route);
+      // Measured once, not retried: wait for previews that render after the page does.
+      await page.waitForLoadState('networkidle');
+      if (route) await expect(page.locator('.site-tile__preview').first()).toBeVisible();
       const clipped = await page
         .locator('.site-tile__preview')
         .evaluateAll((previews) =>
@@ -45,13 +91,12 @@ for (const width of [390, 1280]) {
             .map((p) => p.closest('li')?.querySelector('.site-tile__title')?.textContent ?? '?')
         );
       expect(clipped, `clipped previews on /${route}`).toEqual([]);
-    }
-  });
+    });
+  }
 }
 
 for (const index of INDEXES) {
-  test(`every ${index} page`, async ({ page }) => {
-    test.setTimeout(10 * 60_000); // one test, many full-page screenshots
+  test(`/${index} links to every ${index} page`, async ({ page }) => {
     await open(page, index);
     const base = new URL(page.url()).pathname.replace(new RegExp(`${index}/?$`), '');
     const paths = await page
@@ -59,20 +104,8 @@ for (const index of INDEXES) {
       .evaluateAll((links) =>
         links.map((link) => new URL((link as HTMLAnchorElement).href).pathname)
       );
-    const routes = [...new Set(paths.map((path) => path.replace(base, '')))].sort();
-    expect(routes.length, `/${index} links to no ${index} pages`).toBeGreaterThan(0);
-
-    for (const route of routes) {
-      await test.step(route, async () => {
-        await screenshot(page, route);
-        // Docs data marks inline code with backticks; one that reaches the page was not parsed.
-        const stray = await page
-          .locator('table code')
-          .evaluateAll((codes) =>
-            codes.map((code) => code.textContent ?? '').filter((text) => text.includes('`'))
-          );
-        expect(stray, `unparsed backticks in tables on /${route}`).toEqual([]);
-      });
-    }
+    const linked = [...new Set(paths.map((path) => path.replace(base, '').replace(/\/$/, '')))];
+    expect(linked.length, `/${index} links to no ${index} pages`).toBeGreaterThan(0);
+    expect(linked.sort()).toEqual(modulesOf(index));
   });
 }

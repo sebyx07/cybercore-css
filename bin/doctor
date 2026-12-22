@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# What this machine is missing, and the exact fix for each gap. Changes nothing but node_modules,
+# which it brings up to date with bun.lock when it can do so offline.
+#
+#   bin/doctor
+#
+# Exit: 0 everything the full bin/check and bin/dev need is here · 75 something is missing.
+set -uo pipefail
+# shellcheck source-path=SCRIPTDIR source=_dx.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
+cd "$ROOT" || exit 1
+
+case "${1:-}" in
+  "") ;;
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) echo "usage: bin/doctor" >&2; exit 2 ;;
+esac
+
+missing=0
+
+# probe <what it is for> <check…> — the check is the same function the other scripts call, run in
+# a subshell: it prints a detail line and returns 0, or exits with the fix on stderr.
+probe() {
+  local what="$1" out
+  shift
+  if out="$("$@" 2>&1)"; then
+    printf '  ✔ %-42s %s\n' "$what" "$out"
+  else
+    missing=$((missing + 1))
+    printf '  ✗ %s\n' "$what"
+    printf '%s\n' "$out" | grep -v '^$' | sed 's/^/      /'
+  fi
+}
+
+node_here() { use_node require && node -v; }
+bun_here() { use_bun require && bun --version; }
+deps_here() { use_node require && use_bun require && require_deps && echo "match bun.lock"; }
+docker_here() { require_docker && docker version --format 'server {{.Server.Version}}'; }
+image_here() {
+  require_docker
+  if scripts/visual.sh --has-image; then echo "here"; else echo "not here yet: the first full gate downloads 1 GB"; fi
+}
+registry_here() {
+  curl --silent --fail --max-time 10 --output /dev/null https://registry.npmjs.org/-/ping ||
+    env_missing "registry.npmjs.org does not answer" "check the network or proxy: bun audit and the package check need it"
+  echo "reachable"
+}
+
+echo "bin/dev, bin/check fast and bin/check files need:"
+probe "Node $(wanted_node) (.nvmrc)" node_here
+probe "bun $(wanted_bun) (package.json)" bun_here
+probe "node_modules" deps_here
+echo "The full bin/check also needs:"
+probe "Docker (workflow lint, visual tests)" docker_here
+probe "Playwright image (visual tests)" image_here
+probe "npm registry (audit, package check)" registry_here
+
+if [ "$missing" -gt 0 ]; then
+  printf '\nbin/doctor: %s missing. Fix the first one and run it again.\n' "$missing"
+  exit "$EX_ENV"
+fi
+printf '\nbin/doctor: this machine can run everything.\n'

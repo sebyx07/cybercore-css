@@ -1,10 +1,13 @@
-import { spawnSync } from 'node:child_process';
+// bin/check as a runner: which steps each mode runs, in what order, what it prints and how it
+// exits. Every tool it calls is a stub that records its command line, so nothing is graded here.
+// That CI runs all of it is tests/check-parity.test.ts.
+import { spawn, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
   existsSync,
-  mkdtempSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -16,117 +19,301 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+const FULL_STEPS = [
+  'scripts/visual.sh --pull',
+  'bun run --silent build:demo',
+  'bun run --silent test:visual',
+  'bun run --silent build:css',
+  'bun run --silent check:size',
+  'bun run --silent check:package',
+  'bun run --silent test',
+  'bun run --silent lint:js',
+  'bun run --silent typecheck',
+  'bun run --silent format:check',
+  'bun run --silent lint:css',
+  'bun run --silent validate:icons',
+  'bun audit --audit-level=low',
+  'bin/docs-check',
+  'bin/repo-guards',
+];
+const SHELL_TOOLS = ['dirname', 'tr', 'grep', 'sed', 'id', 'mktemp', 'mkfifo', 'rm', 'sort'].concat(
+  ['getconf', 'sleep', 'cat', 'touch']
+);
+
+interface Options {
+  /** A step whose command line contains this fails with exit 42. */
+  fail?: string;
+  /** Shell run by every stubbed step, after it was recorded and before it ends. */
+  hook?: string;
+  docker?: 'up' | 'down' | 'missing';
+  bun?: string | null;
+  /** What `bun install --frozen-lockfile --offline` prints; null: it fails. */
+  install?: string | null;
+  nodeModules?: boolean;
+  jobs?: string;
+}
+
 const dirs: string[] = [];
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function runGate(mode: string[] = [], failure = '', pipx = false, docker = true) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'cyber-check+[fixture]-')));
+/** A checkout holding only bin/check and stubs, at a path that needs quoting. */
+function fixture(options: Options) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'cyber check+[fixture]-')));
   dirs.push(root);
   const tools = join(root, 'tools');
-  mkdirSync(tools);
-  mkdirSync(join(root, 'bin'));
-  mkdirSync(join(root, 'node_modules'));
-  copyFileSync('bin/check', join(root, 'bin/check'));
-  copyFileSync('bin/_dx.sh', join(root, 'bin/_dx.sh'));
-  writeFileSync(join(root, '.nvmrc'), '24\n');
-  writeFileSync(join(root, 'node_modules/.package-lock.json'), '');
-  const log = join(root, 'calls');
-  for (const command of ['dirname', 'tr', 'grep', 'sed', 'id']) {
-    symlinkSync(`/usr/bin/${command}`, join(tools, command));
+  for (const dir of ['tools', 'bin', 'scripts']) mkdirSync(join(root, dir));
+  for (const file of ['check', '_dx.sh']) {
+    copyFileSync(join('bin', file), join(root, 'bin', file));
   }
+  if (options.nodeModules !== false)
+    mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
+  writeFileSync(join(root, '.nvmrc'), '24\n');
+  writeFileSync(join(root, 'package.json'), '{\n  "packageManager": "bun@1.5.0"\n}\n');
+  writeFileSync(join(root, 'sample.md'), 'sample');
+
+  for (const tool of SHELL_TOOLS) symlinkSync(`/usr/bin/${tool}`, join(tools, tool));
   const stub = (path: string, body: string) => {
     writeFileSync(path, `#!/bin/bash\n${body}\n`);
     chmodSync(path, 0o755);
   };
+  const step = (name: string) => `
+call="${name}\${*:+ $*}"
+echo "$call" >> "$LOG"
+${options.hook ?? ''}
+case "$call" in *"$FAIL"*) [ -z "$FAIL" ] || exit 42 ;; esac
+exit 0`;
+
   stub(join(tools, 'node'), 'echo 24.0.0');
-  const record =
-    'echo "$(basename "$0") $*" >> "$LOG"\ncase "$*" in *"$FAIL"*) [ -z "$FAIL" ] || exit 42;; esac\nexit 0';
-  symlinkSync('/usr/bin/basename', join(tools, 'basename'));
-  for (const command of ['npm', 'npx', ...(docker ? ['docker'] : []), ...(pipx ? ['pipx'] : [])]) {
-    stub(join(tools, command), record);
+  if (options.bun !== null) {
+    const install =
+      options.install === undefined ? 'Checked 1 install (no changes)' : options.install;
+    stub(
+      join(tools, 'bun'),
+      `case "$1" in
+  --version) echo ${options.bun ?? '1.5.0'}; exit 0 ;;
+  install) ${install === null ? 'echo "error: lockfile is frozen" >&2; exit 1' : `echo '${install}'; exit 0`} ;;
+esac${step('bun')}`
+    );
   }
-  for (const command of ['repo-guards', 'docs-check']) stub(join(root, 'bin', command), record);
-  writeFileSync(join(root, 'sample.md'), 'sample');
-  const result = spawnSync('/bin/bash', [join(root, 'bin/check'), ...mode], {
-    cwd: root,
-    encoding: 'utf8',
-    env: { PATH: tools, HOME: root, LOG: log, FAIL: failure },
-  });
-  return { result, root, calls: existsSync(log) ? readFileSync(log, 'utf8') : '' };
+  stub(join(tools, 'bunx'), step('bunx'));
+  if (options.docker !== 'missing') {
+    const info = options.docker === 'down' ? 'exit 1' : 'exit 0';
+    stub(
+      join(tools, 'docker'),
+      `[ "$1" != info ] || ${info}\nprintf 'docker argument: <%s>\\n' "$@"${step('docker')}`
+    );
+  }
+  stub(join(root, 'bin/repo-guards'), step('bin/repo-guards'));
+  stub(join(root, 'bin/docs-check'), step('bin/docs-check'));
+  stub(join(root, 'scripts/visual.sh'), step('scripts/visual.sh'));
+
+  const log = join(root, 'calls');
+  const env = {
+    PATH: tools,
+    HOME: root,
+    LOG: log,
+    FAIL: options.fail ?? '',
+    ROOT_DIR: root,
+    ...(options.jobs ? { BIN_CHECK_JOBS: options.jobs } : {}),
+  };
+  const calls = () =>
+    existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : [];
+  return { root, env, calls };
 }
 
-describe('bin/check gate', () => {
-  it('runs every full gate with Docker zizmor when pipx is absent', () => {
-    const { result, root, calls } = runGate();
-    const escapedRoot = root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    expect(result.status, result.stderr).toBe(0);
-    expect(calls.split('\n')).toEqual([
-      'docker info',
-      'repo-guards ',
-      ...[
-        'lint',
-        'format:check',
-        'typecheck',
-        'test',
-        'validate:icons',
-        'build',
-        'check:size',
-        'check:package',
-      ].map((script) => `npm run --silent ${script}`),
-      'docs-check ',
-      expect.stringMatching(
-        new RegExp(
-          `^docker run --rm -v ${escapedRoot}:/repo:ro -w /repo rhysd/actionlint:1\\.7\\.12@sha256:[a-f0-9]{64} -color$`
-        )
-      ),
-      expect.stringMatching(
-        new RegExp(
-          `^docker run --rm --user [0-9]+:[0-9]+ -e HOME=/tmp -v ${escapedRoot}:/repo:ro -w /repo ghcr\\.io/zizmorcore/zizmor:1\\.33\\.1@sha256:[a-f0-9]{64} --format=github \\.github/workflows$`
-        )
-      ),
-      'npm audit --audit-level=low',
-      'npm run --silent test:visual',
-      '',
+function runGate(args: string[] = [], options: Options = {}) {
+  const { root, env, calls } = fixture(options);
+  const result = spawnSync('/bin/bash', [join(root, 'bin/check'), ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    env,
+  });
+  return { ...result, root, env, calls: calls() };
+}
+
+const withoutDocker = (calls: string[]) => calls.filter((call) => !call.startsWith('docker '));
+
+describe('bin/check, the full gate', () => {
+  it('runs every step once, and the workflow linters from their pinned images', () => {
+    const { status, stderr, stdout, calls, root } = runGate();
+    expect(status, stderr).toBe(0);
+    expect(withoutDocker(calls).sort()).toEqual([...FULL_STEPS].sort());
+    const linters = calls.filter((call) => call.startsWith('docker '));
+    expect(linters).toHaveLength(2);
+    expect(linters.join('\n')).toMatch(/rhysd\/actionlint:1\.7\.12@sha256:[a-f0-9]{64} -color/);
+    expect(linters.join('\n')).toMatch(
+      /ghcr\.io\/zizmorcore\/zizmor:1\.33\.1@sha256:[a-f0-9]{64} --format=github \.github\/workflows/
+    );
+    // One argument, although the checkout path has a space and glob characters.
+    expect(stdout).toContain(`docker argument: <${root}:/repo:ro>`);
+    expect(stdout).toMatch(/bin\/check full: GREEN in \d+\.\ds/);
+  });
+
+  it('starts a step only when the steps it needs are green', () => {
+    const { calls } = runGate();
+    const at = (step: string) => calls.indexOf(`bun run --silent ${step}`);
+    expect(at('test:visual')).toBeGreaterThan(at('build:demo'));
+    expect(at('test:visual')).toBeGreaterThan(calls.indexOf('scripts/visual.sh --pull'));
+    expect(at('check:size')).toBeGreaterThan(at('build:css'));
+    expect(at('check:package')).toBeGreaterThan(at('build:css'));
+  });
+
+  it('runs steps side by side: two that wait for each other both finish', () => {
+    // Each of the two waits for the file the other one writes when it starts.
+    const waitFor = (tenths: number) => `case "$call" in
+  *lint:css) mine=css other=js ;;
+  *lint:js) mine=js other=css ;;
+  *) mine='' ;;
+esac
+if [ -n "$mine" ]; then
+  touch "$ROOT_DIR/$mine"
+  for _ in {1..${tenths}}; do [ ! -e "$ROOT_DIR/$other" ] || break; sleep 0.1; done
+  [ -e "$ROOT_DIR/$other" ] || exit 9
+fi`;
+    expect(runGate(['--shard', 'static'], { hook: waitFor(100), jobs: '4' }).status).toBe(0);
+    expect(runGate(['--shard', 'static'], { hook: waitFor(2), jobs: '1' }).status).toBe(1);
+  });
+
+  it('prints the output of a step in one piece', () => {
+    const hook = 'echo "first $call"; sleep 0.2; echo "last $call"';
+    const lines = runGate([], { hook, jobs: '20' }).stdout.split('\n');
+    for (const call of FULL_STEPS) {
+      expect(lines[lines.indexOf(`first ${call}`) + 1]).toBe(`last ${call}`);
+    }
+  });
+
+  it('fails when a step fails, whichever it is, and says how to rerun it', () => {
+    // Every step that can start fails; the ones that need them cannot start.
+    const { status, stdout } = runGate([], { hook: 'exit 42' });
+    const blocked = ['test:visual', 'check:size', 'check:package'];
+    const failing = FULL_STEPS.filter((step) => !blocked.some((name) => step.endsWith(name)));
+    expect(status).toBe(1);
+    expect(stdout).toContain(`bin/check full: FAILED (${failing.length + 2} step(s))`);
+    for (const command of failing) {
+      expect(stdout).toContain(`failing command: ${command}\n`);
+    }
+    for (const linter of ['rhysd/actionlint', 'ghcr.io/zizmorcore/zizmor']) {
+      expect(stdout).toMatch(new RegExp(`failing command: docker run [^\\n]*${linter}`));
+    }
+  });
+
+  it('fails when only the last step of a chain fails', () => {
+    for (const fail of ['test:visual', 'check:package']) {
+      const { status, stdout } = runGate([], { fail });
+      expect(status).toBe(1);
+      expect(stdout).toContain('FAILED (1 step(s))');
+      expect(stdout).toContain('(exit 42, ');
+    }
+  });
+
+  it('keeps going after a failure, but not with the steps that needed the failed one', () => {
+    const { status, stdout, calls } = runGate([], { fail: 'build:demo' });
+    expect(status).toBe(1);
+    expect(stdout).toContain('visual: not run because build:demo failed');
+    expect(withoutDocker(calls).sort()).toEqual(
+      FULL_STEPS.filter((step) => !step.endsWith('test:visual')).sort()
+    );
+  });
+
+  it('prints a rerun command that works as it stands', () => {
+    const { stdout, root, env } = runGate([], { fail: 'rhysd/actionlint' });
+    const rerun = /rerun:\s+(docker run[^\n]+)/.exec(stdout)?.[1];
+    const replay = spawnSync('/bin/bash', ['-c', rerun ?? 'exit 1'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...env, FAIL: '' },
+    });
+    expect(replay.status).toBe(0);
+    expect(replay.stdout).toContain(`docker argument: <${root}:/repo:ro>`);
+  });
+
+  it('leaves no step running when it is stopped', async () => {
+    const { root, env } = fixture({ hook: 'echo $$ >> "$ROOT_DIR/pids"; sleep 60' });
+    const gate = spawn('/bin/bash', [join(root, 'bin/check')], { cwd: root, env, stdio: 'ignore' });
+    const pids = () =>
+      existsSync(join(root, 'pids'))
+        ? readFileSync(join(root, 'pids'), 'utf8').split('\n').filter(Boolean).map(Number)
+        : [];
+    await expect.poll(() => pids().length, { timeout: 10_000 }).toBeGreaterThan(0);
+    const exited = new Promise((resolve) => gate.on('exit', resolve));
+    gate.kill('SIGTERM');
+    expect(await exited).toBe(143);
+    // A zombie (Z) has ended; in a container without an init nothing reaps it.
+    const alive = () =>
+      spawnSync('ps', ['-o', 'stat=', '-p', pids().join(',')], { encoding: 'utf8' })
+        .stdout.split('\n')
+        .filter((stat) => stat && !stat.startsWith('Z'));
+    await expect.poll(alive, { timeout: 5_000 }).toEqual([]);
+  });
+});
+
+describe('bin/check, a missing environment (exit 75, nothing graded)', () => {
+  it.each<[string, Options, string]>([
+    ['the Docker daemon is down', { docker: 'down' }, 'docker daemon'],
+    ['Docker is not installed', { docker: 'missing' }, 'docker is not installed'],
+    ['bun is not installed', { bun: null }, 'found none'],
+    ['bun is older than package.json pins', { bun: '1.4.9' }, 'found 1.4.9'],
+    ['bun is another major', { bun: '2.0.0' }, 'found 2.0.0'],
+    ['node_modules is missing', { nodeModules: false }, 'node_modules is not installed'],
+    ['bun.lock and package.json disagree', { install: null }, 'lockfile is frozen'],
+  ])('%s', (_name, options, message) => {
+    const { status, stderr, calls } = runGate([], options);
+    expect(status).toBe(75);
+    expect(stderr).toContain(message);
+    expect(stderr).toContain('fix:');
+    expect(calls).toEqual([]);
+  });
+
+  it('accepts a newer bun of the same major', () => {
+    expect(runGate(['fast'], { bun: '1.12.0' }).status).toBe(0);
+  });
+});
+
+describe('bin/check, the smaller tiers', () => {
+  it('fast runs the guards, stylelint and the tests, without Docker', () => {
+    const { status, stdout, calls } = runGate(['fast'], { docker: 'missing' });
+    expect(status).toBe(0);
+    expect(stdout).toContain('bin/check fast: GREEN');
+    expect(calls.sort()).toEqual([
+      'bin/repo-guards',
+      'bun run --silent lint:css',
+      'bun run --silent test',
     ]);
   });
 
-  it('uses the CI pipx invocation when available', () => {
-    const { result, calls } = runGate([], '', true);
-    expect(result.status).toBe(0);
-    expect(calls).toContain('pipx run zizmor==1.33.1 --format=github .github/workflows');
-    expect(calls).not.toContain('ghcr.io/zizmorcore/zizmor');
+  it('files runs the tools on the named files only, without Docker', () => {
+    const { status, calls } = runGate(['files', 'sample.md'], { docker: 'missing' });
+    expect(status).toBe(0);
+    expect(calls.sort()).toEqual([
+      'bunx --no-install prettier --check --ignore-unknown sample.md',
+      'bunx --no-install vitest related --run --passWithNoTests sample.md',
+    ]);
+  });
+
+  it('a shard runs its own steps, and needs Docker only when one of them does', () => {
+    const { status, calls } = runGate(['--shard', 'build'], { docker: 'missing' });
+    expect(status).toBe(0);
+    expect(calls.sort()).toEqual([
+      'bun run --silent build:css',
+      'bun run --silent check:package',
+      'bun run --silent check:size',
+    ]);
+    expect(runGate(['--shard', 'visual'], { docker: 'missing' }).status).toBe(75);
+    expect(runGate(['--shard', 'static'], { docker: 'missing' }).status).toBe(75);
   });
 
   it.each([
-    'rhysd/actionlint',
-    'ghcr.io/zizmorcore/zizmor',
-    'audit --audit-level=low',
-    'test:visual',
-  ])('propagates a failed %s check', (failure) => {
-    const { result } = runGate([], failure);
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('FAILED');
-    expect(result.stdout).toContain(failure);
-  });
-
-  it('reports an unavailable Docker daemon before running any checks', () => {
-    const { result, calls } = runGate([], 'info');
-    expect(result.status).toBe(75);
-    expect(result.stderr).toContain('docker');
-    expect(calls).toBe('docker info\n');
-  });
-
-  it('keeps fast and files tiers scoped', () => {
-    const fast = runGate(['fast'], '', false, false);
-    expect(fast.result.status).toBe(0);
-    expect(fast.calls).toBe('repo-guards \nnpm run --silent lint:css\nnpm run --silent test\n');
-    const files = runGate(['files', 'sample.md'], '', false, false);
-    expect(files.result.status).toBe(0);
-    expect(files.calls).toBe(
-      'npx --no-install prettier --check --ignore-unknown sample.md\nnpx --no-install vitest related --run --passWithNoTests sample.md\n'
-    );
+    [['--shard', 'nope']],
+    [['--shard']],
+    [['files']],
+    [['files', 'no-such-file']],
+    [['typo']],
+  ])('rejects %j as a usage error', (args) => {
+    const { status, calls } = runGate(args);
+    expect(status).toBe(2);
+    expect(calls).toEqual([]);
   });
 });

@@ -1,28 +1,16 @@
-import { describe, it, expect, beforeAll } from 'vitest';
-import { execSync } from 'child_process';
-import { existsSync, readFileSync } from 'fs';
+import { describe, it, expect } from 'vitest';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { parse, type AtRule, type Rule } from 'postcss';
 
-const ROOT_DIR = join(__dirname, '..');
-const DIST_DIR = join(ROOT_DIR, 'dist');
+import { buildCss, outputDir } from './build-css';
+
+const DIST_DIR = outputDir();
 
 describe('CSS Build', () => {
-  beforeAll(() => {
-    // Clean dist directory before tests
-    try {
-      execSync('rm -rf dist', { cwd: ROOT_DIR });
-    } catch {
-      // Ignore if dist doesn't exist
-    }
-  });
-
   it('should compile SCSS to CSS without errors', () => {
     expect(() => {
-      execSync('npm run build:css:expanded', {
-        cwd: ROOT_DIR,
-        stdio: 'pipe',
-      });
+      buildCss(DIST_DIR, 'expanded');
     }).not.toThrow();
   });
 
@@ -39,10 +27,7 @@ describe('CSS Build', () => {
 
   it('should compile minified CSS without errors', () => {
     expect(() => {
-      execSync('npm run build:css:minified', {
-        cwd: ROOT_DIR,
-        stdio: 'pipe',
-      });
+      buildCss(DIST_DIR, 'minified');
     }).not.toThrow();
   });
 
@@ -52,12 +37,11 @@ describe('CSS Build', () => {
       @layer components {
         .example { margin: 1rem 2em; z-index: 123; user-select: none; color: #ffffff; }
       }`;
-    const css = execSync('npx postcss --no-map --env production', {
-      cwd: ROOT_DIR,
-      input,
-      encoding: 'utf-8',
-      env: { ...process.env, BROWSERSLIST: 'Safari 15.4' },
-    });
+    const dir = join(DIST_DIR, 'optimize');
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'cybercore.min.css'), input);
+    buildCss(dir, 'optimize', { BROWSERSLIST: 'Safari 15.4' });
+    const css = readFileSync(join(dir, 'cybercore.min.css'), 'utf-8');
 
     const layer = parse(css).nodes.find(
       (node): node is AtRule =>

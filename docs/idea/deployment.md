@@ -3,8 +3,8 @@
 Two lanes, both from `main`, both through GitHub Actions. Nothing is published by hand.
 
 - **The npm package.** Merging a pull request that changes `version` in `package.json` is the
-  release: `.github/workflows/release.yml` runs the whole CI workflow on that commit, publishes to
-  npm through trusted publishing (OIDC, with provenance; no token), then creates the tag and the
+  release: `.github/workflows/release.yml` runs the whole CI workflow on that commit, publishes with
+  `npm publish` through trusted publishing (OIDC, with provenance; no token), then creates the tag and the
   GitHub release from the version's `CHANGELOG.md` section. jsDelivr and unpkg serve the published
   `dist/` files. The weekly `release-due` checkup decides when a release is due and opens that pull
   request. Procedure and recovery: `RELEASE.md`.

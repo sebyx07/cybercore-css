@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Fresh clone -> install Node dependencies for bin/check and bin/dev. Idempotent: run it any time
-# (after a pull, after package-lock.json changed, when a script exits 75).
+# Fresh clone -> install what bin/check and bin/dev need. Idempotent: run it any time
+# (after a pull, after bun.lock changed, when a script exits 75).
 #
 #   bin/setup
 #
 # 1. Node from .nvmrc (mise, else nvm; without either, a Node on PATH at least that new is accepted)
-# 2. npm ci: node_modules exactly as package-lock.json describes
+# 2. bun, the package manager and script runner, at the version package.json pins or newer (the one
+#    on PATH, else installed with mise, else with npm into the Node of step 1)
+# 3. bun install --frozen-lockfile: node_modules exactly as bun.lock describes
 #
 # No .env or secrets: the framework is static CSS. The full gate also needs Docker and
-# registry access. pipx is optional; visual tests use the CI image, not a local browser install.
-# Exit 75 = a prerequisite is missing (no usable Node); the message says what to install.
+# registry access: bin/doctor checks the whole machine.
+# Exit 75 = a prerequisite is missing; the message says what to install.
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
@@ -17,22 +19,26 @@ cd "$ROOT" || exit 1
 
 case "${1:-}" in
   "") ;;
-  -h | --help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
   *) echo "usage: bin/setup" >&2; exit 2 ;;
 esac
 
 step "Node ($(wanted_node), from .nvmrc)"
 use_node install
-ok "node $(node -v), npm $(npm -v)"
+ok "node $(node -v)"
 
-step "Dependencies (npm ci)"
-npm ci --no-audit --no-fund
-ok "node_modules matches package-lock.json"
+step "bun ($(wanted_bun), from package.json)"
+use_bun install
+ok "bun $(bun --version)"
+
+step "Dependencies (bun install --frozen-lockfile)"
+bun install --frozen-lockfile
+ok "node_modules matches bun.lock"
 
 cat <<TXT
 
 Ready. Next steps:
   bin/check fast    repo guards + stylelint + unit tests (seconds; run while iterating)
-  bin/check         the pre-PR gate; also requires Docker and registry access
+  bin/check         the pre-PR gate; also requires Docker and registry access (bin/doctor checks)
   bin/dev           the demo site with hot reload at http://127.0.0.1:5173/cybercore-css/
 TXT

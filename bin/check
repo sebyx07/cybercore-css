@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# The gate. CI runs this script (bin/repo-guards fails when it stops), so green here is green there.
+# The gate. CI runs every shard of it (bin/repo-guards fails when one is missing), so green here
+# is green there.
 #
-#   bin/check                 full gate: repo guards, FULL_STEPS, docs, workflow lint, audit and visual tests
-#   bin/check fast            inner loop: repo guards + the FAST_STEPS subset (no demo, no typecheck)
-#   bin/check files <path>…   only the named files: stylelint on .scss, eslint on .ts/.tsx,
-#                             prettier on all of them, vitest on the tests related to them
+#   bin/check                  full gate: every step in the table below
+#   bin/check --shard <name>   one shard of it: static, test, build or visual (CI runs one job each)
+#   bin/check fast             inner loop: the FAST_STEPS (no demo, no typecheck)
+#   bin/check files <path>…    only the named files: stylelint on .scss, eslint on .ts/.tsx,
+#                              prettier on all of them, vitest on the tests related to them
+#   bin/check --list [--shard <name>]   print the steps (shard, step, command) and run nothing
 #
-# Full requires a running Docker daemon and network access (images and npm audit); pipx is optional.
+# Steps run in parallel, one per CPU at most (BIN_CHECK_JOBS=<n> changes that). Each step's output
+# is held back and printed whole when it ends; a table with the timings closes the run.
+# Full requires a running Docker daemon and network access (images, bun audit): bin/doctor checks.
 # Exit: 0 green · 75 environment missing (nothing was graded) · 1 a check failed.
 # Every failure prints the failing command and the command to rerun just that step.
 #
@@ -19,116 +24,256 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
 cd "$ROOT" || exit 1
 
-# The npm scripts each tier runs, in order. FAST_STEPS must be a subset of FULL_STEPS.
-FULL_STEPS=(lint format:check typecheck test validate:icons build check:size check:package)
-FAST_STEPS=(lint:css test)
+names=() shards=() needs=() commands=()
 
-usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
-
-mode="${1:-full}"
-case "$mode" in
-  full | fast) [ "$#" -le 1 ] || { usage >&2; exit 2; } ;;
-  files) shift; [ "$#" -ge 1 ] || { usage >&2; exit 2; } ;;
-  -h | --help)
-    usage
-    printf '\nfull: %s\nfast: %s\n' "${FULL_STEPS[*]}" "${FAST_STEPS[*]}"
-    exit 0
-    ;;
-  *) usage >&2; exit 2 ;;
-esac
-
-failed=()
-
-# run_step <name> <command…> — runs the command, records a failure, keeps going.
-run_step() {
-  local name="$1" status command
-  shift
-  step "$name: $*"
-  "$@"
-  status=$?
-  if [ "$status" -eq 0 ]; then
-    ok "$name"
-  else
-    printf '  ✗ %s (exit %s)\n' "$name" "$status"
-    printf -v command '%q ' "$@"
-    failed+=("$name|${command% }")
-  fi
-  return "$status"
+# gate <step> <shard> <needs> <command…> — adds a step. <needs>: the steps that must be green
+# first, comma-separated and from the same shard, or "-".
+gate() {
+  local command
+  names+=("$1") shards+=("$2") needs+=("$3")
+  shift 3
+  printf -v command '%q ' "$@"
+  commands+=("${command% }")
 }
 
-use_node require
-require_deps
-if [ "$mode" = full ]; then
-  command -v docker >/dev/null 2>&1 || env_missing "docker is not installed" "install Docker for workflow lint and visual tests"
-  docker info >/dev/null 2>&1 || env_missing "docker daemon is unavailable" "start Docker for workflow lint and visual tests"
-fi
+# The full gate, longest chain first. The commands are pinned in bin/repo-guards too, so a step
+# cannot be dropped or weakened here alone.
+full_steps() {
+  gate image visual - scripts/visual.sh --pull
+  gate build:demo visual - bun run --silent build:demo
+  gate visual visual image,build:demo bun run --silent test:visual
+  gate build:css build - bun run --silent build:css
+  gate check:size build build:css bun run --silent check:size
+  gate check:package build build:css bun run --silent check:package
+  gate test test - bun run --silent test
+  gate lint:js static - bun run --silent lint:js
+  gate typecheck static - bun run --silent typecheck
+  gate format:check static - bun run --silent format:check
+  gate zizmor static - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --format=github .github/workflows
+  gate actionlint static - docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+  gate docs static - bin/docs-check
+  gate lint:css static - bun run --silent lint:css
+  gate audit static - bun audit --audit-level=low
+  gate validate:icons static - bun run --silent validate:icons
+  gate guards static - bin/repo-guards
+}
+FAST_STEPS=(guards lint:css test)
 
-case "$mode" in
-  full)
-    run_step guards bin/repo-guards
-    build_ok=false
-    for script in "${FULL_STEPS[@]}"; do
-      if run_step "$script" npm run --silent "$script"; then
-        [ "$script" != build ] || build_ok=true
-      fi
-    done
-    run_step docs bin/docs-check
-    run_step actionlint docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
-    if command -v pipx >/dev/null 2>&1; then
-      run_step zizmor pipx run zizmor==1.33.1 --format=github .github/workflows
-    else
-      run_step zizmor docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --format=github .github/workflows
+usage() { sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; }
+bad_usage() { usage >&2; exit 2; }
+
+# keep <step or shard> <list> <value…> — reduces the table to the steps whose name/shard is named.
+keep() {
+  local by="$1" i value key wanted
+  local all_names=("${names[@]}") all_shards=("${shards[@]}") all_needs=("${needs[@]}") all_commands=("${commands[@]}")
+  shift
+  names=() shards=() needs=() commands=()
+  for i in "${!all_names[@]}"; do
+    if [ "$by" = shard ]; then key="${all_shards[$i]}"; else key="${all_names[$i]}"; fi
+    wanted=false
+    for value in "$@"; do [ "$key" != "$value" ] || wanted=true; done
+    if [ "$wanted" = true ]; then
+      names+=("${all_names[$i]}") shards+=("${all_shards[$i]}")
+      needs+=("${all_needs[$i]}") commands+=("${all_commands[$i]}")
     fi
-    run_step audit npm audit --audit-level=low
-    if [ "$build_ok" = true ]; then
-      run_step visual npm run --silent test:visual
-    else
-      printf '  visual: not run because the build failed\n'
-    fi
-    ;;
-  fast)
-    run_step guards bin/repo-guards
-    for script in "${FAST_STEPS[@]}"; do run_step "$script" npm run --silent "$script"; done
-    ;;
-  files)
-    scss=() js=() all=()
-    for path in "$@"; do
-      [ -e "$path" ] || { echo "bin/check files: no such file: $path" >&2; exit 2; }
-      case "$path" in
-        *.scss) scss+=("$path"); all+=("$path") ;;
-        *.ts | *.tsx | *.js | *.mjs) js+=("$path"); all+=("$path") ;;
-        *.json | *.md | *.yml | *.yaml | *.css | *.html) all+=("$path") ;;
-      esac
-    done
-    if [ "${#scss[@]}" -gt 0 ]; then run_step lint:css npx --no-install stylelint "${scss[@]}"; fi
-    if [ "${#js[@]}" -gt 0 ]; then run_step lint:js npx --no-install eslint "${js[@]}"; fi
-    if [ "${#all[@]}" -gt 0 ]; then
-      run_step format:check npx --no-install prettier --check --ignore-unknown "${all[@]}"
-    fi
-    # `vitest related` runs the tests whose import graph reaches the named files. The CSS tests
-    # compile src/scss/ through Sass, not through imports, so a named .scss runs the whole suite.
-    if [ "${#scss[@]}" -gt 0 ]; then
-      run_step test npx --no-install vitest run
-    else
-      run_step test npx --no-install vitest related --run --passWithNoTests "$@"
-    fi
-    ;;
+  done
+}
+
+# files_steps <path…> — the steps that grade only those files.
+files_steps() {
+  local path scss=() js=() all=()
+  for path in "$@"; do
+    [ -e "$path" ] || { echo "bin/check files: no such file: $path" >&2; exit 2; }
+    case "$path" in
+      *.scss) scss+=("$path"); all+=("$path") ;;
+      *.ts | *.tsx | *.js | *.mjs) js+=("$path"); all+=("$path") ;;
+      *.json | *.md | *.yml | *.yaml | *.css | *.html) all+=("$path") ;;
+    esac
+  done
+  if [ "${#scss[@]}" -gt 0 ]; then gate lint:css files - bunx --no-install stylelint "${scss[@]}"; fi
+  if [ "${#js[@]}" -gt 0 ]; then gate lint:js files - bunx --no-install eslint "${js[@]}"; fi
+  if [ "${#all[@]}" -gt 0 ]; then
+    gate format:check files - bunx --no-install prettier --check --ignore-unknown "${all[@]}"
+  fi
+  # `vitest related` runs the tests whose import graph reaches the named files. The CSS tests
+  # compile src/scss/ through Sass, not through imports, so a named .scss runs the whole suite.
+  if [ "${#scss[@]}" -gt 0 ]; then
+    gate test files - bunx --no-install vitest run
+  else
+    gate test files - bunx --no-install vitest related --run --passWithNoTests "$@"
+  fi
+}
+
+list=false mode=full shard=''
+if [ "${1:-}" = --list ]; then list=true; shift; fi
+case "${1:-}" in
+  '') ;;
+  fast) [ "$#" -eq 1 ] || bad_usage; mode=fast ;;
+  files) [ "$#" -ge 2 ] || bad_usage; mode=files; shift ;;
+  --shard) [ "$#" -eq 2 ] || bad_usage; mode="shard $2" shard="$2" ;;
+  -h | --help) usage; exit 0 ;;
+  *) bad_usage ;;
 esac
 
-if [ "${#failed[@]}" -eq 0 ]; then
-  printf '\nbin/check %s: GREEN\n' "$mode"
+if [ "$mode" = files ]; then files_steps "$@"; else full_steps; fi
+[ "$mode" != fast ] || keep step "${FAST_STEPS[@]}"
+if [ -n "$shard" ]; then
+  known=" ${shards[*]} "
+  keep shard "$shard"
+  [ "${#names[@]}" -gt 0 ] || { echo "bin/check: no shard '$shard'; there are:$(tr ' ' '\n' <<<"$known" | sort -u | tr '\n' ' ')" >&2; exit 2; }
+fi
+
+if [ "$list" = true ]; then
+  for i in "${!names[@]}"; do printf '%s\t%s\t%s\n' "${shards[$i]}" "${names[$i]}" "${commands[$i]}"; done
   exit 0
 fi
 
-printf '\nbin/check %s: FAILED (%s step(s))\n' "$mode" "${#failed[@]}"
-for entry in "${failed[@]}"; do
-  name="${entry%%|*}"
-  command="${entry#*|}"
-  case "$name" in
-    test) rerun='npx vitest run <tests/file.test.ts>   (one file; -t "<name>" for one test)' ;;
-    *) rerun="$command" ;;
+use_node require
+use_bun require
+require_deps
+for i in "${!names[@]}"; do
+  case "${shards[$i]} ${commands[$i]}" in
+    visual\ * | *' docker run '*) require_docker; break ;;
   esac
-  printf '  ✗ %s\n      failing command: %s\n      rerun:           %s\n' "$name" "$command" "$rerun"
 done
-printf '  autofix: "npm run lint:fix" (stylelint, eslint) and "npm run format" (prettier).\n'
+
+# --- Runner: state of step i is pending, running, ok, failed or skipped.
+state=() took=() running=0 failures=0
+for i in "${!names[@]}"; do state+=(pending) took+=(0); done
+jobs="${BIN_CHECK_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
+work="$(mktemp -d)"
+mkfifo "$work/done"
+exec 3<>"$work/done"
+
+# Each step leads its own process group (set -m), so an interrupted gate leaves nothing running.
+# shellcheck disable=SC2317  # called by the traps
+stop_all() {
+  local group groups left tries=0
+  # bash's own job list, not a list kept here: a signal can arrive right after a step was started.
+  groups="$(jobs -pr)"
+  # Again until the groups are gone: a subshell that is just starting can lose a signal. Up to 10 s
+  # for a tool to stop its container, then for good.
+  while [ -n "$groups" ] && [ "$tries" -le 200 ]; do
+    left=''
+    for group in $groups; do
+      if [ "$tries" -lt 200 ]; then kill -TERM -- "-$group"; else kill -KILL -- "-$group"; fi 2>/dev/null &&
+        left+=" $group"
+    done
+    groups="$left" tries=$((tries + 1))
+    [ -z "$groups" ] || sleep 0.05
+  done
+  rm -rf "$work"
+}
+trap stop_all EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Milliseconds; whole seconds on a bash older than 5.
+now() {
+  if [ -n "${EPOCHREALTIME:-}" ]; then
+    local us="${EPOCHREALTIME/[.,]/}"
+    echo "$((us / 1000))"
+  else
+    echo "$((SECONDS * 1000))"
+  fi
+}
+seconds() { printf '%d.%ds' "$(($1 / 1000))" "$(($1 % 1000 / 100))"; }
+
+# blocker <i> — sets $blocker to the first step that i needs and that is not green ('' = none),
+# and $blocker_state to its state.
+find_blocker() {
+  local need j needed="${needs[$1]}"
+  blocker='' blocker_state=''
+  for need in ${needed//,/ }; do
+    for j in "${!names[@]}"; do
+      if [ "${names[$j]}" = "$need" ] && [ "${state[$j]}" != ok ]; then
+        blocker="$need" blocker_state="${state[$j]}"
+        case "$blocker_state" in failed | skipped) return ;; esac
+      fi
+    done
+  done
+}
+
+start_step() {
+  local i="$1"
+  state[i]=running
+  running=$((running + 1))
+  set -m
+  (
+    set +m
+    began="$(now)"
+    eval "${commands[$i]}" >"$work/$i.log" 2>&1 </dev/null
+    code=$?
+    echo "$i $code $(($(now) - began))" >&3
+  ) &
+  set +m
+}
+
+# Starts every step that is ready while there is a free slot, and skips the ones that cannot run.
+# A step comes after the steps it needs, so one pass settles a whole chain.
+start_ready() {
+  local i blocker blocker_state
+  for i in "${!names[@]}"; do
+    [ "${state[$i]}" = pending ] || continue
+    find_blocker "$i"
+    case "$blocker_state" in
+      '') [ "$running" -ge "$jobs" ] || start_step "$i" ;;
+      failed | skipped)
+        state[i]=skipped
+        printf '\n  %s: not run because %s failed\n' "${names[$i]}" "$blocker"
+        ;;
+    esac
+  done
+}
+
+# finish_step <i> <exit code> <ms> — prints the step's whole output, with its verdict.
+finish_step() {
+  local i="$1" code="$2" time
+  running=$((running - 1))
+  took[i]="$3"
+  time="$(seconds "$3")"
+  if [ "$code" -eq 0 ]; then
+    state[i]=ok
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then printf '::group::✔ %s (%s)\n' "${names[$i]}" "$time"; fi
+  else
+    state[i]=failed
+    failures=$((failures + 1))
+  fi
+  step "${names[$i]}: ${commands[$i]}"
+  # shellcheck disable=SC1003  # sed's `$a\`: ends the last line with a newline if it has none
+  sed '$a\' "$work/$i.log"
+  if [ "$code" -eq 0 ]; then
+    ok "${names[$i]} ($time)"
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then echo '::endgroup::'; fi
+  else
+    printf '  ✗ %s (exit %s, %s)\n' "${names[$i]}" "$code" "$time"
+  fi
+}
+
+began="$(now)"
+start_ready
+while [ "$running" -gt 0 ]; do
+  read -r i code ms <&3
+  finish_step "$i" "$code" "$ms"
+  start_ready
+done
+
+if [ "$failures" -eq 0 ]; then verdict=GREEN; else verdict="FAILED ($failures step(s))"; fi
+printf '\nbin/check %s: %s in %s\n' "$mode" "$verdict" "$(seconds "$(($(now) - began))")"
+for i in "${!names[@]}"; do
+  case "${state[$i]}" in ok) mark='✔' ;; failed) mark='✗' ;; *) mark='-' ;; esac
+  printf '  %s %-15s %7s\n' "$mark" "${names[$i]}" "$(if [ "${state[$i]}" = skipped ]; then echo 'not run'; else seconds "${took[$i]}"; fi)"
+done
+[ "$failures" -gt 0 ] || exit 0
+
+echo
+for i in "${!names[@]}"; do
+  [ "${state[$i]}" = failed ] || continue
+  case "${names[$i]}" in
+    test) rerun='bunx vitest run <tests/file.test.ts>   (one file; -t "<name>" for one test)' ;;
+    *) rerun="${commands[$i]}" ;;
+  esac
+  printf '  ✗ %s\n      failing command: %s\n      rerun:           %s\n' "${names[$i]}" "${commands[$i]}" "$rerun"
+done
+printf '  autofix: "bun run lint:fix" (stylelint, eslint) and "bun run format" (prettier).\n'
 exit 1

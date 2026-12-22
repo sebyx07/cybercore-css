@@ -8,7 +8,7 @@
 #
 # Prints what was removed and what was added. Exit: 0 nothing removed · 1 something was removed
 # (breaking: needs a major, or a pre-1.0 minor flagged breaking, and the owner) · 75 environment
-# missing (Node, node_modules, or the registry is unreachable: nothing was compared).
+# missing (Node, bun, node_modules, or the registry is unreachable: nothing was compared).
 set -uo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
@@ -20,6 +20,7 @@ esac
 [ "$#" -le 1 ] || { echo "usage: bin/api-diff [version]" >&2; exit 2; }
 
 use_node require
+use_bun require
 require_deps
 
 name="$(node -p 'require("./package.json").name')"
@@ -27,9 +28,10 @@ base="${1:-latest}"
 work="$ROOT/tmp/api-diff"
 rm -rf "$work" && mkdir -p "$work/published"
 
-step "build this checkout (npm run build:css)"
-npm run --silent build:css || { echo "bin/api-diff: the build failed" >&2; exit 1; }
+step "build this checkout (bun run build:css)"
+bun run --silent build:css || { echo "bin/api-diff: the build failed" >&2; exit 1; }
 
+# npm, not bun: `bun pm pack` packs only the current project.
 step "fetch $name@$base from npm"
 tarball="$(cd "$work" && npm pack --silent "$name@$base" 2>/dev/null | tail -n 1)"
 if [ -z "$tarball" ] || [ ! -f "$work/$tarball" ]; then

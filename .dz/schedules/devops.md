@@ -18,9 +18,10 @@ size or a rate you cannot see is marked `measure first: yes`. Do not fix what is
 ## The axes
 
 1. **Reliable.** Does a change get proved before it ships, and can a bad one be undone?
-   - `bin/check` and CI run the same gate (`ci.yml` runs `bin/check`; the aggregate `CI OK` job
-     needs every other job), and `release.yml` runs that workflow before `npm publish`.
-   - `package-lock.json` is committed and agrees with `package.json`; Node is pinned by `.nvmrc`.
+   - `bin/check` and CI run the same gate (`ci.yml` runs every shard of `bin/check`; the
+     aggregate `CI OK` job needs every other job), and `release.yml` runs that workflow before `npm publish`.
+   - `bun.lock` is committed and agrees with `package.json`; Node is pinned by `.nvmrc`, bun by
+     `package.json` `packageManager`.
    - A bad release can be undone: `RELEASE.md` says how (`npm deprecate` the broken version and
      ship a fixed patch; a published version is never republished).
    - Signals: the same CI job or task failure kind recurring. Report the counts as they stand.

@@ -11,6 +11,8 @@ A class or token is public API from the release that ships it: choose the name o
 
 ## The places a change lives
 
+A new module: `bin/new <component|effect|utility> <name> [--after <module>] [--sass-only]` does rows 1 to 4 (the partial, its three registrations, a test, a demo entry to fill in). By hand:
+
 | # | What | Where |
 |---|---|---|
 | 1 | The SCSS, inside its `@layer` | `src/scss/components/_<name>.scss` (or `effects/`, `utilities/`, the tokens file under `core/`) |
@@ -18,7 +20,7 @@ A class or token is public API from the release that ships it: choose the name o
 | 3 | A test that the class or token is in the built CSS | `tests/` (mirror `tests/css-output.test.ts`) |
 | 4 | A copy-pasteable example | the demo, `demo/src/` (read `demo/CLAUDE.md`) |
 | 5 | The reference for people | `README.md` components overview when it is a new component; `docs/UTILITIES.md` for a utility |
-| 6 | The reference for AI tools | `llms.txt`: a `### <module>` section with a snippet for a new module, then `npm run docs:llms` regenerates its class and token lists |
+| 6 | The reference for AI tools | `llms.txt`: a `### <module>` section with a snippet for a new module, then `bun run docs:llms` regenerates its class and token lists |
 | 7 | The changelog | `CHANGELOG.md`, under `## [Unreleased]` → `### Added` |
 
 ## Rules of the component itself

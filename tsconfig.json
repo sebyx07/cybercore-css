@@ -1,6 +1,6 @@
 {
   // The published icon sources (src/icons), the tests, scripts and root configs.
-  // The demo app has its own project: demo/tsconfig.json. `npm run typecheck` checks both.
+  // The demo app has its own project: demo/tsconfig.json. `bun run typecheck` checks both.
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],

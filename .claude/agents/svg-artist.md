@@ -28,7 +28,7 @@ You design icons for the cybercore-css icon system. Read `src/icons/README.md` f
 ## Deliver
 
 1. Add the definition where its category lives under `src/icons/` (name in kebab-case, category, description, tags), and the individual export.
-2. `npm run validate:icons` and `npx vitest run tests/icons.test.ts`. Both green, or it is not done.
+2. `bun run validate:icons` and `bunx vitest run tests/icons.test.ts`. Both green, or it is not done.
 3. Look at it: `bin/dev --detach`, open `/cybercore-css/icons`, check 16, 24 and 48 px on the dark background, then `bin/stop`.
 4. Report the icon names added or changed, and a line for `CHANGELOG.md` `## [Unreleased]`.
 

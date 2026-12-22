@@ -6,10 +6,10 @@ the release, created only after npm has the package.
 
 ## Cutting a release
 
-1. Bump the version without tagging: `npm version <patch|minor|major> --no-git-tag-version`
+1. Bump the version without tagging: `bun pm version <patch|minor|major> --no-git-tag-version`
    (Semantic Versioning; a prerelease such as `1.0.0-rc.1` is published under the `next`
-   dist-tag and marked as a prerelease on GitHub). This updates `package.json` and
-   `package-lock.json`; commit both.
+   dist-tag and marked as a prerelease on GitHub). This changes one line of `package.json`;
+   `bun.lock` does not hold the version.
 2. In `CHANGELOG.md`, move the `## [Unreleased]` entries into a new
    `## [<version>] - YYYY-MM-DD` section and leave an empty `Unreleased` on top. That
    section's body becomes the GitHub Release notes verbatim, so write it for users. Check it:
@@ -28,9 +28,10 @@ On a push to `main` that touches `package.json` (or a manual run on `main`):
    unpublished version fails the run. When the release is still to be created, the CHANGELOG
    section must exist.
 2. **verify**: runs the whole CI workflow (`ci.yml`) — only if the version is not on npm yet.
-3. **publish**: `npm run build:css`, then
+3. **publish**: `bun run build:css`, then
    `npm publish --provenance --access public --tag <latest|next>` through npm trusted
-   publishing (OIDC, environment `release`, no token). Skipped when the version is already
+   publishing (OIDC, environment `release`, no token; `bun publish` supports neither trusted
+   publishing nor provenance). Skipped when the version is already
    on npm: a published version is never published again.
 4. **github-release**: creates tag `v<version>` and the GitHub Release with the CHANGELOG
    notes, attaching the tarball npm serves plus `cybercore.css` and `cybercore.min.css` from

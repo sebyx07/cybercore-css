@@ -9,7 +9,7 @@
 #   Routes are real paths: /cybercore-css/components, /effects, /utilities, /icons, /docs
 #   Logs (detached): tmp/dx/dev.log
 #
-# Exit 75 = environment missing (Node, node_modules) — run bin/setup.
+# Exit 75 = environment missing (Node, bun, node_modules) — run bin/setup.
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
@@ -32,16 +32,17 @@ if [ -f "$DEV_PID_FILE" ] && kill -0 "$(cat "$DEV_PID_FILE")" 2>/dev/null; then
 fi
 
 use_node require
+use_bun require
 require_deps
 
-vite=(npx --no-install vite --config demo/vite.config.ts --host 127.0.0.1 --port "$port" --strictPort)
+vite=(node_modules/.bin/vite --config demo/vite.config.ts --host 127.0.0.1 --port "$port" --strictPort)
 
 if [ "$detach" = false ]; then
   exec "${vite[@]}"
 fi
 
 mkdir -p "$DX_STATE_DIR"
-# setsid: its own process group, so bin/stop can end npx and the vite it spawned together.
+# setsid: its own process group, so bin/stop can end vite and whatever it spawned together.
 setsid "${vite[@]}" >"$DEV_LOG_FILE" 2>&1 &
 echo "$!" >"$DEV_PID_FILE"
 

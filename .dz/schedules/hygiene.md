@@ -63,7 +63,7 @@ Besides the checkup rules' fields, each handoff carries these; one over any limi
 - **evidence**: at most 10 lines of at most 280 characters each. Up to 8 lines `path:line: the
   code`, one per site; with more sites, a 9th line "and N more sites like it in <directories>".
   The last line starts `measure first:`, `no` with the reason or `yes` with what to measure and
-  how (`npm run build:css`, then `npm run check:size`).
+  how (`bun run build:css`, then `bun run check:size`).
 - **paths**: at most 20 files.
 - **anchor**: the row id, then the worst file or selector, at most 120 characters.
 - **metric**: the number the fix moves, at most 200 characters.

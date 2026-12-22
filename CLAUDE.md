@@ -8,7 +8,7 @@ Reader: every agent run on this repository loads this file as its project brain.
 |---|---|
 | Product | Pure CSS cyberpunk design framework: neon components, effects, utilities, tokens and SVG icons. |
 | Build | Sass sources produce `dist/cybercore.css`; npm package `cybercore-css` is served by jsDelivr and unpkg. |
-| Demo | React and Vite, deployed at https://sebyx07.github.io/cybercore-css/. |
+| Demo | React and Vite, at https://sebyx07.github.io/cybercore-css/. |
 | Repository | Public, default branch `main`, maintained by the developerz.ai agent (`.dz/`); companion: cybercore-charts. |
 
 ## Working rules
@@ -38,28 +38,30 @@ Breaking any of 2, 3 or 6, or raising the browser-support floor, is the owner's 
 |---|---|---|---|
 | tightest | `bin/check files <paths>` | stylelint / eslint / prettier on those files, vitest on what they affect | after each edit; the only tier allowed when agents share the checkout |
 | fast | `bin/check fast` | repo guards + stylelint + unit tests | after a slice works |
-| full | `bin/check` | repo guards, lint, format, typecheck, tests, icon validation, build (CSS + demo), size budget, package check, docs truth check, workflow lint, npm audit and visual regression | once, before the PR |
+| full | `bin/check` | everything: guards, lint, format, types, tests, icons, builds, size, package, docs, workflow lint, audit, screenshots | once, before the PR |
 
-Exit 0 green. **75: prerequisite missing, nothing graded.** Other exits print rerun commands. Do not trust piped exit codes. Full needs a running Docker daemon and registry access, not host pipx. It includes CI's separate workflow lint, audit and visual checks.
+Exit 0 green. **75: prerequisite missing, nothing graded** (`bin/doctor` names the fix). Other exits print rerun commands. Do not trust piped exit codes. Full needs Docker and registry access. Steps run in parallel; CI runs the same gate as shards (`bin/check --shard static|test|build|visual`).
 
 ## Commands
 
 ```bash
-bin/setup                      # Node from .nvmrc (mise or nvm) + npm ci. Idempotent
-bin/dev                        # demo site with hot reload, http://127.0.0.1:5173/cybercore-css/
-PORT=5199 bin/dev --detach     # background server for browser tools; bin/stop ends it
-bin/check [fast|files <paths>] # the gate; --help lists each tier's steps
-bin/api-diff [version]         # classes and tokens removed/added against the published package
-bin/docs-check                 # every class and token named in README, llms.txt, docs/ exists
-bin/repo-guards                # CI parity, agent-surface scan, CLAUDE.md size, package invariants
-npm run build:css              # dist/cybercore.css + dist/cybercore.min.css
-npx vitest run tests/css-output.test.ts          # one test file (-t "<name>" for one test)
-npm run lint:fix && npm run format              # stylelint/eslint autofix, prettier --write
-npm run build && npm run test:visual             # screenshots against baselines (Docker)
-npm run validate:icons         # icon registry rules
+bin/setup                  # Node (.nvmrc) + bun (package.json) + bun install. Idempotent
+bin/doctor                 # what this machine lacks, with the exact fix
+bin/dev                    # demo site with hot reload, http://127.0.0.1:5173/cybercore-css/
+PORT=5199 bin/dev --detach # background server for browser tools; bin/stop ends it
+bin/check [fast|files <paths>] # the gate; --list prints every step
+bin/new <component|effect|utility> <name> # scaffold: partial, registrations, test, demo entry
+bin/api-diff [version]     # classes and tokens removed/added against the published package
+bin/docs-check             # every class and token named in README, llms.txt, docs/ exists
+bin/repo-guards            # CI parity, agent-surface scan, CLAUDE.md size, package invariants
+bun run build:css          # dist/cybercore.css + dist/cybercore.min.css
+bunx vitest run tests/css-output.test.ts # one test file (-t "<name>" for one test)
+bun run lint:fix && bun run format # stylelint/eslint autofix, prettier --write
+bun run build:demo && bun run test:visual # screenshots against baselines (Docker)
+bun run validate:icons     # icon registry rules
 ```
 
-No `.env` or secrets are needed. The full gate needs Docker and registry access; `bin/setup` installs Node dependencies only. Without pipx, zizmor runs in its pinned Docker image.
+bun (pinned in `package.json` `packageManager`) installs and runs scripts; Node runs the tools; npm only packs and publishes. No `.env` or secrets.
 
 ## Layout
 
@@ -72,14 +74,14 @@ src/scss/components/      one partial per component; _kit.scss = shared mixins (
 src/scss/effects/         glitch, neon-border, scanlines, noise, datastream
 src/scss/utilities/       single-purpose helper classes
 src/icons/                SVG icon definitions + TypeScript helpers, shipped as source
-dist/                     build output, NOT committed, built at release
-tests/                    vitest: the SCSS compiles, classes and tokens are in the build, icons are valid
+dist/                     build output, NOT committed
+tests/                    vitest: SCSS compiles, classes and tokens are in the build, icons are valid
 tests/visual/             Playwright screenshots of every demo page
-demo/                     documentation site (React + Vite), deployed to GitHub Pages; not in the package
+demo/                     documentation site; not in the package
 examples/                 standalone HTML previews of dist/
-scripts/                  check-size, check-package, validate-icons, visual.sh, changelog-notes.sh
-bin/                      setup, dev, stop, check, repo-guards, api-diff, docs-check
-docs/                     UTILITIES.md, idea/ (intent, direction), standards/ (rule → guard)
+scripts/                  what package.json scripts and bin/ run (build-css.ts is the CSS build)
+bin/                      the commands above
+docs/                     UTILITIES.md, idea/ (intent), standards/ (rule → guard)
 .github/                  ci.yml, release.yml, deploy.yml, dependabot, issue and PR forms
 .dz/                      developerz.ai maintainer policy, reviewer prompt, scheduled briefs
 llms.txt                  class and token reference for AI tools that use the framework
@@ -91,25 +93,25 @@ Merging a `package.json` version bump to `main` is the release: `release.yml` pr
 
 ## Preventive rules (these bite before any symptom appears)
 
-- **A partial nothing loads ships nothing.** Register it in the group `_index.scss`, `abstracts/_manifest.scss` and (unless `$sass-only`) `cybercore.scss`, in cascade order. Guard: `tests/css-modules.test.ts`. Moving a module out of the entry removes its classes from the CDN build: breaking.
+- **A partial nothing loads ships nothing.** `bin/new` registers it in the group `_index.scss`, `abstracts/_manifest.scss` and (unless `$sass-only`) `cybercore.scss`, in cascade order. Guard: `tests/css-modules.test.ts`. Moving a module out of the entry removes its classes from the CDN build: breaking.
 - **Unlayered CSS outranks every layer**, including users' layered overrides. Never write a rule outside `@layer`.
 - **Hardcoded values break theming.** Colour, spacing, type, radius, duration and z-index come from tokens (`var(--…)`); `data-theme` and user overrides only reach what reads them. No token for the value → add the token.
 - **Duration tokens alone do not stop a keyframe loop.** An infinite animation needs its own reduced-motion rule (`animation: none`) at the end of the partial.
 - **`:focus` is not `:focus-visible`**, and `outline: none` without a replacement removes the ring for keyboard users. Use the kit's focus-ring mixin.
 - **Overlay effects must not eat input.** Scanlines, noise and datastream layers are `pointer-events: none` and sit under focus rings.
 - **Versioned URLs follow `package.json`.** Every `cybercore-css@x.y.z` in `README.md` and `llms.txt` equals the package version (guard: `bin/repo-guards`); the demo's snippet and SRI hash come from `demo/src/data/cdn.json`, rewritten by `node demo/scripts/sync-cdn.mjs` after a release is on npm.
-- **Docs are part of the change.** A class, token or usage change updates `llms.txt` (lists: `npm run docs:llms`), the demo docs (`demo/src/data/`), `docs/UTILITIES.md` for utilities, and `CHANGELOG.md` `## [Unreleased]`, in the same pull request. A doc naming a class or token that does not exist fails `bin/docs-check`.
+- **Docs are part of the change.** A class, token or usage change updates `llms.txt` (lists: `bun run docs:llms`), the demo docs (`demo/src/data/`), `docs/UTILITIES.md` for utilities, and `CHANGELOG.md` `## [Unreleased]`, in the same pull request. A doc naming a class or token that does not exist fails `bin/docs-check`.
 - **Agent-read files are code.** `CLAUDE.md`, `.claude/`, `.dz/`, `.mcp.json`, `llms.txt`: no HTML comments, no invisible characters; this file stays under 12,000 characters (`bin/repo-guards`).
 
 ## Never
 
-- **No git worktrees.** No `git worktree add`, no `isolation: worktree`. One checkout; parallel agents get disjoint file sets, run only `bin/check files <their paths>`, and do no git at all. The coordinator owns git.
+- **No git worktrees.** No `git worktree add`, no `isolation: worktree`. One checkout; parallel agents get disjoint file sets, run only `bin/check files <their paths>`, and do no git: the coordinator owns it.
 - **Stage by path.** `git add <paths>`, never `-A` or `.`. Never `git stash` (one shared stack), never force-push `main`.
 - **Never publish or tag by hand.** No `npm publish`, `npm version` with a tag, `git tag`, `gh release create`. Release = merge the version bump. A published version is never republished.
 - **Never commit `dist/`**, a secret, or an npm token (publishing is OIDC).
 - **No runtime dependency, no shipped JavaScript**, no framework wrappers, no remote `url()` / `@import` / font in the framework.
 - **No renamed or removed class or token**, changed layer order or raised browser floor without the owner.
-- **No weakened gate**: see Coding rules.
+- **No weakened gate**: see Working rules.
 
 ## PR conventions
 

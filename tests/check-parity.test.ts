@@ -1,173 +1,234 @@
+// bin/repo-guards, § Parity and § Toolchain: the shards ci.yml runs are the whole gate, and
+// nothing can be dropped, skipped or forgiven silently. Each case runs the real script on a copy
+// of the files it reads, with one thing broken.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
 
-const check = readFileSync('bin/check', 'utf8');
-const guards = readFileSync('bin/repo-guards', 'utf8');
-const parity = guards.match(/^# These commands[^\n]*\n([\s\S]+?)^# steps <array name>/m)?.[1];
-if (!parity) {
-  throw new Error('Could not locate the full-tier parity guard');
-}
+import { afterEach, describe, expect, it } from 'vitest';
 
-const zizmorImage =
-  'ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516';
+const CHECK = 'bin/check';
+const CI = '.github/workflows/ci.yml';
+const RELEASE = '.github/workflows/release.yml';
+const FILES = [
+  CHECK,
+  'bin/_dx.sh',
+  'bin/repo-guards',
+  '.dz/maintainer/reviewer.md',
+  '.github/workflows',
+  'CLAUDE.md',
+  'README.md',
+  'bun.lock',
+  'llms.txt',
+  'package.json',
+];
 
-function runParity(source: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'cybercore-parity-'));
-  try {
-    mkdirSync(join(dir, 'bin'));
-    writeFileSync(join(dir, 'bin/check'), source);
-    return execFileSync(
-      'bash',
-      [
-        '-c',
-        `set -uo pipefail
-uncommented() { grep -vE '^[[:space:]]*#' "$1"; }
-fail() { printf 'FAIL: %s\\n%s\\n' "$1" "$2"; }
-${parity}`,
-      ],
-      { cwd: dir, encoding: 'utf8' }
-    );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
+const dirs: string[] = [];
 
-describe('full gate parity', () => {
-  it('accepts the actual commands, including the quoted Docker mounts', () => {
-    expect(runParity(check)).toBe('');
-  });
-
-  for (const name of ['actionlint', 'zizmor', 'audit', 'visual']) {
-    it(`rejects ${name} when removed or moved outside the full tier`, () => {
-      const line = check
-        .split('\n')
-        .find((entry) => entry.trimStart().startsWith(`run_step ${name} `));
-      if (!line) {
-        throw new Error(`Could not locate the ${name} command in bin/check`);
-      }
-      const missing = `bin/check full tier is missing a required CI gate: ${name}`;
-      const removed = check.replace(line, '');
-      expect(runParity(removed)).toContain(missing);
-      expect(runParity(check.replace(line, `    # ${line.trim()}`))).toContain(missing);
-      expect(runParity(removed.replace('  fast)\n', `  fast)\n${line}\n`))).toContain(missing);
-    });
-  }
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-// Isolate check's dispatch and failure handling from Node setup, installs and the Docker daemon.
-function runCheck(failure = '', mode = 'full') {
-  const dir = mkdtempSync(join(tmpdir(), 'cybercore check-'));
-  try {
-    mkdirSync(join(dir, 'bin'));
-    const write = (name: string, body: string) => {
-      writeFileSync(join(dir, 'bin', name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
-    };
-    writeFileSync(join(dir, 'bin/check'), check);
-    const helpers = `ROOT=$PWD
-use_node() { :; }
-require_deps() { :; }
-env_missing() { printf '%s\\n' "$1" >&2; exit 75; }
-step() { :; }
-ok() { :; }`;
-    const docker = `if [ "$1" = info ]; then exit 0; fi
-printf 'docker argument: <%s>\\n' "$@"
-case "$*" in
-  *rhysd/actionlint:*) [ "$FAILURE" != actionlint ] || exit 14 ;;
-  *ghcr.io/zizmorcore/zizmor:*) [ "$FAILURE" != zizmor ] || exit 14 ;;
-esac`;
-    const npm = `printf 'npm command: %s\\n' "$*"
-[ "$*" != 'run --silent build' ] || [ "$FAILURE" != build ]`;
-    write('_dx.sh', helpers);
-    write('dirname', 'printf "%s\\n" "${1%/*}"');
-    write('id', 'case "$1" in -u) echo 1001 ;; -g) echo 1002 ;; *) exit 2 ;; esac');
-    write('repo-guards', 'exit 0');
-    write('docs-check', 'exit 0');
-    if (mode === 'full') write('docker', docker);
-    write('npm', npm);
-    write('npx', 'exit 0');
-    const result = spawnSync(
-      '/bin/bash',
-      ['bin/check', mode, ...(mode === 'files' ? ['bin/check'] : [])],
-      {
-        cwd: dir,
-        encoding: 'utf8',
-        env: { PATH: join(dir, 'bin'), FAILURE: failure },
-      }
-    );
-    if (result.error) {
-      throw result.error;
-    }
-    const rerun = result.stdout.match(/rerun:\s+(docker run[^\n]+)/)?.[1];
-    const replay = rerun
-      ? spawnSync('/bin/bash', ['-c', rerun], {
-          cwd: dir,
-          encoding: 'utf8',
-          env: { PATH: join(dir, 'bin'), FAILURE: '' },
-        })
-      : undefined;
-    return { ...result, dir: realpathSync(dir), replay };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+/** Runs the guards on a copy of the repository's files, after `edit` changed some of them. */
+function guard(edit: Record<string, (source: string) => string> = {}, extra: string[] = []) {
+  const root = mkdtempSync(join(tmpdir(), 'cybercore parity-'));
+  dirs.push(root);
+  for (const file of FILES) cpSync(file, join(root, file), { recursive: true });
+  symlinkSync('CLAUDE.md', join(root, 'AGENTS.md'));
+  for (const file of extra) writeFileSync(join(root, file), '');
+  for (const [file, change] of Object.entries(edit)) {
+    const source = readFileSync(join(root, file), 'utf8');
+    const changed = change(source);
+    expect(changed, `the edit of ${file} changes nothing`).not.toBe(source);
+    writeFileSync(join(root, file), changed);
   }
+  execFileSync('git', ['init', '--quiet'], { cwd: root });
+  return spawnSync('bash', ['bin/repo-guards'], { cwd: root, encoding: 'utf8' });
 }
 
-describe('full gate dispatch without host pipx', () => {
-  for (const mode of ['fast', 'files']) {
-    it(`runs ${mode} without Docker or pipx on PATH`, () => {
-      const { status, stdout, stderr } = runCheck('', mode);
-      expect(status, stderr).toBe(0);
-      expect(stdout).toContain(`bin/check ${mode}: GREEN`);
-    });
-  }
+/** Expects the guards to fail and to say `message`. */
+function rejects(edit: Record<string, (source: string) => string>, message: string) {
+  const { status, stdout } = guard(edit);
+  expect(stdout).toContain(message);
+  expect(status).toBe(1);
+}
 
-  for (const lint of ['actionlint', 'zizmor']) {
-    it(`prints a runnable ${lint} command when the checkout path contains spaces`, () => {
-      const { dir, status, replay } = runCheck(lint);
-      expect(status).toBe(1);
-      expect(replay?.status).toBe(0);
-      expect(replay?.stdout).toContain(`docker argument: <${dir}:/repo:ro>`);
-    });
-  }
+const listed = execFileSync('bash', [CHECK, '--list'], { encoding: 'utf8' })
+  .trim()
+  .split('\n')
+  .map((line) => line.split('\t') as [shard: string, step: string, command: string]);
+const steps = listed.map(([, step]) => step);
+const shards = [...new Set(listed.map(([shard]) => shard))];
 
-  it('runs the pinned zizmor command and visual after build', () => {
-    const { dir, status, stdout, stderr } = runCheck();
-    expect(status, stderr).toBe(0);
-    const args = [
-      'run',
-      '--rm',
-      '--user',
-      '1001:1002',
-      '-e',
-      'HOME=/tmp',
-      '-v',
-      `${dir}:/repo:ro`,
-      '-w',
-      '/repo',
-      zizmorImage,
-      '--format=github',
-      '.github/workflows',
-    ];
-    expect(stdout).toContain(args.map((arg) => `docker argument: <${arg}>`).join('\n'));
-    expect(stdout).toMatch(
-      /npm command: run --silent build\n[\s\S]*npm command: run --silent test:visual/
+/** The line of bin/check that defines a step. */
+function definition(source: string, step: string): string {
+  const line = source.split('\n').find((entry) => entry.trim().startsWith(`gate ${step} `));
+  if (!line) throw new Error(`bin/check does not define ${step}`);
+  return line;
+}
+
+describe('the full gate in bin/check', () => {
+  it('is accepted as it stands', () => {
+    const { status, stdout } = guard();
+    expect(status, stdout).toBe(0);
+  });
+
+  /** The steps the guards name as lost after `edit`. */
+  function lost(edit: (source: string) => string): string[] {
+    const { status, stdout } = guard({ [CHECK]: edit });
+    expect(status).toBe(1);
+    const named = /these steps of the full gate: (.*)/.exec(stdout)?.[1] ?? '';
+    return named.trim().split(' ').sort();
+  }
+  const edited = (source: string, change: (line: string, step: string) => string) =>
+    steps.reduce((text, step) => {
+      const line = definition(text, step);
+      return text.replace(line, () => change(line, step));
+    }, source);
+
+  it('cannot lose a step', () => {
+    expect(lost((s) => s.replace(definition(s, 'audit'), ''))).toEqual(['audit']);
+    expect(lost((s) => s.replace(definition(s, 'audit'), (line) => `# ${line}`))).toEqual([
+      'audit',
+    ]);
+    // Defined, but nothing reaches it.
+    const dead = (source: string) => edited(source, (line) => `false && ${line.trim()}`);
+    expect(lost((s) => dead(s))).toEqual([...steps].sort());
+  });
+
+  it('cannot keep the name of a step with a weaker command', () => {
+    const weak = (source: string) => edited(source, (_, step) => `  gate ${step} static - true`);
+    expect(lost(weak)).toEqual([...steps].sort());
+    const forgiving = (s: string) => s.replace('--audit-level=low', '--audit-level=critical');
+    expect(lost(forgiving)).toEqual(['audit']);
+  });
+
+  it('cannot gain a step that the guards do not pin', () => {
+    rejects(
+      { [CHECK]: (s) => s.replace('  gate guards ', '  gate extra static - true\n  gate guards ') },
+      'does not pin: extra'
     );
   });
 
-  it('fails on zizmor findings and still runs audit and visual', () => {
-    const { status, stdout, stderr } = runCheck('zizmor');
-    expect(status, stderr).toBe(1);
-    expect(stdout).toContain('zizmor (exit 14)');
-    expect(stdout).toContain('npm command: audit --audit-level=low');
-    expect(stdout).toContain('npm command: run --silent test:visual');
+  it('is what `bun run check` runs, through scripts that exist', () => {
+    rejects(
+      { 'package.json': (s) => s.replace('"check": "bin/check"', '"check": "bin/check fast"') },
+      '"check" script is not the gate'
+    );
+    rejects({ 'package.json': (s) => s.replace('"typecheck":', '"types":') }, 'bun run typecheck');
+  });
+});
+
+describe('the shards in ci.yml', () => {
+  const matrix = `shard: [${shards.join(', ')}]`;
+
+  it.each(shards)('cannot lose the shard %s', (shard) => {
+    const others = shards.filter((name) => name !== shard).join(', ');
+    const dropped = listed.filter(([name]) => name === shard).map(([, step]) => step);
+    const { status, stdout } = guard({
+      // The order in the file is free; compare as sets.
+      [CI]: (s) => s.replace(/shard: \[.*\]/, `shard: [${others}]`),
+    });
+    expect(status).toBe(1);
+    const named = /do not add up to the full gate; not run: (.*)/.exec(stdout)?.[1]?.trim();
+    expect(named?.split(' ').sort()).toEqual([...dropped].sort());
   });
 
-  it('does not run visual after a failed build', () => {
-    const { status, stdout, stderr } = runCheck('build');
-    expect(status, stderr).toBe(1);
-    expect(stdout).toContain('visual: not run because the build failed');
-    expect(stdout).not.toContain('npm command: run --silent test:visual');
+  it('cannot leave a new shard out', () => {
+    rejects(
+      { [CHECK]: (s) => s.replace('gate docs static', 'gate docs prose') },
+      'do not add up to the full gate; not run: docs'
+    );
+  });
+
+  it.each<[string, (source: string) => string]>([
+    ['a smaller tier', (s) => s.replace('bin/check --shard "$SHARD"', 'bin/check fast')],
+    ['a forgiven exit code', (s) => s.replace('--shard "$SHARD"', '--shard "$SHARD" || true')],
+    ['a comment', (s) => s.replace('run: bin/check', '# run: bin/check')],
+    ['a fixed shard', (s) => s.replace('${{ matrix.shard }}\n        run', 'static\n        run')],
+  ])('cannot run %s instead of the gate', (_name, change) => {
+    rejects({ [CI]: change }, 'does not run the gate');
+  });
+
+  it.each<[string, (source: string) => string]>([
+    ['a skipped gate', (s) => s.replace("outputs.code != 'false'", "outputs.code == 'true'")],
+    ['a skipped job', (s) => s.replace('    strategy:', '    if: false\n    strategy:')],
+    [
+      'a tolerated failure',
+      (s) => s.replace('    strategy:', '    continue-on-error: true\n    strategy:'),
+    ],
+    [
+      'an excluded shard',
+      (s) => s.replace(/( *)(shard: \[.*\])/, '$1$2\n$1exclude: [{ shard: test }]'),
+    ],
+  ])('cannot have %s', (_name, change) => {
+    rejects({ [CI]: change }, 'could skip or forgive a shard');
+  });
+
+  it('are all behind CI OK, with any other job', () => {
+    rejects(
+      { [CI]: (s) => s.replace('needs: [gate]', 'needs: []') },
+      "does not wait for the job 'gate'"
+    );
+    rejects(
+      { [CI]: (s) => s.replace('\n  ci-ok:', '\n  extra:\n    runs-on: ubuntu-24.04\n\n  ci-ok:') },
+      "does not wait for the job 'extra'"
+    );
+    rejects({ [CI]: (s) => s.replace('name: CI OK', 'name: Done') }, "no job named 'CI OK'");
+  });
+
+  it('match the matrix these tests edit', () => {
+    const inFile = /shard: \[(.*)\]/.exec(readFileSync(CI, 'utf8'))?.[1]?.split(', ');
+    expect(inFile?.sort(), matrix).toEqual([...shards].sort());
+  });
+});
+
+describe('the release and the toolchain', () => {
+  it('cannot publish without the gate, or with a token', () => {
+    rejects(
+      {
+        [RELEASE]: (s) =>
+          s.replace('uses: ./.github/workflows/ci.yml', 'uses: ./.github/workflows/x.yml'),
+      },
+      'publishes without the gate'
+    );
+    rejects({ [RELEASE]: (s) => `${s}\n# x\nenv: NPM_TOKEN\n` }, 'uses an npm token');
+  });
+
+  it.each(['package-lock.json', 'yarn.lock'])('cannot have %s beside bun.lock', (lockfile) => {
+    const { status, stdout } = guard({}, [lockfile]);
+    expect(stdout).toContain('a second lockfile');
+    expect(status).toBe(1);
+  });
+
+  it('cannot pin bun loosely or twice', () => {
+    rejects(
+      { 'package.json': (s) => s.replace(/"bun@[\d.]+"/, '"bun@latest"') },
+      'does not pin bun'
+    );
+    rejects(
+      { [CI]: (s) => s.replace('bun-version-file: package.json', "bun-version: '1.5.0'") },
+      `${CI} sets up bun without`
+    );
+  });
+
+  const workflows = readdirSync('.github/workflows').filter((file) =>
+    readFileSync(join('.github/workflows', file), 'utf8').includes('oven-sh/setup-bun@')
+  );
+  it.each(workflows)('cannot cache the bun that %s downloads', (file) => {
+    const workflow = `.github/workflows/${file}`;
+    rejects(
+      { [workflow]: (s) => s.replace(/^ *no-cache: true\n/m, '') },
+      `${workflow} sets up bun`
+    );
   });
 });

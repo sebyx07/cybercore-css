@@ -8,10 +8,11 @@
   valid); Playwright screenshots of every demo page (`tests/visual/`, run in a pinned Docker image
   by `scripts/visual.sh`).
 - **Lint and format:** stylelint (BEM pattern, property order), ESLint, Prettier, `tsc`.
-- **Toolchain:** Node 24 (`.nvmrc`), npm with `package-lock.json`. Using the package needs no
-  Node.
-- **Gate:** `bin/check` locally and the `CI OK` job in `.github/workflows/ci.yml`, which runs the
-  same `bin/check` plus workflow lint, `npm audit` and the visual suite.
+- **Toolchain:** bun installs the dependencies (`bun.lock`) and runs the scripts, at the version in
+  `package.json` `packageManager`; Node 24 (`.nvmrc`) is the runtime of the tools. npm only packs and
+  publishes. Using the package needs neither.
+- **Gate:** `bin/check` locally; in CI the same steps as four parallel shards
+  (`bin/check --shard <name>`, `.github/workflows/ci.yml`), then the `CI OK` job.
 - **Runtime dependencies:** none, by rule (`bin/repo-guards`).
 
 Exact versions are in `package.json`; Dependabot keeps them current.

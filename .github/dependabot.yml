@@ -1,47 +1,36 @@
 version: 2
 # Weekly, grouped, quiet (owner, 2026-11-26: "not so damn much daily prs"): every ecosystem on
-# Monday, minor+patch as ONE pull request per ecosystem, security updates batched into one more per
-# ecosystem, majors individually, at most 3 open version-update PRs per ecosystem (security updates
-# open when an alert fires, under Dependabot's own separate cap). A maintainer (human or agent)
-# merges them on a green "CI OK"; there is no auto-merge workflow.
+# Monday, minor+patch as ONE pull request per ecosystem, majors individually, at most 3 open
+# version-update PRs per ecosystem (security updates for actions are batched into one more, and open
+# when an alert fires, under Dependabot's own separate cap). A maintainer (human or agent) merges
+# them on a green "CI OK"; there is no auto-merge workflow.
 #
 # cooldown: a release must be 14 days old before it is proposed, so broken or compromised
-# releases are usually yanked first. Security updates skip it, and so do typescript and the
-# typescript-eslint packages (reason at the npm entry); those batch in their own group, so npm
-# can open two minor+patch pull requests a week (npm-typescript and npm-minor), not one.
+# releases are usually yanked first (bunfig.toml applies the same age to versions resolved by hand).
 #
-# The Playwright Docker image pinned in ci.yml and scripts/visual.sh is not tracked here:
-# bump it together with @playwright/test (same version), then re-render the baselines.
+# Dependabot opens no security updates for the bun ecosystem. `bun audit` in the gate stands in: an
+# advisory for any package in bun.lock turns the next pull request red, Dependabot's own weekly one
+# at the latest. The fix is `bun audit fix`.
+#
+# The Playwright Docker image pinned in scripts/visual.sh is not tracked here: bump it together
+# with @playwright/test (same minor version), then re-render the baselines.
 updates:
-  - package-ecosystem: npm
+  - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
       day: monday
     cooldown:
       default-days: 14
-      # Dependabot also hands the cooldown to npm as --min-release-age, for the whole tree, unless
-      # every package in the update is excluded. typescript-eslint ships weekly and its packages
-      # require each other at ^<latest>, so a locked release younger than 14 days cannot resolve
-      # and every typescript / typescript-eslint update failed (ETARGET). Those three skip it, in
-      # their own group (listed first, so it takes them): a batch mixed with cooldown packages
-      # would turn the gate back on.
-      exclude: ['typescript', 'typescript-eslint', '@typescript-eslint/*']
     open-pull-requests-limit: 3
     ignore:
-      # typescript-eslint (latest 8.74.0) peers typescript <6.1.0, so a TypeScript 7 bump fails CI.
+      # typescript-eslint (latest 8.77.0) peers typescript <6.1.0, so a TypeScript 7 bump fails CI.
       # Re-enable when typescript-eslint's peerDependencies accept typescript 7.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
     groups:
-      npm-typescript:
-        patterns: ['typescript', 'typescript-eslint', '@typescript-eslint/*']
+      bun-minor:
         update-types: ['minor', 'patch']
-      npm-minor:
-        update-types: ['minor', 'patch']
-      npm-security:
-        applies-to: security-updates
-        patterns: ['*']
 
   - package-ecosystem: github-actions
     directory: /

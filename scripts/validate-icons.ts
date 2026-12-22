@@ -1,6 +1,6 @@
 /**
  * Icon Validation Script
- * Run with: npm run validate:icons
+ * Run with: bun run validate:icons
  *
  * Validates all icons in the registry for:
  * - Correct SVG structure
