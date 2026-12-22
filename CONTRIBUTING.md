@@ -25,7 +25,7 @@ bin/check          # the same gate CI runs: guards, linters, formatting, types, 
 
 `bin/check fast` is the quick version while you iterate, and `bin/check --help` lists what each mode runs. If something fails, the last lines name the failing command and how to rerun only that step. `bun run lint:fix` and `bun run format` fix most style complaints for you. Exit code 75 means your environment is missing something (`bin/doctor` says what, and the fix), not that your change is wrong. The full gate also needs Docker, for the screenshots and the workflow lint.
 
-No bash? `bun install`, then `bun run lint && bun run test && bun run build` covers most of it.
+No bash? `bun install`, then `bun run lint && bun run typecheck && bun run build` covers a good part; the unit tests and the rest of the gate need bash, and CI runs them on your pull request.
 
 Stuck on a failing check you cannot make sense of? Open the pull request anyway as a draft and say where you are stuck. The maintainer can help finish it.
 

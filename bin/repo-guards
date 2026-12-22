@@ -2,11 +2,11 @@
 # Repository guards that need no Node and no node_modules. bin/check runs them (full and fast),
 # and through it the CI gate.
 #
-#   1. Parity: the shards ci.yml runs add up to the whole gate (every step of bin/check, compared
-#      with the steps and commands pinned below), nothing in ci.yml skips or forgives a shard, and
-#      the aggregate "CI OK" job waits for every other job; release.yml still proves the commit
-#      before it publishes. Otherwise "green locally" stops meaning "green in CI", or an unproved
-#      commit is published to npm.
+#   1. Parity: the shards ci.yml runs add up to the whole gate (every step of bin/check, with the
+#      commands and package.json scripts pinned below), nothing in ci.yml skips or forgives a
+#      shard, and the aggregate "CI OK" job waits for every other job; in release.yml only a job
+#      that waits for that same workflow publishes. Otherwise "green locally" stops meaning "green
+#      in CI", or an unproved commit is published to npm.
 #   2. Toolchain: one lockfile (bun.lock), one place that pins bun (package.json "packageManager"),
 #      and no cache for the bun that CI downloads (release.yml runs that chain).
 #   3. Agent surface: the files an agent reads as instructions (CLAUDE.md, AGENTS.md, .claude/,
@@ -44,12 +44,23 @@ uncommented() { [ -f "$1" ] && grep -vE '^[[:space:]]*#' "$1"; }
 # and trips pipefail: true when a line matches the extended regex $1.
 matches() { [ "$(grep -cE "$1")" -gt 0 ]; }
 
+# job <file> <job id> — that job's block of a workflow (jobs are the keys two spaces deep).
+job() { uncommented "$1" | awk -v start="  $2:" '/^  [^ ]/ { on = ($0 == start) } on'; }
+
 # 1. Parity.
 [ -f "$ci" ] || fail "$ci is missing" "The gate has no CI: restore the workflow."
 [ -f "$release" ] || fail "$release is missing" "Merging a package.json version bump is the release; without the workflow nothing publishes."
 if [ -f "$release" ]; then
-  uncommented "$release" | matches 'uses:[[:space:]]*\./\.github/workflows/ci\.yml[[:space:]]*$' ||
-    fail "$release publishes without the gate" "It must call ci.yml (uses: ./.github/workflows/ci.yml) before npm publish."
+  # A job with needs and no always(), failure() or cancelled() in its condition runs only when all
+  # of them succeeded.
+  publish="$(job "$release" publish)"
+  if ! grep -qxF '    needs: [version, verify]' <<<"$publish" ||
+    ! grep -qxF "    if: needs.version.outputs.publish == 'true'" <<<"$publish" ||
+    ! grep -qxF '    uses: ./.github/workflows/ci.yml' <<<"$(job "$release" verify)"; then
+    fail "$release can publish without the gate" "The job 'publish' needs: [version, verify] and if: needs.version.outputs.publish == 'true', and the job 'verify' uses: ./.github/workflows/ci.yml."
+  fi
+  [ "$(uncommented "$release" | grep -cE '(npm|bun) publish')" = "$(grep -cE '(npm|bun) publish' <<<"$publish")" ] ||
+    fail "$release can publish without the gate" "Only the job 'publish' may run npm publish: it is the one that waits for verify."
   uncommented "$release" | matches 'NPM_TOKEN|NODE_AUTH_TOKEN' &&
     fail "$release uses an npm token" "Publishing is npm trusted publishing (OIDC, id-token: write): no token secret."
 fi
@@ -63,11 +74,28 @@ pin() {
   printf -v command '%q ' "$@"
   required+="$step"$'\t'"${command% }"$'\n'
 }
+# package.json's "scripts", as written there. A script that calls another one: pin that one too.
+scripts="$(sed -n '/^  "scripts": {$/,/^  }/p' package.json)"
+# pin_script <step> <script> <its body in package.json> — the step runs that script, and the script
+# still does its work. Changing a script on purpose changes it here too.
+pin_script() {
+  pin "$1" bun run --silent "$2"
+  [ "$(sed -nE "s/^    \"$2\": \"(.*)\",?\$/\\1/p" <<<"$scripts")" = "$3" ] ||
+    fail "package.json's \"$2\" script is not what the gate pins" "bin/check runs it as the step $1. Restore: \"$2\": \"$3\"
+Or, when the change is meant, change the same text in bin/repo-guards."
+}
 pin image scripts/visual.sh --pull
-for script in build:demo build:css check:size check:package test lint:js typecheck format:check lint:css validate:icons; do
-  pin "$script" bun run --silent "$script"
-done
-pin visual bun run --silent test:visual
+pin_script build:demo build:demo 'vite build --config demo/vite.config.ts'
+pin_script build:css build:css 'node scripts/build-css.ts'
+pin_script check:size check:size 'node scripts/check-size.ts'
+pin_script check:package check:package 'node scripts/check-package.ts'
+pin_script test test 'vitest run'
+pin_script lint:js lint:js 'eslint .'
+pin_script typecheck typecheck 'tsc -p tsconfig.json && tsc -p demo/tsconfig.json && tsc -p demo/tsconfig.node.json'
+pin_script format:check format:check 'prettier --check \"**/*.{ts,tsx,js,mjs,scss,json,md,yml,yaml}\"'
+pin_script lint:css lint:css 'stylelint \"src/scss/**/*.scss\"'
+pin_script validate:icons validate:icons 'tsx scripts/validate-icons.ts'
+pin_script visual test:visual 'scripts/visual.sh'
 pin docs bin/docs-check
 pin guards bin/repo-guards
 pin audit bun audit --audit-level=low
@@ -87,11 +115,7 @@ extra="$(only_in_first "$full" "$required")"
 [ -z "$extra" ] ||
   fail "bin/check runs steps that bin/repo-guards does not pin: $extra" "Pin the same step and command in bin/repo-guards, so it cannot be dropped later."
 
-# The scripts those steps name exist, and `bun run check` is the same gate.
-for script in $(printf '%s' "$required" | sed -nE 's/^[^\t]*\tbun run --silent ([a-z:]+)$/\1/p'); do
-  grep -qE "^[[:space:]]*\"$script\"[[:space:]]*:" package.json ||
-    fail "bin/check runs 'bun run $script' but package.json has no such script" "Restore the script."
-done
+# `bun run check` is the same gate.
 grep -qE '^[[:space:]]*"check"[[:space:]]*:[[:space:]]*"bin/check"' package.json ||
   fail "package.json's \"check\" script is not the gate" 'Restore "check": "bin/check".'
 
@@ -109,13 +133,29 @@ if [ -f "$ci" ]; then
   [ -z "$missing" ] ||
     fail "the shards in $ci do not add up to the full gate; not run: $missing" "The matrix 'shard: [...]' must name every shard of 'bin/check --list'."
 
-  # Nothing may skip or forgive a shard. The one allowed skip is the visual shard on a docs-only
-  # change, and it needs an explicit 'false': an empty or failed detection runs the gate.
-  loose="$(uncommented "$ci" | grep -nE '^[[:space:]]*(-[[:space:]]+)?(if|continue-on-error|exclude|max-parallel):' |
-    grep -vE "if: (matrix\.shard == 'visual'|steps\.changes\.outputs\.code != 'false'|failure\(\) && matrix\.shard == 'visual'|always\(\))[[:space:]]*\$")"
-  [ -z "$loose" ] ||
-    fail "$ci has a condition that could skip or forgive a shard" "$loose
-Allowed: the docs-only skip of the visual shard, the failure report and always() on CI OK."
+  # Nothing may skip or forgive a shard: every condition in the file, with the job or step it is on,
+  # must be one of these, and each of these must be there. On a docs-only change the visual job does
+  # nothing. That takes an explicit 'false': an empty or failed detection runs the gate. Without
+  # always(), CI OK would be skipped after a failure, and GitHub counts a skipped check as passed.
+  conditions="$(uncommented "$ci" | sed -n '/^jobs:/,$p' | awk '
+    /^  [^ ]/ { owner = $1; sub(/:$/, "", owner) }
+    /^      - / { owner = $0; sub(/^      - (name: )?/, "", owner) }
+    /^ *(- )?["\047]?(if|continue-on-error|exclude|include|max-parallel)["\047]? *:/ {
+      sub(/^ *(- )?/, ""); print owner " | " $0
+    }' | LC_ALL=C sort)"
+  allowed="$(LC_ALL=C sort <<TXT
+Is this change docs only? | if: matrix.shard == 'visual'
+Set up bun | if: steps.changes.outputs.code != 'false'
+Set up Node | if: steps.changes.outputs.code != 'false'
+Install dependencies | if: steps.changes.outputs.code != 'false'
+Gate | if: steps.changes.outputs.code != 'false'
+Upload the report (diffs) on failure | if: failure() && matrix.shard == 'visual'
+ci-ok | if: always()
+TXT
+)"
+  [ "$conditions" = "$allowed" ] ||
+    fail "$ci has a condition that could skip or forgive a shard" "$(diff <(echo "$allowed") <(echo "$conditions") | sed -n 's/^</must be there:/p; s/^>/is not allowed:/p')
+A change that is meant changes the list in bin/repo-guards too."
 
   # Job ids are the keys two spaces deep under `jobs:`; ci-ok must wait for all the others.
   jobs="$(uncommented "$ci" | sed -n '/^jobs:/,$p' | sed -nE 's/^  ([a-z0-9_-]+):[[:space:]]*$/\1/p')"

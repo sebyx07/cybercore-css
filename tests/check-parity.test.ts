@@ -62,10 +62,12 @@ function rejects(edit: Record<string, (source: string) => string>, message: stri
   expect(status).toBe(1);
 }
 
-const listed = execFileSync('bash', [CHECK, '--list'], { encoding: 'utf8' })
-  .trim()
-  .split('\n')
-  .map((line) => line.split('\t') as [shard: string, step: string, command: string]);
+const list = (...args: string[]) =>
+  execFileSync('bash', [CHECK, '--list', ...args], { encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .map((line) => line.split('\t') as [shard: string, step: string, command: string]);
+const listed = list();
 const steps = listed.map(([, step]) => step);
 const shards = [...new Set(listed.map(([shard]) => shard))];
 
@@ -124,7 +126,30 @@ describe('the full gate in bin/check', () => {
       { 'package.json': (s) => s.replace('"check": "bin/check"', '"check": "bin/check fast"') },
       '"check" script is not the gate'
     );
-    rejects({ 'package.json': (s) => s.replace('"typecheck":', '"types":') }, 'bun run typecheck');
+    rejects(
+      { 'package.json': (s) => s.replace('"typecheck":', '"types":') },
+      `package.json's "typecheck" script is not what the gate pins`
+    );
+  });
+
+  const scripts = listed.flatMap(
+    ([, , command]) => /^bun run --silent (\S+)$/.exec(command)?.[1] ?? []
+  );
+  it.each(scripts)('cannot run a script "%s" that checks nothing', (script) => {
+    const body = new RegExp(`^( {4}"${script}": )".*"(,?)$`, 'm');
+    rejects(
+      { 'package.json': (s) => s.replace(body, '$1"true"$2') },
+      `package.json's "${script}" script is not what the gate pins`
+    );
+  });
+
+  it('cannot forgive a failing script, or define it twice', () => {
+    const message = `package.json's "test" script is not what the gate pins`;
+    rejects({ 'package.json': (s) => s.replace('"vitest run"', '"vitest run || true"') }, message);
+    rejects(
+      { 'package.json': (s) => s.replace(/^( {4}"clean": .*)$/m, '    "test": "true",\n$1') },
+      message
+    );
   });
 });
 
@@ -132,11 +157,12 @@ describe('the shards in ci.yml', () => {
   const matrix = `shard: [${shards.join(', ')}]`;
 
   it.each(shards)('cannot lose the shard %s', (shard) => {
-    const others = shards.filter((name) => name !== shard).join(', ');
-    const dropped = listed.filter(([name]) => name === shard).map(([, step]) => step);
+    const others = shards.filter((name) => name !== shard);
+    // A shard brings along what its steps need, so a step can be in two of them.
+    const kept = new Set(others.flatMap((name) => list('--shard', name)).map(([, step]) => step));
+    const dropped = steps.filter((step) => !kept.has(step));
     const { status, stdout } = guard({
-      // The order in the file is free; compare as sets.
-      [CI]: (s) => s.replace(/shard: \[.*\]/, `shard: [${others}]`),
+      [CI]: (s) => s.replace(/shard: \[.*\]/, `shard: [${others.join(', ')}]`),
     });
     expect(status).toBe(1);
     const named = /do not add up to the full gate; not run: (.*)/.exec(stdout)?.[1]?.trim();
@@ -159,17 +185,29 @@ describe('the shards in ci.yml', () => {
     rejects({ [CI]: change }, 'does not run the gate');
   });
 
+  /** ci.yml with another condition on the step named Gate. */
+  const onGate = (source: string, condition: string) =>
+    source.replace(/(- name: Gate\n\s+if: ).*/, (_, start: string) => `${start}${condition}`);
+  const beforeStrategy = (source: string, line: string) =>
+    source.replace('    strategy:', `    ${line}\n    strategy:`);
+
   it.each<[string, (source: string) => string]>([
-    ['a skipped gate', (s) => s.replace("outputs.code != 'false'", "outputs.code == 'true'")],
-    ['a skipped job', (s) => s.replace('    strategy:', '    if: false\n    strategy:')],
-    [
-      'a tolerated failure',
-      (s) => s.replace('    strategy:', '    continue-on-error: true\n    strategy:'),
-    ],
+    ['a skipped job', (s) => beforeStrategy(s, 'if: false')],
+    ['a quoted key', (s) => beforeStrategy(s, '"if": false')],
+    ['a tolerated failure', (s) => beforeStrategy(s, 'continue-on-error: true')],
     [
       'an excluded shard',
       (s) => s.replace(/( *)(shard: \[.*\])/, '$1$2\n$1exclude: [{ shard: test }]'),
     ],
+    // Conditions that are right somewhere else, or nearly right.
+    ['a gate for one shard only', (s) => onGate(s, "matrix.shard == 'visual'")],
+    ['a gate after a failure only', (s) => onGate(s, "failure() && matrix.shard == 'visual'")],
+    ['a gate for proven code only', (s) => onGate(s, "steps.changes.outputs.code == 'true'")],
+    [
+      'a docs-only skip of every shard',
+      (s) => s.replace("        if: matrix.shard == 'visual'\n", ''),
+    ],
+    ['a CI OK that is skipped with the gate', (s) => s.replace('    if: always()\n', '')],
   ])('cannot have %s', (_name, change) => {
     rejects({ [CI]: change }, 'could skip or forgive a shard');
   });
@@ -193,13 +231,37 @@ describe('the shards in ci.yml', () => {
 });
 
 describe('the release and the toolchain', () => {
+  /** release.yml with another condition on the publish job. */
+  function onPublish(source: string, condition: string): string {
+    const [before = '', after = ''] = source.split('\n  publish:\n');
+    return `${before}\n  publish:\n${after.replace(/^ {4}if: .*$/m, `    if: ${condition}`)}`;
+  }
+  const hotfix = `
+  hotfix:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: npm publish
+`;
+
+  it.each<[string, (source: string) => string]>([
+    [
+      'without waiting for verify',
+      (s) => s.replace('needs: [version, verify]', 'needs: [version]'),
+    ],
+    ['whatever verify said', (s) => onPublish(s, 'always()')],
+    ['when verify was skipped', (s) => onPublish(s, '!failure()')],
+    ['from another job', (s) => `${s}${hotfix}`],
+  ])('cannot publish %s', (_name, change) => {
+    rejects({ [RELEASE]: change }, 'can publish without the gate');
+  });
+
   it('cannot publish without the gate, or with a token', () => {
     rejects(
       {
         [RELEASE]: (s) =>
           s.replace('uses: ./.github/workflows/ci.yml', 'uses: ./.github/workflows/x.yml'),
       },
-      'publishes without the gate'
+      'can publish without the gate'
     );
     rejects({ [RELEASE]: (s) => `${s}\n# x\nenv: NPM_TOKEN\n` }, 'uses an npm token');
   });

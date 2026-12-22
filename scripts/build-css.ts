@@ -53,15 +53,17 @@ const TARGETS = new Map<string, () => Promise<void>>([
   ['optimize', optimize],
 ]);
 
-const names = positionals.length > 0 ? positionals : ['expanded', 'minified'];
-const unknown = names.filter((name) => !TARGETS.has(name));
+const names = new Set(positionals.length > 0 ? positionals : ['expanded', 'minified']);
+// minified ends with optimize, on the same file: together they would race.
+if (names.has('minified')) names.delete('optimize');
+const unknown = [...names].filter((name) => !TARGETS.has(name));
 if (unknown.length > 0) {
   console.error(`✗ unknown target ${unknown.join(', ')}; use ${[...TARGETS.keys()].join(', ')}`);
   process.exit(2);
 }
 
 // In parallel: the targets write different files.
-const results = await Promise.allSettled(names.map(async (name) => TARGETS.get(name)?.()));
+const results = await Promise.allSettled([...names].map(async (name) => TARGETS.get(name)?.()));
 for (const result of results) {
   if (result.status === 'rejected') {
     console.error(`✗ ${(result.reason as Error).message}`);

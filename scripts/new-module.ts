@@ -3,8 +3,8 @@
 // Writes the partial, a test and nothing else new; edits the three registrations that
 // tests/css-modules.test.ts holds in step (group _index.scss, _manifest.scss, cybercore.scss) and
 // the demo docs list. Works on the current directory, all or nothing: every edit is computed
-// before the first file is written.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+// before the first file is written, and a write that fails undoes the ones before it.
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -56,7 +56,10 @@ const test = `tests/${name}.test.ts`;
 const index = `src/scss/${group}/_index.scss`;
 const data = `demo/src/data/${group}.ts`;
 const title = name.charAt(0).toUpperCase() + name.slice(1).replaceAll('-', ' ');
-const docName = `${name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}Doc`;
+// orbit-2 is orbit_2Doc: as orbit2Doc it would clash with the module orbit2.
+const docName = `${name
+  .replace(/-(\d)/g, '_$1')
+  .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())}Doc`;
 
 for (const file of [partial, test]) {
   if (existsSync(file)) refuse(`${file} already exists`);
@@ -219,13 +222,6 @@ ${rule}
 // <div class="cyber-${name}">…</div>
 ${rule}
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-${name}::after {
-    animation: none;
-  }
-}
-
 @layer components {
   .cyber-${name} {
     position: relative;
@@ -252,11 +248,15 @@ ${rule}
   }
 
   @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
+    .cyber-${name}::after {
+      animation: none;
+    }
   }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
+  // Set on an ancestor, or on the effect itself.
+  [data-motion="reduce"] .cyber-${name}::after,
+  .cyber-${name}[data-motion="reduce"]::after {
+    animation: none;
   }
 }
 `,
@@ -296,9 +296,12 @@ const assertions: Record<Kind, string> = {
     expect(declarations('.cyber-${name}::after', 'prefers-reduced-motion: reduce')).toEqual({
       animation: 'none',
     });
-    expect(declarations('[data-motion=reduce] .cyber-${name}::after')).toEqual({
-      animation: 'none',
-    });
+    for (const selector of [
+      '[data-motion=reduce] .cyber-${name}::after',
+      '.cyber-${name}[data-motion=reduce]::after',
+    ]) {
+      expect(declarations(selector)).toEqual({ animation: 'none' });
+    }
   });`,
   utility: `
   it('sets one property, in the utilities layer', () => {
@@ -317,13 +320,13 @@ import { describe, expect, it } from 'vitest';
 
 const { css } = sass.compile(join(__dirname, '../${partial}'));
 
-/** The declarations of the rules with exactly this selector${usesMedia ? ', in this media query (default: none)' : ', outside any media query'}. */
+/** The declarations of the rules that list this selector${usesMedia ? ', in this media query (default: none)' : ', outside any media query'}. */
 function declarations(selector: string${usesMedia ? ", media = ''" : ''}): Record<string, string> {
   const found: Record<string, string> = {};
   postcss.parse(css).walkRules((rule) => {
     const parent = rule.parent?.type === 'atrule' ? (rule.parent as postcss.AtRule) : undefined;
     const query = parent?.name === 'media' ? parent.params : '';
-    if (rule.selector !== selector || ${usesMedia ? "(media ? !query.includes(media) : query !== '')" : "query !== ''"}) return;
+    if (!rule.selectors.includes(selector) || ${usesMedia ? "(media ? !query.includes(media) : query !== '')" : "query !== ''"}) return;
     rule.walkDecls((declaration) => {
       found[declaration.prop] = declaration.value;
     });
@@ -344,7 +347,20 @@ const files: [string, string][] = [
   ...(newEntry ? [[ENTRY, newEntry] as [string, string]] : []),
   [data, newData],
 ];
-for (const [file, content] of files) writeFileSync(file, content);
+const written: { file: string; original: string | undefined }[] = [];
+try {
+  for (const [file, content] of files) {
+    written.push({ file, original: existsSync(file) ? read(file) : undefined });
+    writeFileSync(file, content);
+  }
+} catch (error) {
+  for (const { file, original } of written) {
+    if (original === undefined) rmSync(file, { force: true });
+    // The file that failed may be untouched, and not writable now either.
+    else if (read(file) !== original) writeFileSync(file, original);
+  }
+  refuse(`${(error as Error).message}; nothing was changed`);
+}
 
 console.log(`${module}: written
 ${files.map(([file]) => `  ${file}`).join('\n')}

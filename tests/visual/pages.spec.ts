@@ -1,8 +1,9 @@
 // One full-page screenshot per page of the built demo, one test per page so they run in parallel.
 // The page list is every HTML file in demo/dist: a new page is picked up by itself, and fails until
-// its baseline is accepted: `bun run build:demo && scripts/visual.sh --update-snapshots`.
+// its baseline is accepted: `bun run build:demo && scripts/visual.sh --update-snapshots`. A page
+// that is gone from the build fails too, until its baseline is deleted.
 import { globSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { test as base, expect } from '@playwright/test';
 
@@ -55,6 +56,13 @@ async function open(page: Page, route: string) {
 function snapshotName(route: string) {
   return `${route.replace(/\.html$/, '').replaceAll('/', '--') || 'home'}.png`;
 }
+
+test('every baseline still has its page in the build', () => {
+  const baselines = globSync('*.png', { cwd: dirname(test.info().snapshotPath('home.png')) });
+  const pages = new Set(PAGES.map(snapshotName));
+  expect(baselines.length).toBeGreaterThan(0);
+  expect(baselines.filter((file) => !pages.has(file)).sort()).toEqual([]);
+});
 
 for (const route of PAGES) {
   test(`page /${route}`, async ({ page }) => {

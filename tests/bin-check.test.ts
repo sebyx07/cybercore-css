@@ -51,6 +51,8 @@ interface Options {
   install?: string | null;
   nodeModules?: boolean;
   jobs?: string;
+  /** Changes bin/check itself, to see what the runner makes of a broken step table. */
+  edit?: (source: string) => string;
 }
 
 const dirs: string[] = [];
@@ -67,6 +69,13 @@ function fixture(options: Options) {
   for (const dir of ['tools', 'bin', 'scripts']) mkdirSync(join(root, dir));
   for (const file of ['check', '_dx.sh']) {
     copyFileSync(join('bin', file), join(root, 'bin', file));
+  }
+  if (options.edit) {
+    const check = join(root, 'bin/check');
+    const source = readFileSync(check, 'utf8');
+    const edited = options.edit(source);
+    expect(edited, 'the edit of bin/check changes nothing').not.toBe(source);
+    writeFileSync(check, edited);
   }
   if (options.nodeModules !== false)
     mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
@@ -130,6 +139,7 @@ function runGate(args: string[] = [], options: Options = {}) {
     cwd: root,
     encoding: 'utf8',
     env,
+    timeout: 20_000,
   });
   return { ...result, root, env, calls: calls() };
 }
@@ -191,7 +201,9 @@ fi`;
     const blocked = ['test:visual', 'check:size', 'check:package'];
     const failing = FULL_STEPS.filter((step) => !blocked.some((name) => step.endsWith(name)));
     expect(status).toBe(1);
-    expect(stdout).toContain(`bin/check full: FAILED (${failing.length + 2} step(s))`);
+    expect(stdout).toContain(
+      `bin/check full: FAILED (${failing.length + 2} failed, ${blocked.length} not run)`
+    );
     for (const command of failing) {
       expect(stdout).toContain(`failing command: ${command}\n`);
     }
@@ -204,7 +216,7 @@ fi`;
     for (const fail of ['test:visual', 'check:package']) {
       const { status, stdout } = runGate([], { fail });
       expect(status).toBe(1);
-      expect(stdout).toContain('FAILED (1 step(s))');
+      expect(stdout).toContain('FAILED (1 failed, 0 not run)');
       expect(stdout).toContain('(exit 42, ');
     }
   });
@@ -212,10 +224,49 @@ fi`;
   it('keeps going after a failure, but not with the steps that needed the failed one', () => {
     const { status, stdout, calls } = runGate([], { fail: 'build:demo' });
     expect(status).toBe(1);
-    expect(stdout).toContain('visual: not run because build:demo failed');
+    expect(stdout).toContain('visual: not run because build:demo did not pass');
     expect(withoutDocker(calls).sort()).toEqual(
       FULL_STEPS.filter((step) => !step.endsWith('test:visual')).sort()
     );
+  });
+
+  it('fails a step whose shell is killed before it reports, and does not wait for it', () => {
+    const hook = `case "$call" in
+  *lint:css) echo $$ > "$ROOT_DIR/pid"; kill -9 $PPID; sleep 60 ;;
+esac`;
+    const { status, stdout, root, calls } = runGate([], { hook });
+    expect(status).toBe(1);
+    expect(stdout).toContain('✗ lint:css (exit 137, ');
+    expect(stdout).toContain('killed before it could report');
+    expect(stdout).toMatch(/failing command: bun run --silent lint:css\n/);
+    // The others were graded, and what the killed shell had started is gone.
+    expect(withoutDocker(calls).sort()).toEqual([...FULL_STEPS].sort());
+    const orphan = readFileSync(join(root, 'pid'), 'utf8').trim();
+    const { stdout: stat } = spawnSync('ps', ['-o', 'stat=', '-p', orphan], { encoding: 'utf8' });
+    expect(stat.replace(/^Z.*/, '').trim()).toBe('');
+  });
+
+  it('is never green when a step did not run, whatever the reason', () => {
+    // A typo in the table: the step waits for one that does not exist.
+    const { status, stdout, calls } = runGate([], {
+      edit: (source) =>
+        source.replace('gate check:size build build:css', 'gate check:size build typo'),
+    });
+    expect(calls).not.toContain('bun run --silent check:size');
+    expect(stdout).toContain('check:size: not run because typo did not pass');
+    expect(stdout).toContain('bin/check full: FAILED (0 failed, 1 not run)');
+    expect(stdout).not.toContain('GREEN');
+    expect(status).toBe(1);
+    // An empty table, and a scheduler that starts nothing.
+    for (const [from, to] of [
+      ['else full_steps; fi', 'else :; fi'],
+      ['\nstart_ready\nwhile', '\nwhile'],
+    ] as const) {
+      const broken = runGate([], { edit: (source) => source.replace(from, to) });
+      expect(broken.stdout).not.toContain('GREEN');
+      expect(broken.status).toBe(1);
+      expect(broken.calls).toEqual([]);
+    }
   });
 
   it('prints a rerun command that works as it stands', () => {
@@ -298,12 +349,32 @@ describe('bin/check, the smaller tiers', () => {
     expect(status).toBe(0);
     expect(calls.sort()).toEqual([
       'bun run --silent build:css',
+      'bun run --silent build:demo',
       'bun run --silent check:package',
       'bun run --silent check:size',
     ]);
     expect(runGate(['--shard', 'visual'], { docker: 'missing' }).status).toBe(75);
     expect(runGate(['--shard', 'static'], { docker: 'missing' }).status).toBe(75);
   });
+
+  it('a shard also runs the steps its own ones need from another shard', () => {
+    expect(withoutDocker(runGate(['--shard', 'visual']).calls).sort()).toEqual([
+      'bun run --silent build:demo',
+      'bun run --silent test:visual',
+      'scripts/visual.sh --pull',
+    ]);
+  });
+
+  it.each(['0', '-1', '08', '1.5', 'two', ' ', '99999999999999999999'])(
+    'rejects BIN_CHECK_JOBS=%j as a usage error',
+    (jobs) => {
+      const { status, stdout, stderr, calls } = runGate([], { jobs });
+      expect(stdout).not.toContain('GREEN');
+      expect(stderr).toContain('BIN_CHECK_JOBS');
+      expect(status).toBe(2);
+      expect(calls).toEqual([]);
+    }
+  );
 
   it.each([
     [['--shard', 'nope']],

@@ -1,10 +1,19 @@
 // bin/new (scripts/new-module.ts): what it scaffolds is registered everywhere a module must be, in
 // the right order, and compiles; what it refuses leaves no trace. Runs on a copy of the sources.
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import postcss from 'postcss';
 import * as sass from 'sass';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -34,6 +43,7 @@ function checkout() {
   mkdirSync(join(root, 'tests'));
   const read = (file: string) => readFileSync(join(root, file), 'utf8');
   return {
+    root,
     run: (...args: string[]) =>
       spawnSync(process.execPath, [SCRIPT, ...args], { cwd: root, encoding: 'utf8' }),
     read,
@@ -76,6 +86,49 @@ describe('bin/new', () => {
     for (const file of ['src/scss/abstracts/_manifest.scss', 'src/scss/cybercore.scss']) {
       expect(next(modules(file), 'components/cards')).toBe('components/zero-day');
     }
+  });
+
+  it('gives every name its own identifier in the demo data', () => {
+    const { run, read } = checkout();
+    // Valid names that differ only in their hyphens.
+    for (const name of ['sample2', 'sample-2', 'sam-ple2', 'sam-ple-2']) {
+      expect(run('component', name).status).toBe(0);
+    }
+    const data = read('demo/src/data/components.ts');
+    const identifiers = [...data.matchAll(/^const (sam\w*): ModuleDoc/gm)].map((match) => match[1]);
+    expect(identifiers).toHaveLength(4);
+    expect(new Set(identifiers).size).toBe(4);
+  });
+
+  it('stops a new effect for data-motion on an ancestor and on the effect itself', () => {
+    const { run, compile } = checkout();
+    expect(run('effect', 'zero-day').status).toBe(0);
+    const stopped: string[] = [];
+    const effect = postcss.parse(compile('src/scss/effects/_zero-day.scss'));
+    effect.walkDecls('animation', (declaration) => {
+      if (declaration.value !== 'none') return;
+      stopped.push(...(declaration.parent as postcss.Rule).selectors);
+    });
+    expect(stopped).toContain('[data-motion=reduce] .cyber-zero-day::after');
+    expect(stopped).toContain('.cyber-zero-day[data-motion=reduce]::after');
+  });
+
+  // Root writes to read-only files.
+  it.skipIf(process.getuid?.() === 0)('leaves nothing behind when a write fails', () => {
+    const { root, run, all } = checkout();
+    const before = all();
+    const locked = join(root, 'demo/src/data/components.ts'); // the last one written
+    chmodSync(locked, 0o444);
+    const failed = run('component', 'zero-day');
+    expect(failed.status).toBe(1);
+    expect(failed.stderr).toContain('✗ bin/new:');
+    expect(failed.stderr).toContain('demo/src/data/components.ts');
+    expect(all()).toBe(before);
+    expect(existsSync(join(root, 'src/scss/components/_zero-day.scss'))).toBe(false);
+    expect(existsSync(join(root, 'tests/zero-day.test.ts'))).toBe(false);
+
+    chmodSync(locked, 0o644);
+    expect(run('component', 'zero-day').status).toBe(0);
   });
 
   it('keeps a --sass-only module out of the bundle', () => {

@@ -10,8 +10,8 @@ name: CI
 #   bin/check --shard <name>     what one job runs
 #   bin/check --list             which step is in which shard
 #
-# A change that touches only prose (`*.md`, `docs/`) skips the gate step of the visual job; the
-# other shards always run (static holds the docs check).
+# On a change that touches only prose (`*.md`, `docs/`) the visual job does nothing; the other shards
+# always run (static holds the docs check, build the demo build).
 on:
   pull_request:
   push:
@@ -42,8 +42,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Decides whether the change can affect the screenshots. Only a certain "no" skips them:
-      # anything unreadable (API error, a truncated file list, a manual run) counts as code.
+      # Decides whether the change can affect the screenshots. Only a certain "no" skips the rest of
+      # the visual job: anything unreadable (API error, a truncated file list, a manual run) counts
+      # as code. In the other jobs this step does not run, and nothing is skipped.
       - name: Is this change docs only?
         id: changes
         if: matrix.shard == 'visual'
@@ -69,15 +70,20 @@ jobs:
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
       # No cache on purpose, for bun itself or for dependencies: release.yml calls this workflow
       # before it publishes, and a cache a pull request could have written has no place there.
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Set up bun
+        if: steps.changes.outputs.code != 'false'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
           no-cache: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Set up Node
+        if: steps.changes.outputs.code != 'false'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
       - name: Install dependencies
+        if: steps.changes.outputs.code != 'false'
         run: bun install --frozen-lockfile
       # The local gate, so green there is green here.
       - name: Gate

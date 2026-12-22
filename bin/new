@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Scaffolds a new module: the partial, its registrations, a test and the demo docs entry, all in the
-# right place and passing the gate as generated. Then you write the real thing in them.
+# right place and passing lint, types, tests and the builds as generated. The full gate stays red
+# until its page has a screenshot baseline and llms.txt names its classes: write the real thing
+# first, then do both (the script prints the commands).
 #
 #   bin/new <component|effect|utility> <name> [--after <module>] [--sass-only]
 #

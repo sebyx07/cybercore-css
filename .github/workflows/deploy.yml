@@ -2,7 +2,7 @@ name: Deploy demo
 
 # Builds the demo site (and the framework CSS it uses) and deploys it to GitHub Pages on every push to
 # main that touches it. Pull requests do not run this: ci.yml already builds the demo there
-# (the visual shard), so a second build here would grade nothing new. The site shows the
+# (the build shard), so a second build here would grade nothing new. The site shows the
 # package version, so package.json counts as a demo input.
 on:
   push:
