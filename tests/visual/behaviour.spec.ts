@@ -404,7 +404,9 @@ test('a held Enter opens the search and chooses nothing in it', async ({ page })
   expect(new URL(page.url()).pathname).toMatch(/\/docs\/?$/);
 });
 
-const titleOf = (html = '') => /<title>.+<\/title>/.exec(html)?.[0] ?? 'no title';
+// Title and body. The heads differ: the copy loads the framework from the CDN, the page from the site.
+const pageOf = (html = '') =>
+  [/<title>.+<\/title>/, /<body[^]+<\/body>/].map((part) => part.exec(html)?.[0]);
 
 for (const route of ['docs', 'templates', 'templates/console', 'components/drawer']) {
   test(`${route}: every Copy button copies its code`, async ({ page, context, browserName }) => {
@@ -443,7 +445,9 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
         const url = (await link.count()) ? await link.getAttribute('href') : page.url();
         const own = await page.request.get(`${url?.replace(/\/$/, '')}/page.html`);
         expect(copied.at(-1)).toMatch(/^<!doctype html>/i);
-        expect(titleOf(copied.at(-1))).toBe(titleOf(await own.text()));
+        expect(own.ok()).toBe(true);
+        expect(pageOf(copied.at(-1))).toEqual(pageOf(await own.text()));
+        expect(pageOf(copied.at(-1))).not.toContain(undefined);
       }
     }
     expect(copied.length).toBeGreaterThan(1);
