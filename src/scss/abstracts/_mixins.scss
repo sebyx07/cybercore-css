@@ -67,6 +67,15 @@
   }
 }
 
+// Right-to-left text: `dir` on the element itself or around it, unless it is
+// turned back in between. For what must not break in browsers without `:dir()`
+// (Chrome before 120); elsewhere `:dir(rtl)` is shorter.
+@mixin when-rtl {
+  &:is([dir="rtl"], [dir="rtl"] *):not([dir="ltr"], [dir="rtl"] [dir="ltr"] *) {
+    @content;
+  }
+}
+
 // Self-hosted web font. Cybercore ships no font files: the stacks in
 // --font-display / --font-body / --font-mono fall back to system fonts.
 // font-display: swap paints fallback text immediately (no invisible text);

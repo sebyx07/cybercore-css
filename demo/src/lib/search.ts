@@ -23,6 +23,8 @@ export const KIND_LABEL: Record<SearchKind, string> = {
 // Shown before anything is typed, and the tie-break between equal matches.
 const KIND_ORDER = Object.keys(KIND_LABEL) as SearchKind[];
 const PER_GROUP = 6;
+/** For a query that only one kind answers, such as `--cyber-cyan-`. */
+const ONE_GROUP = 50;
 
 interface TermMatch {
   score: number;
@@ -77,10 +79,11 @@ export function search(items: SearchItem[], query: string): SearchGroup[] {
     groups.set(item.kind, group);
   }
 
+  const limit = groups.size === 1 ? ONE_GROUP : PER_GROUP;
   return [...groups]
     .map(([kind, scored]) => {
       // Array.prototype.sort is stable: equal scores keep the order of the docs.
-      const ranked = scored.sort((a, b) => b.score - a.score).slice(0, PER_GROUP);
+      const ranked = scored.sort((a, b) => b.score - a.score).slice(0, limit);
       return { kind, best: ranked[0]?.score ?? 0, hits: ranked.map(({ hit }) => hit) };
     })
     .sort((a, b) => b.best - a.best || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))

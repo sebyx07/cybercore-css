@@ -17,7 +17,8 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - **Effects:** `cyber-beam`, `cyber-reveal` and `cyber-marquee`; loaded on demand, outside the default stylesheet: `cyber-typing`, `cyber-hologram`, `cyber-grid-floor` and `cyber-crt`.
 - **Themes:** `violet`, `ice` and `scarlet` for `data-theme`.
 - **Print stylesheet:** printed pages use dark ink on white, without glows, overlays and animation.
-- `--cut-scale`: one token resizes every cut corner. 0 is square, 1 the default.
+- `--cut-scale`: one token resizes every cut corner. 0 is square, 1 the default. Set on part of a page it resizes the components there, not the `--clip-*` tokens.
+- `--app-sidebar` sets the width of the app shell's sidebar.
 - Sass mixins `when-reduced-motion` and `when-more-contrast`, for rules that follow both the system setting and the attribute.
 - `dist/cybercore.full.min.css`: one stylesheet with every component, effect and utility.
 - `dist/modules/`: one stylesheet per component, effect and utility family, for pages that load only what they use.
@@ -31,9 +32,14 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 
 ### Changed
 
-- The default stylesheet is larger, because the new components and three of the effects are in it: 28.6 KB gzipped, 22.1 KB before.
+- The default stylesheet is larger, because the new components and three of the effects are in it: 29.5 KB gzipped, 22.1 KB before.
 - Neon border, holo card, scanlines and progress stripes take about half the painting work.
 - `--cyber-cyan-800` is lighter (`#007a88`). It was darker than `--cyber-cyan-900`.
+- Muted text is lighter and `--cyber-void-200`, the elevated surface, slightly darker, so muted, magenta and scarlet text reach 4.5:1 on every surface.
+- The `--color-*-soft` tokens are opaque: mixed into the page colour instead of `transparent`.
+- `hidden` hides any element, also one with a class that sets `display`.
+- Long dropdown menus scroll instead of leaving the screen.
+- A word wider than its box breaks instead of widening the page.
 - Development uses bun (`bin/setup` installs it). Using the package is unchanged.
 
 ### Fixed
@@ -45,11 +51,18 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - `import 'cybercore-css'` type-checks under TypeScript 6.
 - `cybercore.min.css` pasted into a `<style>` tag, or joined to another file, lost its tokens: it started with a byte order mark.
 - Background blur was missing from the minified build in Safari 16.2 to 17 (`-webkit-backdrop-filter`).
-- Text on a tint of its own colour (badges, alerts, tabs, code) reaches 4.5:1 in every theme, inside cards too.
+- Text on a tint of its own colour (badges, alerts, tabs, code) reaches 4.5:1 in every theme and on every surface.
 - Parts of fields, terminals, tables, skeletons and effects stayed cyan under another `data-theme`.
 - `--scanline-opacity` and `--noise-opacity` had no effect, and `cyber-scanlines--scroll` did not move.
 - `data-motion="reduce"` and `data-contrast="high"` were ignored on the element that carries them.
 - `--font-orbitron` had no effect on `cyber-stat__value` and `cyber-nav__brand`.
+- Dialogs: a `<form>` around the body stopped the body from scrolling.
+- Menus and tooltips in a card, toolbar or alert opened below the next one.
+- Badges, dialogs and toolbars in a card or alert inherited its bar, scanlines or border colour.
+- Scanlines and other patterns were drawn unevenly in Firefox.
+- Printed pages lost fills, glyphs and the hidden part of scrolling boxes.
+- `getIcon()` and the render functions took names such as `constructor` for icons, `color` and `size` could add CSS declarations, and an icon without a label could be announced as "undefined".
+- `getIconDataUri()` works in a `url()` without quotes, and `createSpriteSheet()` accepts files that start with an XML declaration.
 
 ## [0.4.0] - 2026-11-23
 

@@ -24,8 +24,10 @@
     // Frame wiring
     --frame-cut: #{kit.cut(10px)};
     --frame-bg: var(--color-bg-secondary);
+    --frame-border-color: var(--color-border-default);
 
     @extend %cut-frame;
+    @extend %raised-while-open;
 
     display: flex;
     flex-wrap: wrap;
@@ -80,6 +82,7 @@
         color var(--duration-fast) ease,
         background-color var(--duration-fast) ease;
       cursor: pointer;
+      overflow-wrap: anywhere;
 
       @include kit.hover {
         color: var(--color-text-primary);

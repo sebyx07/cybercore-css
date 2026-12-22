@@ -14,7 +14,7 @@
   .cyber-chip {
     --chip-color: var(--color-accent);
     --chip-edge: color-mix(in srgb, var(--chip-color) 60%, transparent);
-    --chip-pins: repeating-linear-gradient(var(--chip-edge) 0 2px, transparent 0 5px);
+    --chip-pins: linear-gradient(var(--chip-edge) 2px, transparent 0);
 
     position: relative;
     display: inline-flex;
@@ -34,8 +34,8 @@
       content: "";
       position: absolute;
       background:
-        var(--chip-pins) 0 0 / 4px 100% no-repeat,
-        var(--chip-pins) 100% 0 / 4px 100% no-repeat;
+        var(--chip-pins) 0 0 / 4px 5px repeat-y,
+        var(--chip-pins) 100% 0 / 4px 5px repeat-y;
       pointer-events: none;
       inset: 6px -5px;
     }

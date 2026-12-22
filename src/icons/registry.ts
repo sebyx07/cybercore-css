@@ -14,6 +14,10 @@ import { buildRegistry } from './defs';
  */
 export const icons: IconRegistry = buildRegistry();
 
+/** Not `in`, which also finds the `constructor` every object inherits. (`Object.hasOwn` is ES2022.) */
+export const hasOwn = (object: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(object, key);
+
 /**
  * Get all registered icon names
  */
@@ -25,14 +29,14 @@ export function getRegisteredIcons(): string[] {
  * Check if an icon is registered
  */
 export function isIconRegistered(name: string): boolean {
-  return name in icons;
+  return hasOwn(icons, name);
 }
 
 /**
  * Get icon definition by name
  */
 export function getIconDefinition(name: string): IconDefinition | undefined {
-  return icons[name];
+  return isIconRegistered(name) ? icons[name] : undefined;
 }
 
 /**

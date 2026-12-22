@@ -28,7 +28,7 @@
         padding: var(--beam-width, 2px);
         border-radius: inherit;
         background: conic-gradient(
-          from var(--beam-angle),
+          from var(--beam-angle, 45deg),
           transparent 70%,
           var(--beam-color) 97%,
           white

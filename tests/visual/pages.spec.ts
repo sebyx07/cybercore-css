@@ -6,6 +6,7 @@ import { globSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { test as base, expect } from '@playwright/test';
+import axe from 'axe-core';
 
 import type { Page } from '@playwright/test';
 
@@ -53,6 +54,25 @@ async function open(page: Page, route: string) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/**
+ * WCAG 2.2 A and AA as far as axe can decide it. Left out of what it is unsure about: text over
+ * gradients and cut frames (those colour pairs are in tests/tint-contrast.test.ts), frames, and
+ * symbols such as "<" that differ from their label.
+ */
+async function accessibilityFaults(page: Page) {
+  await page.evaluate(axe.source);
+  return page.evaluate(async () => {
+    const { violations, incomplete } = await axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+      iframes: false,
+    });
+    const undecidable = ['color-contrast', 'frame-tested', 'label-content-name-mismatch'];
+    return [...violations, ...incomplete.filter(({ id }) => !undecidable.includes(id))].flatMap(
+      ({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html.slice(0, 200)}`)
+    );
+  });
+}
+
 function snapshotName(route: string) {
   return `${route.replace(/\.html$/, '').replaceAll('/', '--') || 'home'}.png`;
 }
@@ -68,6 +88,7 @@ for (const route of PAGES) {
   test(`page /${route}`, async ({ page }) => {
     await open(page, route);
     await expect(page).toHaveScreenshot(snapshotName(route), { fullPage: true });
+    expect(await accessibilityFaults(page)).toEqual([]);
 
     if (isModule(route)) {
       // Docs data marks inline code with backticks; one that reaches the page was not parsed.

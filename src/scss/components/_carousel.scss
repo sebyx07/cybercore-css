@@ -43,8 +43,14 @@
     &__slide {
       display: grid;
       flex: 0 0 min(var(--carousel-slide, 18rem), 100%);
+      grid-template-columns: minmax(0, 1fr);
       counter-increment: cyber-slide;
       scroll-snap-align: start;
+    }
+
+    // The strip clips whatever sticks out of it, a focus ring too
+    .cyber-carousel__slide > :focus-visible {
+      outline-offset: calc(var(--focus-ring-width, 2px) * -1);
     }
   }
 
@@ -88,19 +94,26 @@
           background: none;
         }
 
+        // One row that scrolls. The browser gives this box no height for its
+        // content: a second row would lie on top of whatever follows.
         &::scroll-marker-group {
           display: flex;
-          flex-wrap: wrap;
           gap: var(--space-3xs);
-          justify-content: center;
+          align-items: center;
+          justify-content: safe center;
           order: 2;
+          height: 2.75rem;
+          overflow-x: auto;
+          scrollbar-width: none;
         }
       }
 
       // Numbered, so each marker has a name
       &__slide::scroll-marker {
         content: counter(cyber-slide, decimal-leading-zero);
-        min-width: 2rem;
+        flex: none;
+        width: 2rem;
+        padding-top: 2px;
         border-top: 2px solid var(--cyber-chrome-600);
         font-family: var(--font-mono);
         font-size: kit.$text-xs;
@@ -111,13 +124,18 @@
       }
 
       &__slide::scroll-marker:target-current {
+        padding-top: 0;
         border-color: var(--color-accent);
         color: var(--color-accent);
+        border-top-width: 4px;
       }
 
-      &__track::scroll-button(*):focus-visible,
-      &__slide::scroll-marker:focus-visible {
+      &__track::scroll-button(*):focus-visible {
         @include kit.focus-ring;
+      }
+
+      &__slide::scroll-marker:focus-visible {
+        @include kit.focus-ring($offset: -2px);
       }
     }
   }

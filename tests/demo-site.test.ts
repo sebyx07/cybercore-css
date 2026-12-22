@@ -141,11 +141,15 @@ describe('preview frame', () => {
     const policy = /Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1] ?? '';
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("form-action 'none'");
+    expect(policy).toMatch(/img-src https:\/\/site\.example data:(;|$)/);
     expect(html).toContain('href="https://site.example/a.css"');
   });
 
   it('believes nothing the frame says that is not one of its messages', () => {
-    expect(parseFrameMessage({ type: 'ready' })).toEqual({ type: 'ready' });
+    expect(parseFrameMessage({ type: 'error', message: 'x' })).toEqual({
+      type: 'error',
+      message: 'x',
+    });
     expect(parseFrameMessage({ type: 'size', height: 120 })).toEqual({ type: 'size', height: 120 });
     for (const junk of [
       null,

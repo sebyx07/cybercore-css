@@ -17,7 +17,15 @@
   .cyber-avatar {
     --avatar-color: var(--color-accent);
     --avatar-size: 2.75rem;
-    --avatar-shape: polygon(0 0, 78% 0, 100% 22%, 100% 100%, 22% 100%, 0 78%);
+    --avatar-cut: #{kit.cut(22%)};
+    --avatar-shape: polygon(
+      0 0,
+      calc(100% - var(--avatar-cut)) 0,
+      100% var(--avatar-cut),
+      100% 100%,
+      var(--avatar-cut) 100%,
+      0 calc(100% - var(--avatar-cut))
+    );
 
     @include kit.label-text(calc(var(--avatar-size) * 0.36), 0.04em);
 

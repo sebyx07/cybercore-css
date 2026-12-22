@@ -37,8 +37,20 @@ No class or token is renamed or removed, and the layer order and the supported b
 
 ### Small colour changes
 
-- Badges, status labels and tab badges sit on a slightly darker tint inside cards, so their text reaches 4.5:1. The `--color-*-soft` tokens are 13% tints; they were 15%.
+Muted, magenta and scarlet text now reach 4.5:1 on every surface. For that:
+
+- `--color-text-muted` is lighter: 32% of `--cyber-chrome-400` mixed into `--cyber-chrome-500`. To go back, set it to `var(--cyber-chrome-500)`.
+- `--cyber-void-200` is `#1d1f2c`, was `#1f2230`. It feeds `--color-bg-elevated` and `--color-border-subtle`.
+- `--color-success-soft`, `--color-warning-soft`, `--color-danger-soft`, `--color-info-soft` and `--color-accent-soft` are opaque: 13% of the hue mixed into `--color-bg-primary`. If you lay one over a picture or another surface, use `color-mix(in srgb, var(--color-danger) 13%, transparent)` there.
 - `--cyber-cyan-800` is `#007a88`. It was darker than `--cyber-cyan-900`. No component uses it.
+
+### `hidden` always hides
+
+`[hidden]` wins over component and utility classes that set `display`. If a script shows an element by adding a class, let it remove the attribute as well.
+
+### Long words break
+
+`body` sets `overflow-wrap: break-word`, so a long word no longer widens the page. To turn it off, set `overflow-wrap: normal`.
 
 ### Overlay effects
 

@@ -30,6 +30,7 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
     width: var(--sidebar-width);
     max-width: 100%;
     font-size: var(--text-sm);
+    overflow-wrap: anywhere;
     padding-block: var(--space-xs);
 
     &__heading {
@@ -113,8 +114,8 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
           clip-path: polygon(
             0 0,
             100% 0,
-            100% calc(100% - 0.75rem),
-            calc(100% - 0.75rem) 100%,
+            100% calc(100% - kit.cut(0.75rem)),
+            calc(100% - kit.cut(0.75rem)) 100%,
             0 100%
           );
           inset: 0;
@@ -134,6 +135,7 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
 
     // Count or short state at the end of a row
     &__badge {
+      flex: none;
       min-width: 1.5rem;
       padding: 0 0.375rem;
       border: 1px solid color-mix(in srgb, var(--sidebar-accent) 60%, transparent);

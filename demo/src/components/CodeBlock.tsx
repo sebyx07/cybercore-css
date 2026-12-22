@@ -22,7 +22,7 @@ function CodeBlock({ code, language = 'html', title }: CodeBlockProps) {
       </div>
       {/* A scrollable region has to be reachable by keyboard. */}
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
-      <pre className="site-code__pre" tabIndex={0} aria-label={`${name} code`}>
+      <pre className="site-code__pre" tabIndex={0} role="group" aria-label={`${name} code`}>
         <code>
           <Highlighted code={source} language={language} />
         </code>

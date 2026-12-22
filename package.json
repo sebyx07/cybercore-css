@@ -15,6 +15,7 @@
     "!src/scss/**/CLAUDE.md",
     "src/icons",
     "src/cybercore.d.ts",
+    "src/stylesheet.d.ts",
     "README.md",
     "LICENSE"
   ],
@@ -104,7 +105,7 @@
       "default": "./src/icons/types.ts"
     },
     "./dist/*.css": {
-      "types": "./src/cybercore.d.ts",
+      "types": "./src/stylesheet.d.ts",
       "default": "./dist/*.css"
     },
     "./dist/*": "./dist/*",
@@ -186,6 +187,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.1",
     "autoprefixer": "^10.7.0",
+    "axe-core": "^4.14.1",
     "cssnano": "^10.0.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
@@ -218,7 +220,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": ">=24",
+      "version": ">=24.2",
       "onFail": "error"
     },
     "packageManager": {

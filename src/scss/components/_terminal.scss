@@ -245,11 +245,12 @@
       content: "";
       position: absolute;
       z-index: 1;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent 0 2px,
-        color-mix(in srgb, var(--cyber-void-900) 28%, transparent) 2px 4px
-      );
+      background: linear-gradient(
+          0deg,
+          transparent 2px,
+          color-mix(in srgb, var(--cyber-void-900) 28%, transparent) 0
+        )
+        0 0 / 100% 4px;
       pointer-events: none;
       inset: 0;
     }

@@ -129,14 +129,14 @@ All from `cybercore-css/icons`.
 
 Options of the render functions:
 
-| Option        | Values                                                    | Default                     |
-| ------------- | --------------------------------------------------------- | --------------------------- |
-| `size`        | `16`, `20`, `24`, `32`, `48`, `64` (pixels)               | `24`                        |
-| `color`       | `'cyan'`, `'magenta'`, `'yellow'`, `'green'`, `'current'` | `'current'`                 |
-| `variant`     | `'outline'`, `'solid'`, `'duotone'`, `'glitch'`           | `'outline'`                 |
-| `className`   | More classes for the `<svg>`                              | none                        |
-| `aria-label`  | The name; also sets `role="img"`                          | none                        |
-| `aria-hidden` | Hide it from assistive technology                         | `true` without `aria-label` |
+| Option        | Values                                                                                               | Default                     |
+| ------------- | ---------------------------------------------------------------------------------------------------- | --------------------------- |
+| `size`        | `16`, `20`, `24`, `32`, `48`, `64` (pixels)                                                          | `24`                        |
+| `color`       | `'cyan'`, `'magenta'`, `'yellow'`, `'green'`, `'current'`                                            | `'current'`                 |
+| `variant`     | `'outline'`, `'solid'`, `'duotone'`, `'glitch'`. Not in `renderIconRef()`: the sprite holds outlines | `'outline'`                 |
+| `className`   | More classes for the `<svg>`                                                                         | none                        |
+| `aria-label`  | The name; also sets `role="img"`                                                                     | none                        |
+| `aria-hidden` | Hide it from assistive technology                                                                    | `true` without `aria-label` |
 
 `aria-label`, `className` and `color` are escaped: pass plain text.
 

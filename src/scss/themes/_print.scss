@@ -51,19 +51,47 @@ $neutrals: (
 
 @layer utilities {
   @media print {
-    *,
-    *::before,
-    *::after {
+    // Three times :root, to outweigh the utilities, which load later
+    :root:root:root *,
+    :root:root:root *::before,
+    :root:root:root *::after {
       box-shadow: none;
       animation: none;
       filter: none;
       text-shadow: none;
     }
 
+    // Without this, browsers drop every background or paint it white: text on a
+    // fill fades, and a painted ::before blanks what is under it. Fills of the
+    // page itself stay the browser's business.
+    * {
+      print-color-adjust: economy;
+    }
+
+    [class*="cyber-"] {
+      print-color-adjust: exact;
+    }
+
     .cyber-card,
     .cyber-timeline__item,
     tr {
       break-inside: avoid;
+    }
+
+    // Paper does not scroll
+    .cyber-table-wrapper,
+    .cyber-terminal__body,
+    .cyber-terminal-ascii,
+    .cyber-code__body,
+    .cyber-carousel__track {
+      flex-wrap: wrap;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .cyber-code__body code {
+      min-width: 0;
+      white-space: pre-wrap;
     }
 
     .cyber-noise::before,

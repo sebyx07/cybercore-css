@@ -7,6 +7,7 @@ import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { contrast, tokensFor } from './css-color';
+import { specificity } from './css-selectors';
 
 const SCSS = join(__dirname, '../src/scss');
 const NAMES = [
@@ -130,9 +131,9 @@ describe('state without colour', () => {
       );
     }
     expect(style('timeline', '.cyber-timeline__item--error::after')['transform']).toBe('none');
-    expect(style('timeline', '.cyber-timeline__item[aria-current]::after')).toHaveProperty(
-      'outline'
-    );
+    const current =
+      '.cyber-timeline__item[aria-current]:not([aria-current=false], [aria-current=""])';
+    expect(style('timeline', `${current}::after`)).toHaveProperty('outline');
   });
 
   it('fills a checked chip and a rated marker with border', () => {
@@ -160,6 +161,23 @@ describe('rating', () => {
     expect(flat).toContain('.cyber-rating__item:has(:hover, ~ .cyber-rating__item :hover)');
   });
 
+  it('shows the hovered value instead of the checked one', () => {
+    const beyond =
+      '.cyber-rating:where(:has(input:hover):not(:has(:focus-visible))) ' +
+      '.cyber-rating__item:not(:has(:hover, ~ .cyber-rating__item :hover))::before';
+    const plain = style('rating', '.cyber-rating__item::before')['border'] ?? '';
+    const emptied = style('rating', beyond);
+    expect(emptied['border-width']).toBe(plain.split(' ')[0]);
+    expect(emptied['box-shadow']).toBe('none');
+    // It has to win over the rule that fills up to the checked radio
+    const checked = '.cyber-rating__item:has(:checked, ~ .cyber-rating__item :checked)::before';
+    expect(specificity(beyond)).toBeGreaterThanOrEqual(specificity(checked));
+  });
+
+  it('wraps a long scale instead of running out of the page', () => {
+    expect(style('rating', '.cyber-rating')['flex-wrap']).toBe('wrap');
+  });
+
   it('keeps the native radio over the marker instead of removing it', () => {
     const input = style('rating', '.cyber-rating__item input');
     expect(input).toMatchObject({ position: 'absolute', opacity: '0%', width: '100%' });
@@ -180,6 +198,14 @@ describe('avatar', () => {
 });
 
 describe('meter', () => {
+  // Chrome shows the text inside a <meter> instead of the bar when its appearance is `none`, up to
+  // version 129 or so. Its background already turns the native look off, in every browser.
+  it('keeps its appearance, or Chrome draws no bar', () => {
+    modules.meter.walkDecls(/appearance$/, (decl) => {
+      throw new Error(`${decl.toString()} leaves the meter empty in Chrome 111 to 128`);
+    });
+  });
+
   it('styles each vendor part in a rule of its own', () => {
     // One unknown pseudo-element makes a browser drop the whole selector list
     const parts: string[] = [];
@@ -227,6 +253,26 @@ describe('carousel', () => {
       controls++;
     });
     expect(controls).toBeGreaterThan(0);
+  });
+
+  it('keeps the markers in one row: the browser gives their box no height of its own', () => {
+    const group = rules('carousel', '.cyber-carousel__track::scroll-marker-group')[0]?.decls;
+    expect(group).not.toHaveProperty('flex-wrap');
+    expect(group).toMatchObject({ 'overflow-x': 'auto', 'justify-content': 'safe center' });
+    // It scrolls, so without a height of its own nothing of it is left to see
+    expect(group).toHaveProperty('height');
+  });
+
+  it('tells the current marker by more than its colour', () => {
+    const marker = rules('carousel', '.cyber-carousel__slide::scroll-marker')[0]?.decls;
+    const current = rules('carousel', '.cyber-carousel__slide::scroll-marker:target-current')[0];
+    const bar = (value = '') => Number.parseFloat(value);
+    expect(bar(current?.decls['border-top-width'])).toBeGreaterThan(bar(marker?.['border-top']));
+  });
+
+  it('pulls the ring of a slide inside the strip, which clips what sticks out', () => {
+    const ring = style('carousel', '.cyber-carousel .cyber-carousel__slide > :focus-visible');
+    expect(ring['outline-offset']).toMatch(/\* -1\)$/);
   });
 
   it('works as a plain scroll strip without them', () => {

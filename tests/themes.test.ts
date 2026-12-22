@@ -17,7 +17,9 @@ const themes = [
 ];
 const tokensOf = (theme: string) => tokensFor(css, [':root', `[data-theme=${theme}]`]);
 
-const SURFACES = ['primary', 'secondary', 'tertiary'].map((name) => `var(--color-bg-${name})`);
+const SURFACES = ['primary', 'secondary', 'tertiary', 'elevated'].map(
+  (name) => `var(--color-bg-${name})`
+);
 
 it('ships the documented accents', () => {
   expect(themes).toEqual(['cyan', 'magenta', 'acid', 'amber', 'violet', 'ice', 'scarlet']);
@@ -60,10 +62,20 @@ describe.each(themes)('theme %s', (theme) => {
     expect(ratio('var(--color-link-hover)', surface)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it('accent text reads on its own tint (badges, soft fills)', () => {
-    expect(
-      ratio('var(--color-accent)', 'var(--color-bg-primary)', 'var(--color-accent-soft)')
-    ).toBeGreaterThanOrEqual(AA_TEXT);
+  it.each(SURFACES)('text of every kind reads on %s', (surface) => {
+    const inks = ['primary', 'secondary', 'muted', 'placeholder'].map((name) => `text-${name}`);
+    for (const ink of [...inks, 'success', 'warning', 'danger', 'info']) {
+      expect(ratio(`var(--color-${ink})`, surface), ink).toBeGreaterThanOrEqual(AA_TEXT);
+    }
+  });
+
+  it.each(SURFACES)('text reads on the soft fill of its own colour, laid on %s', (surface) => {
+    for (const ink of ['accent', 'success', 'warning', 'danger', 'info']) {
+      expect(
+        ratio(`var(--color-${ink})`, surface, `var(--color-${ink}-soft)`),
+        ink
+      ).toBeGreaterThanOrEqual(AA_TEXT);
+    }
   });
 
   it('text reads on an accent fill, and body text on a selection', () => {
@@ -75,13 +87,10 @@ describe.each(themes)('theme %s', (theme) => {
     ).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it.each([...SURFACES, 'var(--color-bg-elevated)'])(
-    'control edges and the focus ring stand out on %s',
-    (surface) => {
-      expect(ratio('var(--color-border-accent)', surface)).toBeGreaterThanOrEqual(AA_BOUNDARY);
-      expect(ratio('var(--focus-ring-color)', surface)).toBeGreaterThanOrEqual(AA_BOUNDARY);
-    }
-  );
+  it.each(SURFACES)('control edges and the focus ring stand out on %s', (surface) => {
+    expect(ratio('var(--color-border-accent)', surface)).toBeGreaterThanOrEqual(AA_BOUNDARY);
+    expect(ratio('var(--focus-ring-color)', surface)).toBeGreaterThanOrEqual(AA_BOUNDARY);
+  });
 
   it('keeps the ring distinguishable from an accent fill it surrounds', () => {
     // The ring sits 3px outside the control, so what separates the two is the page between them
@@ -90,17 +99,6 @@ describe.each(themes)('theme %s', (theme) => {
     );
     expect(Number.parseFloat(tokens.get('--focus-ring-offset') ?? '0')).toBeGreaterThan(0);
   });
-});
-
-// Magenta misses this one (4.43:1) and has shipped that way: new accents may not
-it.each(['violet', 'ice', 'scarlet'])('%s reads on its own tint inside a card too', (theme) => {
-  expect(
-    contrast(
-      'var(--color-accent)',
-      ['var(--color-bg-secondary)', 'var(--color-accent-soft)'],
-      tokensOf(theme)
-    )
-  ).toBeGreaterThanOrEqual(AA_TEXT);
 });
 
 it('every theme has an accent of its own', () => {

@@ -1,0 +1,60 @@
+// Where scripts/build-artifacts.ts writes, and what it may delete there. What the files hold is
+// tests/artifacts.test.ts.
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { ROOT } from '../scripts/artifacts/sources.ts';
+import { writeArtifacts } from '../scripts/build-artifacts.ts';
+
+const FILES = new Map([
+  ['tokens.json', '{}'],
+  ['icons/home.svg', '<svg/>'],
+]);
+
+let out: string;
+const read = (path: string) => readFileSync(join(out, path), 'utf8');
+const put = (path: string, text: string) => {
+  mkdirSync(dirname(join(out, path)), { recursive: true });
+  writeFileSync(join(out, path), text);
+};
+
+beforeEach(() => {
+  out = mkdtempSync(join(tmpdir(), 'cybercore-artifacts-'));
+});
+afterEach(() => {
+  rmSync(out, { recursive: true, force: true });
+});
+
+describe('writing the artifacts', () => {
+  it('drops files of modules and icons that are gone when it replaces a build', () => {
+    put('icons/renamed.svg', 'old');
+    put('cybercore.css', 'kept');
+    writeArtifacts(FILES, out, true);
+    expect(existsSync(join(out, 'icons/renamed.svg'))).toBe(false);
+    expect(read('cybercore.css')).toBe('kept');
+    expect(read('icons/home.svg')).toBe('<svg/>');
+  });
+
+  it.each(['icons', 'modules', 'vscode'])('leaves a %s directory it did not make alone', (name) => {
+    put(`${name}/mine.svg`, 'mine');
+    expect(() => writeArtifacts(FILES, out, false)).toThrow(join(out, name));
+    expect(read(`${name}/mine.svg`)).toBe('mine');
+    expect(existsSync(join(out, 'tokens.json'))).toBe(false);
+  });
+
+  it('runs under plain Node, and refuses a directory with files of its own', () => {
+    const run = () =>
+      execFileSync('node', [join(ROOT, 'scripts/build-artifacts.ts'), '--out', out], {
+        stdio: 'pipe',
+      });
+    run();
+    expect(read('modules/core.min.css')).toContain('@layer');
+    put('icons/mine.svg', 'mine');
+    expect(run).toThrow(/already there/);
+    expect(read('icons/mine.svg')).toBe('mine');
+  });
+});

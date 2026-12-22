@@ -35,7 +35,7 @@
       min-height: var(--control-height-md, 2.75rem);
       border: 1px solid var(--file-color);
       color: var(--file-color);
-      background: linear-gradient(225deg, var(--file-color) 0.5rem, transparent 0);
+      background: linear-gradient(225deg, var(--file-color) kit.cut(0.5rem), transparent 0);
       cursor: inherit;
       margin-inline-end: var(--space-sm);
       padding-inline: var(--space-sm);
@@ -58,15 +58,21 @@
   .cyber-file-zone {
     position: relative;
     display: grid;
+    grid-template-columns: 100%; // breaks a word wider than the box, which 1fr would let out
     gap: var(--space-3xs);
     padding: var(--space-md);
     border: 1px dashed var(--cyber-chrome-400);
     color: var(--color-text-secondary);
-    background: repeating-linear-gradient(
-      -45deg,
-      color-mix(in srgb, var(--color-accent) 6%, transparent) 0 0.5rem,
-      transparent 0 1rem
-    );
+
+    // Stripes half a rem wide, drawn in one tile: 1rem along the diagonal
+    background: linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--color-accent) 6%, transparent) 25%,
+        transparent 0 50%,
+        color-mix(in srgb, var(--color-accent) 6%, transparent) 0 75%,
+        transparent 0
+      )
+      0 0 / 1.414rem 1.414rem;
 
     // Room for the button and file name, which the input paints at its top
     padding-block-start: calc(var(--space-md) * 2 + var(--control-height-md, 2.75rem));

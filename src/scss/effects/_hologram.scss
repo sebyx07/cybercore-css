@@ -2,7 +2,8 @@
 // Hologram Effect - a projection: its content tinted to one hue, scanned by
 // a slow line, standing on the light of its emitter
 //   <div class="cyber-hologram"><img src="…" alt="…"></div>
-// The tint keeps the lightness of what is under it, so text keeps its contrast.
+// Text is set in --color-text-primary, which stays above 4.5:1 under the tint;
+// a fainter or coloured ink does not. The top 1.5rem fade out: start text below.
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -14,7 +15,9 @@
     position: relative;
     border-bottom: 2px solid var(--hologram-color);
     overflow: hidden;
+    color: var(--color-text-primary);
     background:
+      repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 30%) 2px 4px),
       radial-gradient(
         60% 100% at 50% 100%,
         color-mix(in srgb, var(--hologram-color) 34%, transparent),
@@ -22,9 +25,12 @@
       ),
       var(--color-bg-inset);
     isolation: isolate;
-    mask:
-      linear-gradient(transparent, #000 12%) intersect,
-      repeating-linear-gradient(#000 0 2px, rgb(0 0 0 / 70%) 2px 4px);
+    mask: linear-gradient(transparent, #000 min(12%, 1.5rem));
+
+    // Lines through the pictures. Text stays whole: the page behind would show in it.
+    :where(img, svg, video, canvas) {
+      mask: repeating-linear-gradient(#000 0 2px, rgb(0 0 0 / 70%) 2px 4px);
+    }
 
     // Tint
     &::before {
@@ -86,16 +92,28 @@
     }
   }
 
-  // The picture prints as it is, without the light around it
-  @media print {
-    .cyber-hologram {
-      background: none;
-      mask: none;
+  // The content as it is, without the light around it
+  @mixin -plain {
+    background: none;
 
-      &::before,
-      &::after {
-        display: none;
-      }
+    &,
+    :where(img, svg, video, canvas) {
+      mask: none;
+    }
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  .cyber-hologram {
+    @include cyber.when-more-contrast {
+      @include -plain;
+    }
+
+    @media print, (forced-colors: active) {
+      @include -plain;
     }
   }
 }

@@ -54,7 +54,7 @@ const avatar: ModuleDoc = {
       id: 'group',
       title: 'Crew',
       description: '`cyber-avatar-group` overlaps a list. Say how many more in the last plate.',
-      html: `<ul class="cyber-avatar-group" aria-label="Crew on the Kestrel job">
+      html: `<ul class="cyber-avatar-group" role="list" aria-label="Crew on the Kestrel job">
   <li><span class="cyber-avatar"><img src="${CREW}/vesper.svg" alt="Vesper Quill"></span></li>
   <li><span class="cyber-avatar"><img src="${CREW}/kade.svg" alt="Kade Oduya"></span></li>
   <li><span class="cyber-avatar"><img src="${CREW}/moth.svg" alt="Moth"></span></li>
@@ -127,7 +127,7 @@ const chip: ModuleDoc = {
       title: 'Removable',
       description:
         'Add a `cyber-chip__remove` button that names what it removes. Taking the chip away is the one thing here that needs script.',
-      html: `<ul class="cyber-flex cyber-flex-wrap cyber-gap-xs" style="list-style: none" aria-label="Active filters">
+      html: `<ul class="cyber-flex cyber-flex-wrap cyber-gap-xs" style="list-style: none" role="list" tabindex="-1" aria-label="Active filters">
   <li><span class="cyber-chip">Watson <button class="cyber-chip__remove" type="button" aria-label="Remove filter Watson"></button></span></li>
   <li><span class="cyber-chip">Night shift <button class="cyber-chip__remove" type="button" aria-label="Remove filter Night shift"></button></span></li>
   <li><span class="cyber-chip">Over €$ 5,000 <button class="cyber-chip__remove" type="button" aria-label="Remove filter Over 5,000 eurodollars"></button></span></li>
@@ -135,10 +135,11 @@ const chip: ModuleDoc = {
       js: `document.querySelectorAll('.cyber-chip__remove').forEach((button) => {
   button.addEventListener('click', () => {
     const item = button.closest('li');
-    // Keep keyboard users in the list: focus moves to a neighbour
+    // Keep keyboard users in the list: focus moves to a neighbour, or to the empty list
+    const list = item.parentElement;
     const next = item.nextElementSibling ?? item.previousElementSibling;
     item.remove();
-    next?.querySelector('button').focus();
+    (next?.querySelector('button') ?? list).focus();
   });
 });`,
     },
@@ -146,7 +147,7 @@ const chip: ModuleDoc = {
   accessibility: [
     'Selection is a native checkbox or radio button, so it is announced, submitted and reset like any other.',
     'Group chips that belong together in a `<fieldset>` with a `<legend>`.',
-    'A remove button says which chip it removes: "Remove filter Watson", not "Remove". Move focus to a neighbour after removing.',
+    'A remove button says which chip it removes: "Remove filter Watson", not "Remove". Move focus to a neighbour after removing, and to the list when none is left.',
     'The light is hollow when off and solid when on, so the state does not depend on colour.',
   ],
   aria: [
@@ -196,7 +197,7 @@ const list: ModuleDoc = {
   name: 'List',
   summary: 'Rows with a leading and a trailing slot, static or as links and buttons.',
   behaviour: 'no-js',
-  thumbnail: `<ul class="cyber-list">
+  thumbnail: `<ul class="cyber-list" role="list">
   <li><a class="cyber-list__item" href="#gigs" aria-current="true">
     <span class="cyber-list__body">The Kestrel job<span class="cyber-list__meta">Watson, 02:00</span></span>
     <span class="cyber-list__trail">€$ 12,000</span>
@@ -212,7 +213,7 @@ const list: ModuleDoc = {
       title: 'Linked rows',
       description:
         'The row class goes on the link, so the whole row is the target. `aria-current="true"` marks the open one.',
-      html: `<ul class="cyber-list">
+      html: `<ul class="cyber-list" role="list">
   <li><a class="cyber-list__item" href="#gigs" aria-current="true">
     <span class="cyber-list__lead">${icon('database', 24)}</span>
     <span class="cyber-list__body">The Kestrel job<span class="cyber-list__meta">Data heist, Watson, 02:00</span></span>
@@ -234,7 +235,7 @@ const list: ModuleDoc = {
       id: 'buttons',
       title: 'Buttons and a disabled row',
       description: '`aria-pressed="true"` shows and announces the chosen one.',
-      html: `<ul class="cyber-list" aria-label="Uplinks">
+      html: `<ul class="cyber-list" role="list" aria-label="Uplinks">
   <li><button class="cyber-list__item" type="button" aria-pressed="true">
     <span class="cyber-list__lead">${icon('signal', 24)}</span>
     <span class="cyber-list__body">Relay 04, Kabuki</span>
@@ -255,7 +256,7 @@ const list: ModuleDoc = {
       id: 'static',
       title: 'Static rows',
       description: 'Without a link the class goes on the `<li>`. Controls can sit in the slots.',
-      html: `<ul class="cyber-list">
+      html: `<ul class="cyber-list" role="list">
   <li class="cyber-list__item">
     <span class="cyber-avatar cyber-avatar--sm"><img src="${CREW}/vesper.svg" alt=""></span>
     <span class="cyber-list__body">Vesper Quill<span class="cyber-list__meta">Netrunner</span></span>
@@ -334,7 +335,7 @@ const timeline: ModuleDoc = {
   summary:
     'An ordered list on a rail: done, current, failed and pending steps, on one side or alternating.',
   behaviour: 'no-js',
-  thumbnail: `<ol class="cyber-timeline">
+  thumbnail: `<ol class="cyber-timeline" role="list">
   <li class="cyber-timeline__item cyber-timeline__item--done">
     <p class="cyber-timeline__title">Perimeter breached</p>
   </li>
@@ -351,7 +352,7 @@ const timeline: ModuleDoc = {
       title: 'A job in progress',
       description:
         'Finished steps are filled on a solid rail, a failed one is an upright square, `aria-current="step"` rings the live one, the rest are hollow.',
-      html: `<ol class="cyber-timeline">
+      html: `<ol class="cyber-timeline" role="list">
   <li class="cyber-timeline__item cyber-timeline__item--done">
     <time class="cyber-timeline__time" datetime="2077-11-04T01:10">01:10, done</time>
     <p class="cyber-timeline__title">Perimeter breached</p>
@@ -378,7 +379,7 @@ const timeline: ModuleDoc = {
       title: 'Alternating',
       description:
         '`cyber-timeline--alternate` uses both sides of the rail once the timeline itself is at least 30rem wide. In a narrow column it stays on one side.',
-      html: `<ol class="cyber-timeline cyber-timeline--alternate">
+      html: `<ol class="cyber-timeline cyber-timeline--alternate" role="list">
   <li class="cyber-timeline__item cyber-timeline__item--done">
     <time class="cyber-timeline__time" datetime="2071">2071</time>
     <p class="cyber-timeline__title">First deck</p>
@@ -600,7 +601,7 @@ const file: ModuleDoc = {
       html: `<div class="cyber-field">
   <label class="cyber-field__label" for="intel">Intel package</label>
   <input class="cyber-file" type="file" id="intel" accept=".shard,.zip" aria-describedby="intel-hint">
-  <p class="cyber-field__hint" id="intel-hint">One .shard or .zip, up to 40 MB.</p>
+  <p class="cyber-field__hint" id="intel-hint">One .shard or .zip file.</p>
 </div>`,
     },
     {
@@ -611,7 +612,7 @@ const file: ModuleDoc = {
       html: `<div class="cyber-file-zone">
   <input class="cyber-file" type="file" id="shards" multiple aria-describedby="shards-hint">
   <label for="shards">Drop shards here</label>
-  <p id="shards-hint">Any format. We scrub the metadata before it leaves your deck.</p>
+  <p id="shards-hint">Any format, several at once.</p>
 </div>`,
     },
     {
@@ -686,7 +687,7 @@ const carousel: ModuleDoc = {
     'A scroll-snap strip with native buttons and numbered markers where the browser has them.',
   behaviour: 'no-js',
   thumbnail: `<section class="cyber-carousel" style="--carousel-slide: 11rem" aria-label="Cyberdecks">
-  <ul class="cyber-carousel__track">
+  <ul class="cyber-carousel__track" role="list">
     <li class="cyber-carousel__slide"><div class="cyber-card"><p class="cyber-card__title">Raven</p>€$ 2,100</div></li>
     <li class="cyber-carousel__slide"><div class="cyber-card" data-theme="ice"><p class="cyber-card__title">Fuyutsui</p>€$ 9,800</div></li>
   </ul>
@@ -698,7 +699,7 @@ const carousel: ModuleDoc = {
       description:
         'Swipe, scroll, or focus the strip and use the arrow keys. Chrome and Edge 135 and later add the previous and next buttons and the numbered markers from CSS alone; other browsers show the scrollbar.',
       html: `<section class="cyber-carousel" aria-label="Cyberdecks on sale">
-  <ul class="cyber-carousel__track" tabindex="0">
+  <ul class="cyber-carousel__track" role="list" tabindex="0">
 ${[
   deck(
     'Raven Microcyber',
@@ -720,7 +721,7 @@ ${[
       description:
         '`--carousel-slide` sets the slide width. `--carousel-prev` and `--carousel-next` translate the button names.',
       html: `<section class="cyber-carousel" aria-label="Avis des clients" lang="fr" style='--carousel-slide: 100%; --carousel-prev: "Précédent"; --carousel-next: "Suivant"'>
-  <ul class="cyber-carousel__track" tabindex="0">
+  <ul class="cyber-carousel__track" role="list" tabindex="0">
     <li class="cyber-carousel__slide"><blockquote class="cyber-hud">Livraison en neuf minutes, sous la pluie, sans poser de question.</blockquote></li>
     <li class="cyber-carousel__slide"><blockquote class="cyber-hud">Le meilleur ripperdoc de Kabuki. Il désinfecte.</blockquote></li>
     <li class="cyber-carousel__slide"><blockquote class="cyber-hud">Mon deck est revenu plus rapide et avec un autocollant.</blockquote></li>

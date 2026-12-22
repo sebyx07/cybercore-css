@@ -6,6 +6,8 @@
 // The native element, drawn as slanted cells. The browser compares `value`
 // with `low`, `high` and `optimum` and picks the colour: accent, warning or
 // danger. Print the number beside it, colour and length are not exact.
+// A background of its own already turns the native look off. `appearance: none`
+// would make Chrome before 130 show the text inside instead of the bar.
 // Use .cyber-progress for a task that is running, a meter for a measurement.
 // ============================================================
 
@@ -20,7 +22,6 @@
     height: var(--meter-height);
     border: 0;
     background: var(--cyber-chrome-800);
-    appearance: none;
     border-block-end: 2px solid var(--cyber-chrome-500);
     mask: repeating-linear-gradient(
       110deg,

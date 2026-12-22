@@ -95,7 +95,7 @@ $glow-text: (10px 100%, 20px 60%);
     --color-bg-overlay: color-mix(in srgb, var(--cyber-void-900) 80%, transparent);
     --color-text-primary: var(--cyber-chrome-100);
     --color-text-secondary: var(--cyber-chrome-300);
-    --color-text-muted: var(--cyber-chrome-500);
+    --color-text-muted: color-mix(in srgb, var(--cyber-chrome-400) 32%, var(--cyber-chrome-500));
     --color-text-placeholder: var(--cyber-chrome-400);
     --color-text-disabled: var(--cyber-chrome-600);
     --color-text-on-accent: var(--cyber-void-900);
@@ -107,12 +107,12 @@ $glow-text: (10px 100%, 20px 60%);
     --color-danger: var(--cyber-magenta-500);
     --color-info: var(--cyber-cyan-500);
 
-    // Soft fills for text of the same hue: 13% is the most that keeps magenta at
-    // 4.5:1 inside a card
-    --color-success-soft: color-mix(in srgb, var(--color-success) 13%, transparent);
-    --color-warning-soft: color-mix(in srgb, var(--color-warning) 13%, transparent);
-    --color-danger-soft: color-mix(in srgb, var(--color-danger) 13%, transparent);
-    --color-info-soft: color-mix(in srgb, var(--color-info) 13%, transparent);
+    // Soft fills for text of the same hue. Mixed into the page colour, not into
+    // `transparent`: on a lighter surface magenta text would drop below 4.5:1
+    --color-success-soft: color-mix(in srgb, var(--color-success) 13%, var(--color-bg-primary));
+    --color-warning-soft: color-mix(in srgb, var(--color-warning) 13%, var(--color-bg-primary));
+    --color-danger-soft: color-mix(in srgb, var(--color-danger) 13%, var(--color-bg-primary));
+    --color-info-soft: color-mix(in srgb, var(--color-info) 13%, var(--color-bg-primary));
 
     // Accent anchors. data-theme swaps these three; everything accent-ish
     // (tints, glows, focus ring, links, selection) derives from them.
@@ -212,7 +212,7 @@ $glow-text: (10px 100%, 20px 60%);
 
   #{$derived-scope} {
     // Accent tints
-    --color-accent-soft: color-mix(in srgb, var(--color-accent) 13%, transparent);
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 13%, var(--color-bg-primary));
     --color-accent-muted: color-mix(in srgb, var(--color-accent) 35%, transparent);
     --color-border-accent: var(--color-accent);
     --color-link: var(--color-accent);

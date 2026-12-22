@@ -9,7 +9,7 @@
  */
 
 /**
- * What a CSS import gives you: every `cybercore-css/dist/*.css` path resolves here too.
+ * What `import 'cybercore-css'` gives you.
  *
  * @example
  * ```typescript

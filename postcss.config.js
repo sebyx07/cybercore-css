@@ -18,7 +18,9 @@ export const BROWSERS = [
   'ios_saf >= 16.2',
 ];
 
-const isLayerBlock = (node) => node?.type === 'atrule' && node.name === 'layer' && !!node.nodes;
+/** A block of a named layer. Every block without a name is a layer of its own. */
+const isLayerBlock = (node) =>
+  node?.type === 'atrule' && node.name === 'layer' && !!node.params && !!node.nodes;
 
 /**
  * Every partial opens its own `@layer components { … }`. Neighbouring blocks of one layer mean the
@@ -37,9 +39,13 @@ const joinLayers = {
   },
 };
 
+const STRING = String.raw`"(?:[^"\\]|\\[^])*"|'(?:[^'\\]|\\[^])*'`;
+const URL_VALUE = String.raw`url\((?:${STRING}|[^)"'\\]|\\[^])*\)`;
 // 1: strings and url(), kept as they are. 2: a run of spaces that separates two values.
-const SHORTER =
-  /("[^"]*"|'[^']*'|url\([^)]*\))|(?<=[,(])\s+|\s+(?=[,)])|(\s+)|(?<![\w.])0(?=\.\d)/g;
+const SHORTER = new RegExp(
+  String.raw`(${STRING}|${URL_VALUE})|(?<=[,(])\s+|\s+(?=[,)])|(\s+)|(?<![\w.])0(?=\.\d)`,
+  'g'
+);
 
 /** cssnano leaves the values of custom properties as they are: drop spaces and zeros it would. */
 const minifyCustomProperties = {

@@ -21,6 +21,7 @@
     --rating-color: var(--color-accent);
 
     display: flex;
+    flex-wrap: wrap;
     border: 0;
 
     &__legend {
@@ -74,6 +75,13 @@
       &:has(:focus-visible) {
         @include kit.focus-ring($offset: 0);
       }
+    }
+
+    // The pointer shows what a click would choose, not the current choice too
+    &:where(:has(input:hover):not(:has(:focus-visible)))
+      &__item:not(:has(:hover, ~ .cyber-rating__item :hover))::before {
+      border-width: 2px;
+      box-shadow: none;
     }
 
     &:disabled {

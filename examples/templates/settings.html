@@ -39,7 +39,7 @@
       </div>
 
       <main class="cyber-app__main" id="main" style="padding-block-end: 0">
-        <form action="#" style="max-width: 52rem">
+        <form action="#" method="post" style="max-width: 52rem">
           <h1 class="cyber-mb-lg" style="font-size: var(--text-4xl)">Settings</h1>
 
           <section class="cyber-card cyber-mb-lg" id="profile" aria-labelledby="profile-title">
@@ -99,7 +99,7 @@
 
           <section class="cyber-card cyber-mb-lg" id="alerts" aria-labelledby="alerts-title">
             <div class="cyber-card__header"><h2 class="cyber-card__title" id="alerts-title">Alerts</h2></div>
-            <ul class="cyber-list">
+            <ul class="cyber-list" role="list">
               <li class="cyber-list__item">
                 <span class="cyber-list__body"><span id="alert-incidents">Incidents</span> <span class="cyber-list__meta">When a relay you own goes down</span></span>
                 <label class="cyber-switch"><input type="checkbox" role="switch" name="incidents" aria-labelledby="alert-incidents" checked><span class="cyber-switch__track"></span></label>
@@ -120,7 +120,7 @@
               <h2 class="cyber-card__title" id="devices-title">Devices</h2>
               <button class="cyber-btn cyber-btn--sm" type="button">Sign out the others</button>
             </div>
-            <ul class="cyber-list">
+            <ul class="cyber-list" role="list">
               <li class="cyber-list__item">
                 <span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="6 9 9 12 6 15"/><line x1="12" y1="15" x2="18" y2="15"/></svg></span>
                 <span class="cyber-list__body">Deck, Firefox <span class="cyber-list__meta">Harbour, active now</span></span>
@@ -141,10 +141,14 @@
 
           <section class="cyber-card cyber-card--magenta cyber-mb-lg" id="danger" aria-labelledby="danger-title">
             <div class="cyber-card__header"><h2 class="cyber-card__title" id="danger-title">Danger zone</h2></div>
-            <div class="cyber-flex cyber-flex-wrap cyber-items-center cyber-justify-between cyber-gap-md">
-              <p style="max-width: 32rem">Deleting the account removes your keys, routes and history. Your crew keeps what you shared with it.</p>
-              <button class="cyber-btn cyber-btn--magenta" type="button" commandfor="delete-account" command="show-modal">Delete account</button>
-            </div>
+            <p class="cyber-mb-md" style="max-width: 32rem">Deleting the account removes your keys, routes and history. Your crew keeps what you shared with it.</p>
+            <details class="cyber-accordion__item">
+              <summary class="cyber-accordion__trigger">Delete account</summary>
+              <div class="cyber-accordion__content">
+                <p class="cyber-mb-md">This cannot be undone. 3 devices will be signed out at once.</p>
+                <button class="cyber-btn cyber-btn--magenta" type="submit" name="delete" value="account" formnovalidate>Delete it for good</button>
+              </div>
+            </details>
           </section>
 
           <div style="position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: var(--space-sm); background: var(--color-bg-primary)">
@@ -160,21 +164,5 @@
       </main>
     </div>
   </div>
-
-  <dialog class="cyber-dialog cyber-dialog--magenta" id="delete-account" aria-labelledby="delete-title" closedby="any">
-    <form method="dialog">
-      <div class="cyber-modal__header">
-        <h2 class="cyber-modal__title" id="delete-title">Delete account?</h2>
-        <button class="cyber-modal__close" aria-label="Close"></button>
-      </div>
-      <div class="cyber-modal__body">
-        <p>This cannot be undone. 3 devices will be signed out at once.</p>
-      </div>
-      <div class="cyber-modal__footer">
-        <button class="cyber-btn cyber-btn--ghost" autofocus>Keep it</button>
-        <button class="cyber-btn cyber-btn--magenta" value="delete">Delete account</button>
-      </div>
-    </form>
-  </dialog>
 </body>
 </html>

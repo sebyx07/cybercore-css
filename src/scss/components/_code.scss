@@ -16,6 +16,7 @@
   .cyber-code {
     --code-color: var(--color-accent);
 
+    min-width: 0; // in a grid or flex row, long lines scroll instead of widening it
     border: 1px solid var(--color-border-default);
     border-top: 2px solid var(--code-color);
     font-family: var(--font-mono);
@@ -37,7 +38,13 @@
         color-mix(in srgb, var(--code-color) 14%, transparent),
         transparent
       );
+      overflow-wrap: anywhere;
       padding-inline: var(--space-sm);
+
+      // A long title breaks, the button beside it does not
+      > * {
+        overflow-wrap: normal;
+      }
     }
 
     &__body {

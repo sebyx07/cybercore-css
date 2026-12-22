@@ -100,12 +100,12 @@
       --drawer-edge: 2px;
 
       background:
-        repeating-linear-gradient(
+        linear-gradient(
             var(--drawer-angle, 0deg),
-            color-mix(in srgb, var(--drawer-accent) 60%, transparent) 0 1px,
-            transparent 1px 0.5rem
+            color-mix(in srgb, var(--drawer-accent) 60%, transparent) 1px,
+            transparent 0
           )
-          var(--drawer-ruler, 2px 0 / 0.375rem 100%) no-repeat,
+          var(--drawer-ruler, 2px 0 / 0.375rem 0.5rem repeat-y),
         var(--color-bg-secondary);
     }
 
@@ -145,7 +145,7 @@
       --drawer-away: 0 100%;
       --drawer-side: 1;
       --drawer-angle: 90deg;
-      --drawer-ruler: 0 2px / 100% 0.375rem;
+      --drawer-ruler: 0 2px / 0.5rem 0.375rem repeat-x;
 
       width: 100%;
       height: auto;

@@ -99,7 +99,7 @@
         }
       }
 
-      &[aria-current]::after {
+      &[aria-current]:not([aria-current="false"], [aria-current=""])::after {
         border-color: var(--timeline-color);
         box-shadow: 0 0 1rem var(--timeline-color);
         outline: 1px solid var(--timeline-color);
@@ -121,6 +121,7 @@
     }
 
     &--alternate {
+      width: 100%; // as a container it has no width of its own
       container: cyber-timeline / inline-size;
     }
   }

@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
 
+import { normalizePath } from 'vite';
+
 import type { Plugin } from 'vite';
 
 /**
@@ -47,7 +49,9 @@ export function templatePages(repoRoot: string, load: () => Promise<TemplateFile
             next();
             return;
           }
-          const href = `${base}@fs${resolve(repoRoot, BUNDLE)}?direct`;
+          // On Windows the path starts with a drive letter, elsewhere with the slash already.
+          const path = normalizePath(resolve(repoRoot, BUNDLE)).replace(/^\//, '');
+          const href = `${base}@fs/${path}?direct`;
           response.setHeader('content-type', 'text/html; charset=utf-8');
           response.end(standalone(file.source, stylesheet, href));
         }, next);

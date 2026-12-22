@@ -76,6 +76,8 @@
 
     // Status glyph
     &::after {
+      @include kit.knocked-out(var(--toast-icon), 0.75rem);
+
       content: "";
       position: absolute;
       top: calc(var(--space-xs) + 0.1rem);
@@ -83,10 +85,6 @@
       height: 1.25rem;
       background-color: var(--toast-color);
       inset-inline-start: var(--space-md);
-      mask:
-        var(--toast-icon) center / 0.75rem no-repeat,
-        linear-gradient(#000, #000);
-      mask-composite: exclude;
     }
 
     &:dir(rtl) {
@@ -96,8 +94,7 @@
     &__title {
       @include kit.label-text(var(--text-sm), 0.06em);
 
-      // Magenta alone is 4.4:1 on this elevated surface
-      color: color-mix(in oklab, var(--toast-color) 96%, white);
+      color: var(--toast-color);
     }
 
     &__message {

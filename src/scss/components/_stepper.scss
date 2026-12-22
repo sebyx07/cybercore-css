@@ -28,6 +28,7 @@
 
     display: flex;
     flex-wrap: wrap;
+    width: 100%; // as a container it has no width of its own
     margin: 0;
     padding: 0;
     container-type: inline-size;
@@ -41,12 +42,13 @@
     &__step {
       position: relative;
       display: grid;
-      flex: 1 1 0%;
+      flex: 1 1 5rem; // more steps than fit go on in the next row
       align-content: start;
       min-width: 0;
       font-size: var(--text-sm);
       color: var(--color-text-secondary);
       counter-increment: cyber-step;
+      overflow-wrap: anywhere;
       padding-inline-end: var(--space-sm);
 
       // Marker: a chamfered plate with the step number
@@ -61,7 +63,14 @@
         font-weight: 700;
         color: var(--step-ink, var(--color-text-secondary));
         background: var(--step-plate, var(--cyber-chrome-800));
-        clip-path: polygon(25% 0, 100% 0, 100% 75%, 75% 100%, 0 100%, 0 25%);
+        clip-path: polygon(
+          kit.cut(25%) 0,
+          100% 0,
+          100% calc(100% - kit.cut(25%)),
+          calc(100% - kit.cut(25%)) 100%,
+          0 100%,
+          0 kit.cut(25%)
+        );
       }
 
       // Track to the next step: dashed ahead, solid behind
@@ -78,14 +87,25 @@
         display: none;
       }
 
+      // One class of weight for every state, failed last: a step that failed keeps
+      // its warning when it is also the current one or one already passed
       &--done,
-      &:has(~ [aria-current="step"]) {
+      &:where(:has(~ [aria-current="step"])) {
         --step-glyph: #{kit.icon-url(kit.$icon-success)};
         --step-plate: color-mix(in srgb, var(--stepper-accent) 75%, var(--color-bg-primary));
 
         &::after {
           border-style: solid;
           border-color: var(--step-plate);
+        }
+      }
+
+      &:where([aria-current="step"]) {
+        --step-plate: var(--stepper-accent);
+        --step-ink: var(--color-text-on-accent);
+
+        .cyber-stepper__title {
+          color: var(--step-plate);
         }
       }
 
@@ -98,24 +118,12 @@
         }
       }
 
-      // The glyph is knocked out of the plate: the page shows through it
       &--done::before,
       &--error::before,
-      &:has(~ [aria-current="step"])::before {
+      &:where(:has(~ [aria-current="step"]))::before {
+        @include kit.knocked-out(var(--step-glyph), 1.25rem);
+
         content: "";
-        mask:
-          var(--step-glyph) center / 1.25rem no-repeat,
-          linear-gradient(#000, #000);
-        mask-composite: exclude;
-      }
-
-      &[aria-current="step"] {
-        --step-plate: var(--stepper-accent);
-        --step-ink: var(--color-text-on-accent);
-
-        .cyber-stepper__title {
-          color: var(--stepper-accent);
-        }
       }
 
       // Stacked: marker beside the text, track running down

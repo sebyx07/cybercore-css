@@ -24,6 +24,11 @@
 
     position: relative;
 
+    // Over the next positioned thing in the page while it shows
+    &:is(:hover, :focus-visible, :focus-within) {
+      z-index: var(--z-dropdown, 50);
+    }
+
     // Inline wrappers keep their flow; buttons and links are left as they are
     &:where(span) {
       display: inline-flex;

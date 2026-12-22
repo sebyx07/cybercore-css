@@ -85,7 +85,7 @@ import 'cybercore-css';
 <details>
 <summary><b>Per-module CSS</b>: load only what a page uses</summary>
 
-`core` has the tokens, themes, reset and element defaults. Add one file per component, effect or utility family:
+From version 1.0.0. `core` has the tokens, themes, reset and element defaults. Add one file per component, effect or utility family:
 
 ```html
 <link
@@ -268,7 +268,7 @@ Found a contrast, focus or motion problem? That is a bug: please [open an issue]
 | Firefox         | 121+    |
 | Safari          | 16.2+   |
 
-The floor comes from cascade layers, `color-mix()` and `:has()`. Newer features (`popover`, anchor positioning, `@starting-style`, scroll-driven animation) are enhancements: without them a component still works, in a plainer form.
+The floor comes from cascade layers, `color-mix()` and `:has()`. Newer features (`popover`, anchor positioning, `@starting-style`, scroll-driven animation) are enhancements: without them a component still works, in a plainer form. Where `popover` is missing (Safari before 17, Firefox before 125), a popover is a plain panel in the page and its button does nothing.
 
 ## AI agents
 

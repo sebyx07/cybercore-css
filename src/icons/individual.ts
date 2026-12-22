@@ -1,10 +1,11 @@
 /**
  * Individual Icon Exports
- * Tree-shakeable imports for bundlers that support it
+ * Read from the registry, so any import from this file loads all the icons: to ship only the ones
+ * you use, import definitions from `cybercore-css/icons/defs/…`.
  *
  * @example
  * ```ts
- * import { ChipIcon, TerminalIcon } from '@cybercore/icons/individual';
+ * import { ChipIcon, TerminalIcon } from 'cybercore-css/icons/individual';
  * ```
  *
  * Each export is the raw SVG string for that icon.

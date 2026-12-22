@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { auditSnippet } from '../lib/meta';
+import { SITE_URL } from '../site';
 
 import CodeBlock from './CodeBlock';
 import PageFallback from './PageFallback';
@@ -18,13 +19,15 @@ interface ExampleProps {
 
 /**
  * One example, from one string: the preview is the snippet's own markup, so
- * the code below it is exactly what produced what the reader sees.
+ * the code below it is what produced what the reader sees. Pictures of this
+ * site get their full address there, so a copy shows them too.
  */
 function Example({ example, as: Heading = 'h3' }: ExampleProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const { html, js } = example;
   const { optionalModules } = auditSnippet(html);
+  const code = html.split(`src="${new URL(SITE_URL).pathname}/`).join(`src="${SITE_URL}/`);
 
   useEffect(() => {
     const element = previewRef.current;
@@ -85,7 +88,7 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
           with Sass.
         </p>
       )}
-      {!editing && <CodeBlock code={html} language="html" title="HTML" />}
+      {!editing && <CodeBlock code={code} language="html" title="HTML" />}
       {!editing && js && <CodeBlock code={js} language="js" title="JavaScript" />}
     </section>
   );

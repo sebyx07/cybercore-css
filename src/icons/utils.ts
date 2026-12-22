@@ -4,16 +4,16 @@
  */
 
 import type { IconProps, IconColor, IconVariant, IconDefinition } from './types';
-import { icons, isIconRegistered, getIconDefinition } from './registry';
+import { icons, hasOwn, isIconRegistered, getIconDefinition } from './registry';
 
 /**
- * Color map for CSS custom properties
+ * Color map for CSS custom properties, with the default palette for pages without the stylesheet
  */
 const COLOR_MAP: Record<IconColor, string> = {
   cyan: 'var(--cyber-cyan-500, #00f0ff)',
-  magenta: 'var(--cyber-magenta-500, #ff00aa)',
-  yellow: 'var(--cyber-yellow-500, #f0ff00)',
-  green: 'var(--cyber-green-500, #00ff88)',
+  magenta: 'var(--cyber-magenta-500, #ff2a6d)',
+  yellow: 'var(--cyber-yellow-500, #fcee0a)',
+  green: 'var(--cyber-green-500, #05ffa1)',
   current: 'currentColor',
 };
 
@@ -26,24 +26,32 @@ function escapeAttribute(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
+/** One CSS value: a named colour, or the caller's own up to a `;`, which would start a declaration. */
+function colorOf(color: string): string {
+  if (hasOwn(COLOR_MAP, color)) return COLOR_MAP[color as IconColor];
+  return color.split(';', 1)[0]?.trim() || COLOR_MAP.current;
+}
+
+/** Drops what a drawing program puts before the `<svg>`: an XML declaration, comments. */
+function trimSvg(svg: string): string {
+  return svg.replace(/^[^]*?(?=<svg\b)/, '').trim();
+}
+
 /** The class, style and accessibility attributes every render helper puts on its `<svg>`. */
 function svgAttributes(name: string, variantClass: string, options: Partial<IconProps>): string {
-  const {
-    size = 24,
-    color = 'current',
-    className = '',
-    'aria-label': ariaLabel,
-    'aria-hidden': ariaHidden = !ariaLabel,
-  } = options;
+  const { className, 'aria-label': ariaLabel, 'aria-hidden': ariaHidden } = options;
 
   const classes = ['cyber-icon', `cyber-icon--${name}`, variantClass, className]
     .filter(Boolean)
     .join(' ');
-  const colorValue = COLOR_MAP[color] || color;
-  const style = `width: ${size}px; height: ${size}px; color: ${colorValue};`;
-  const a11y = ariaHidden
-    ? 'aria-hidden="true"'
-    : `aria-label="${escapeAttribute(String(ariaLabel))}" role="img"`;
+  const size = Number(options.size) || 24;
+  const color = colorOf(String(options.color ?? 'current'));
+  const style = `width: ${size}px; height: ${size}px; color: ${color};`;
+  // An image without a name says nothing: it is hidden, whatever `aria-hidden` asks for
+  const a11y =
+    ariaHidden || !ariaLabel
+      ? 'aria-hidden="true"'
+      : `aria-label="${escapeAttribute(String(ariaLabel))}" role="img"`;
 
   return `class="${escapeAttribute(classes)}" style="${escapeAttribute(style)}" ${a11y}`;
 }
@@ -59,10 +67,7 @@ export function iconExists(name: string): boolean {
  * Check if an icon has a specific variant
  */
 export function hasVariant(name: string, variant: IconVariant): boolean {
-  const definition = getIconDefinition(name);
-  if (!definition) return false;
-  if (variant === 'outline') return true; // Default variant always exists
-  return !!definition.variants?.[variant];
+  return getVariants(name).includes(variant);
 }
 
 /**
@@ -88,31 +93,19 @@ export function getVariants(name: string): IconVariant[] {
  */
 export function getIcon(name: string, variant: IconVariant = 'outline'): string | null {
   const definition = getIconDefinition(name);
-  if (!definition) return null;
-
-  // Return requested variant or fall back to default
-  if (variant === 'outline' || !definition.variants?.[variant]) {
-    return definition.svg;
-  }
-
-  return definition.variants[variant] ?? definition.svg;
+  return definition ? getIconSvg(definition, variant) : null;
 }
 
 /**
  * Render an icon with options
  */
 export function renderIcon(name: string, options: Partial<IconProps> = {}): string {
-  const { variant = 'outline' } = options;
-
-  const svg = getIcon(name, variant);
-  if (!svg) {
+  const definition = getIconDefinition(name);
+  if (!definition) {
     console.warn(`[CyberIcons] Icon "${name}" not found in registry`);
     return '';
   }
-
-  const variantClass = variant !== 'outline' ? `cyber-icon--${variant}` : '';
-  // A function, so a "$&" in the caller's text is not read as a replacement pattern
-  return svg.replace('<svg', () => `<svg ${svgAttributes(name, variantClass, options)}`).trim();
+  return renderIconDef(definition, options);
 }
 
 /**
@@ -127,30 +120,20 @@ export function renderIcon(name: string, options: Partial<IconProps> = {}): stri
  */
 export function renderIconDef(icon: IconDefinition, options: Partial<IconProps> = {}): string {
   const { variant = 'outline' } = options;
-
-  // Get SVG for requested variant
-  let svg: string;
-  if (variant === 'outline' || !icon.variants?.[variant]) {
-    svg = icon.svg;
-  } else {
-    svg = icon.variants[variant] ?? icon.svg;
-  }
-
   const variantClass = variant !== 'outline' ? `cyber-icon--${variant}` : '';
   // A function, so a "$&" in the caller's text is not read as a replacement pattern
-  return svg
-    .replace('<svg', () => `<svg ${svgAttributes(icon.name, variantClass, options)}`)
-    .trim();
+  return trimSvg(getIconSvg(icon, variant)).replace(
+    '<svg',
+    () => `<svg ${svgAttributes(icon.name, variantClass, options)}`
+  );
 }
 
 /**
  * Get SVG string from icon definition (tree-shakeable)
  */
 export function getIconSvg(icon: IconDefinition, variant: IconVariant = 'outline'): string {
-  if (variant === 'outline' || !icon.variants?.[variant]) {
-    return icon.svg;
-  }
-  return icon.variants[variant] ?? icon.svg;
+  const { svg, variants = {} } = icon;
+  return (variant !== 'outline' && hasOwn(variants, variant) && variants[variant]) || svg;
 }
 
 /**
@@ -161,11 +144,10 @@ export function createSpriteSheet(): string {
     .map(([name, def]) => {
       // The symbol keeps the icon's own attributes (viewBox, fill, stroke…): a <use> does not
       // inherit them from anywhere else
-      return def.svg
-        .trim()
+      return trimSvg(def.svg)
         .replace(/^<svg\b([^>]*)>/, (_tag, attributes: string) => {
-          const own = attributes.replace(/\s(xmlns|width|height)="[^"]*"/g, '');
-          return `<symbol id="cyber-icon-${name}"${own}>`;
+          const own = attributes.replace(/\s(id|xmlns|width|height)="[^"]*"/g, '');
+          return `<symbol id="cyber-icon-${escapeAttribute(name)}"${own}>`;
         })
         .replace(/<\/svg>$/, '</symbol>');
     })
@@ -196,8 +178,11 @@ export function getIconDataUri(name: string, color?: string): string | null {
     svg = svg.replace(/currentColor/g, () => safeColor);
   }
 
-  // Encode for data URI
-  const encoded = encodeURIComponent(svg).replace(/'/g, '%27').replace(/"/g, '%22');
+  // encodeURIComponent() leaves these three, which would end an unquoted url()
+  const encoded = encodeURIComponent(svg)
+    .replace(/'/g, '%27')
+    .replace(/\(/g, '%28')
+    .replace(/\)/g, '%29');
 
   return `data:image/svg+xml,${encoded}`;
 }

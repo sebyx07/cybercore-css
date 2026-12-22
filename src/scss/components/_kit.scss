@@ -90,68 +90,84 @@ $text-xs: max(var(--text-xs), 0.6875rem);
 //   --frame-bg-size / --frame-bg-position / --frame-bg-repeat
 // --------------------------------------------------------
 
-@mixin cut-frame {
+// The painting alone, for a box that carries it itself (a panel that scrolls: a
+// frame on ::before would scroll away with the content)
+@mixin cut-surface {
+  border: var(--frame-border-width, 1px) var(--frame-border-style, solid)
+    var(--frame-border-color, var(--color-border-default));
+  background-color: var(--frame-bg, transparent);
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default))
+        calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default)) 50%,
+      transparent 50%
+    ),
+    linear-gradient(
+      to bottom left,
+      transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default))
+        calc(50% - var(--frame-border-width, 1px) - 0.5px),
+      var(--frame-border-color, var(--color-border-default)) 50%,
+      transparent 50%
+    ),
+    var(--frame-bg-image, none);
+  background-repeat: no-repeat, no-repeat, var(--frame-bg-repeat, no-repeat);
+  background-position:
+    top right,
+    bottom left,
+    var(--frame-bg-position, 0 0);
+  background-size:
+    var(--frame-cut, 12px) var(--frame-cut, 12px),
+    var(--frame-cut, 12px) var(--frame-cut, 12px),
+    var(--frame-bg-size, 100% 100%);
+  background-origin: border-box;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--frame-cut, 12px)) 0,
+    100% var(--frame-cut, 12px),
+    100% 100%,
+    var(--frame-cut, 12px) 100%,
+    0 calc(100% - var(--frame-cut, 12px))
+  );
+
+  // Forced colours repaint the border but not the painted corner strokes:
+  // fall back to a plain rectangle with a full system-colour border
+  @media (forced-colors: active) {
+    background-image: none;
+    clip-path: none;
+  }
+}
+
+// The host and an empty ::before, which @content paints. The picture is reset
+// here: custom properties are inherited, so a badge in an alert would draw the
+// alert's accent bar.
+@mixin cut-host {
+  --frame-bg-image: none;
+
   position: relative;
   isolation: isolate;
 
   &::before {
+    @content;
+
     content: "";
     position: absolute;
     z-index: -1;
-    border: var(--frame-border-width, 1px) var(--frame-border-style, solid)
-      var(--frame-border-color, var(--color-border-default));
-    background-color: var(--frame-bg, transparent);
-    background-image:
-      linear-gradient(
-        to top right,
-        transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default))
-          calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default)) 50%,
-        transparent 50%
-      ),
-      linear-gradient(
-        to bottom left,
-        transparent calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default))
-          calc(50% - var(--frame-border-width, 1px) - 0.5px),
-        var(--frame-border-color, var(--color-border-default)) 50%,
-        transparent 50%
-      ),
-      var(--frame-bg-image, none);
-    background-repeat: no-repeat, no-repeat, var(--frame-bg-repeat, no-repeat);
-    background-position:
-      top right,
-      bottom left,
-      var(--frame-bg-position, 0 0);
-    background-size:
-      var(--frame-cut, 12px) var(--frame-cut, 12px),
-      var(--frame-cut, 12px) var(--frame-cut, 12px),
-      var(--frame-bg-size, 100% 100%);
     transition:
       background-color var(--duration-fast) ease,
       border-color var(--duration-fast) ease,
       background-size var(--duration-normal) var(--ease-cyber);
     pointer-events: none;
-    background-origin: border-box;
-    clip-path: polygon(
-      0 0,
-      calc(100% - var(--frame-cut, 12px)) 0,
-      100% var(--frame-cut, 12px),
-      100% 100%,
-      var(--frame-cut, 12px) 100%,
-      0 calc(100% - var(--frame-cut, 12px))
-    );
     inset: 0;
   }
+}
 
-  // Forced colours repaint the border but not the painted corner strokes:
-  // fall back to a plain rectangle with a full system-colour border
-  @media (forced-colors: active) {
-    &::before {
-      background-image: none;
-      clip-path: none;
-    }
+@mixin cut-frame {
+  @include cut-host {
+    @include cut-surface;
   }
 }
 
@@ -211,6 +227,19 @@ $icon-chevron: "M4.5 2.5L6 1l7 7-7 7-1.5-1.5L10 8z";
 
 @function icon-url($path) {
   @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='#{$path}'/%3E%3C/svg%3E");
+}
+
+// A glyph cut out of the box: what is behind shows through it. PDF export ignores
+// `exclude`, which would leave a blank plate: paper gets the glyph alone.
+@mixin knocked-out($glyph, $size) {
+  mask:
+    $glyph center / $size no-repeat,
+    linear-gradient(#000, #000);
+  mask-composite: exclude;
+
+  @media print {
+    mask: $glyph center / $size no-repeat;
+  }
 }
 
 @mixin mask-icon($path, $size: 1em) {

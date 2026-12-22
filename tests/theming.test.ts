@@ -112,19 +112,33 @@ describe('--cut-scale', () => {
     }
   });
 
+  const SCALED = /[\d.]+(px|rem|%) \* var\(--cut-scale, 1\)/g;
+
   it('scales the default cut of every component, and leaves a cut a page sets alone', () => {
     const cuts: string[] = [];
+    const stuck: string[] = [];
     for (const module of PAINTED) {
-      compile(module).walkDecls(/^--[\w-]+-cut$/, ({ prop, value }) => {
-        // Square on purpose, or another variable's cut
-        if (value === '0' || value.startsWith('var(')) return;
+      compile(module).walkDecls(({ prop, value, parent }) => {
+        const shape = value.includes('polygon(');
+        // The one corner that is painted instead of cut: a triangle in a gradient
+        const fold = /^background/.test(prop) && value.includes('linear-gradient(225deg');
+        if (!shape && !fold && !/^--[\w-]+-cut$/.test(prop)) return;
+        if (prop.startsWith('--') && value.startsWith('var(')) return; // another variable's cut
+        // Stripes, not a corner
+        if (value.includes('repeating-linear-gradient')) return;
         cuts.push(`${module} ${prop}`);
-        expect(value, `${module} ${prop}`).toMatch(
-          /^calc\([\d.]+(px|rem) \* var\(--cut-scale, 1\)\)$/
-        );
+        const rest = value
+          .replace(SCALED, 'cut')
+          .replace(/var\(--[\w-]*(cut|edge)(, [\d.]+px)?\)/g, 'cut')
+          .replace(/\d+deg/g, '');
+        // What is left may only name the corners of the box
+        if (/(?<![\w.%])(?!0\b|100%)[\d.]+(px|rem|%)?/.test(rest)) {
+          stuck.push(`${module} ${parent?.toString().split('{')[0]?.trim()} { ${prop}: ${value} }`);
+        }
       });
     }
-    expect(cuts.length).toBeGreaterThan(10);
+    expect(stuck).toEqual([]);
+    expect(cuts.length).toBeGreaterThan(15);
     // Scaled inside the frame, a page's own `--btn-cut: 4px` would change as well, and a plain 0
     // would be no length
     const { css } = sass.compileString('@use "components/kit"; .x { @include kit.cut-frame; }', {

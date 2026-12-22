@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { DEFAULT_THEME, useTheme } from '../lib/theme';
 import { FRAME_SANDBOX, parseFrameMessage, previewDocument } from '../lib/preview-document';
 import { FONTS_HREF } from '../site';
 
 import type { PreviewContent } from '../lib/preview-document';
 
-interface PreviewFrameProps extends Omit<PreviewContent, 'theme'> {
+interface PreviewFrameProps extends PreviewContent {
   /** Accessible name of the frame. */
   title: string;
   /** URL of the framework build to load. */
@@ -18,9 +17,10 @@ interface PreviewFrameProps extends Omit<PreviewContent, 'theme'> {
 }
 
 /** A live preview in its own sandboxed document. Markup and CSS swap in without a reload. */
-function PreviewFrame({ js, ...props }: PreviewFrameProps) {
+function PreviewFrame(props: PreviewFrameProps) {
+  const { stylesheet, js, html } = props;
   // A script can leave listeners and timers behind, so each version gets a fresh frame.
-  return <Frame key={js ? `${js}\n${props.html}` : 'static'} js={js} {...props} />;
+  return <Frame key={js ? `${stylesheet}\n${js}\n${html}` : stylesheet} {...props} />;
 }
 
 function Frame({
@@ -33,44 +33,44 @@ function Frame({
   css,
   js,
   fonts,
+  theme,
 }: PreviewFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const readyRef = useRef(false);
+  const [port, setPort] = useState<MessagePort | null>(null);
   const [height, setHeight] = useState(0);
-  const [siteTheme] = useTheme();
 
   const document = useMemo(
     () => previewDocument(stylesheet, FONTS_HREF, window.location.origin),
     [stylesheet]
   );
 
-  const send = useCallback(() => {
-    const theme = siteTheme === DEFAULT_THEME ? undefined : siteTheme;
-    const content: PreviewContent = { html, css, js, fonts, theme };
-    // The frame's origin is opaque, so there is no origin to name. Nothing here is secret.
-    frameRef.current?.contentWindow?.postMessage(content, '*');
-  }, [html, css, js, fonts, siteTheme]);
-
   useEffect(() => {
-    const onMessage = (event: MessageEvent<unknown>) => {
-      if (event.source !== frameRef.current?.contentWindow) return;
-      const message = parseFrameMessage(event.data);
-      if (message?.type === 'ready') {
-        readyRef.current = true;
-        send();
-      } else if (message?.type === 'size') {
-        setHeight(message.height);
-      } else if (message?.type === 'error') {
-        onError?.(message.message);
-      }
+    if (port) return;
+    // Only the document above can say hello first, before it has any of the visitor's code.
+    // The code may take the frame to another site later: that page gets no channel.
+    const onHello = (event: MessageEvent<unknown>) => {
+      if (event.source === frameRef.current?.contentWindow) setPort(event.ports[0] ?? null);
     };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [send, onError]);
+    window.addEventListener('message', onHello);
+    return () => window.removeEventListener('message', onHello);
+  }, [port]);
 
   useEffect(() => {
-    if (readyRef.current) send();
-  }, [send]);
+    if (!port) return;
+    const onMessage = (event: MessageEvent<unknown>) => {
+      const message = parseFrameMessage(event.data);
+      if (message?.type === 'size') setHeight(message.height);
+      else if (message?.type === 'error') onError?.(message.message);
+    };
+    port.addEventListener('message', onMessage);
+    port.start();
+    return () => port.removeEventListener('message', onMessage);
+  }, [port, onError]);
+
+  useEffect(() => {
+    const content: PreviewContent = { html, css, js, fonts, theme };
+    port?.postMessage(content);
+  }, [port, html, css, js, fonts, theme]);
 
   return (
     <iframe

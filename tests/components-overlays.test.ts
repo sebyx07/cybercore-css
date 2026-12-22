@@ -8,6 +8,7 @@ import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { contrast, tokensFor } from './css-color';
+import { specificity } from './css-selectors';
 
 const SCSS = join(__dirname, '../src/scss');
 const FORCED = '@media (forced-colors: active)';
@@ -61,22 +62,13 @@ function style(module: ModuleName, selector: string, ...context: string[]): Map<
   return new Map(found.flatMap((rule) => [...rule.declarations]));
 }
 
-/** Classes, attributes and pseudo-classes in a selector: the middle digit of its specificity. */
-function weight(selector: string): number {
-  const counted = selector
-    .replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '') // counts nothing
-    .replace(/:not\(([^(),]*),[^()]*\)/g, ':not($1)') // a list counts as its heaviest entry
-    .replace(/:(not|has|dir)(?=\()/g, ''); // counts as its argument
-  return (counted.match(/\.[\w-]+|\[[^\]]+\]|(?<!:):(?!:)[\w-]+/g) ?? []).length;
-}
-
 describe.each(MODULES)('%s', (name) => {
   it('keeps every rule in the components layer, light enough to override', () => {
     for (const rule of modules[name]) {
       expect(rule.context[0], rule.selectors.join()).toBe('@layer components');
       for (const selector of rule.selectors) {
         expect(selector).not.toMatch(/#/);
-        expect(weight(selector), selector).toBeLessThanOrEqual(4);
+        expect(Math.floor(specificity(selector) / 1000), selector).toBeLessThanOrEqual(4);
       }
     }
   });
@@ -105,11 +97,15 @@ describe('keyboard focus', () => {
     expect(style(module, selector).get('outline')).toMatch(/^var\(--focus-ring-width, 2px\) solid/);
   });
 
-  it('command: the search row lights up, and forced colours still get an outline', () => {
+  it('command: the search row lights up, and forced colours outline the input only then', () => {
     expect(style('command', '.cyber-command__search:focus-within').get('box-shadow')).toContain(
       'var(--command-accent)'
     );
-    expect(style('command', '.cyber-command__input').get('outline')).toBe('2px solid transparent');
+    // Forced colours paint a transparent outline: on the unfocused input it would look focused
+    expect(style('command', '.cyber-command__input').has('outline')).toBe(false);
+    expect(style('command', '.cyber-command__input:focus').get('outline')).toBe(
+      '2px solid transparent'
+    );
   });
 });
 
@@ -158,8 +154,10 @@ describe('popover', () => {
   });
 
   it('opens centred, and anchors only where the browser can', () => {
-    const open = style('popover', '.cyber-popover:popover-open');
-    expect([open.get('position'), open.get('margin')]).toEqual(['fixed', 'auto']);
+    expect(style('popover', '.cyber-popover:popover-open').get('margin')).toBe('auto');
+    // The browser pins an open popover to the window; a position of ours would unpin it
+    const unpinned = modules.popover.filter((rule) => rule.declarations.has('position'));
+    expect(unpinned.flatMap((rule) => rule.selectors)).toEqual([]);
     const anchored = modules.popover.filter((rule) => rule.declarations.has('position-area'));
     expect(anchored.length).toBe(4);
     for (const { context } of anchored) {
@@ -188,7 +186,7 @@ describe('command', () => {
 
 describe('stepper', () => {
   it('draws the steps before the current one as done, with a glyph per state', () => {
-    const passed = '.cyber-stepper__step:has(~ [aria-current=step])';
+    const passed = '.cyber-stepper__step:where(:has(~ [aria-current=step]))';
     const glyph = (selector: string) => style('stepper', selector).get('--step-glyph');
     expect(glyph(passed)).toMatch(/^url\(/);
     expect(glyph(passed)).toBe(glyph('.cyber-stepper__step--done'));
@@ -198,6 +196,44 @@ describe('stepper', () => {
       expect(style('stepper', `${selector}::before`).get('mask')).toContain('var(--step-glyph)');
     }
     expect(style('stepper', `${passed}::after`).get('border-style')).toBe('solid');
+  });
+
+  it.each([
+    ['before the current one', [':where(:has(~ [aria-current=step]))']],
+    ['that is the current one', [':where([aria-current=step])']],
+    ['marked done as well', ['--done']],
+  ])('keeps the warning on a failed step %s', (_where, states) => {
+    // A step is often in two states at once: resolve the rules of both together
+    const block = '.cyber-stepper__step';
+    const mine = [block, ...[...states, '--error'].map((state) => `${block}${state}`)];
+    const winner = (property: string, pseudo = '') => {
+      let best = -1;
+      let value: string | undefined;
+      for (const { selectors, context, declarations } of modules.stepper) {
+        if (context.length > 1 || !declarations.has(property)) continue;
+        for (const selector of selectors) {
+          if (!mine.some((own) => own + pseudo === selector)) continue;
+          if (specificity(selector) >= best) {
+            best = specificity(selector);
+            value = declarations.get(property);
+          }
+        }
+      }
+      return value;
+    };
+    const failed = style('stepper', `${block}--error`);
+    expect(winner('--step-glyph')).toBe(failed.get('--step-glyph'));
+    expect(winner('--step-plate')).toBe('var(--color-danger)');
+    expect(winner('content', '::before')).toBe('""');
+    expect(winner('mask', '::before')).toContain('var(--step-glyph)');
+    // The title follows the plate, so it may not be tied to one of the states
+    const titles = modules.stepper
+      .flatMap((rule) => rule.selectors)
+      .filter((selector) => selector.endsWith(' .cyber-stepper__title'));
+    const weights = Object.fromEntries(titles.map((title) => [title, specificity(title)]));
+    expect(weights[`${block}--error .cyber-stepper__title`]).toBe(
+      Math.max(...Object.values(weights))
+    );
   });
 
   it('caps --vertical below the width where the list stops stacking', () => {
@@ -242,9 +278,30 @@ describe('app', () => {
     expect([sidebar.get('display'), sidebar.get('position')]).toEqual(['block', 'sticky']);
   });
 
-  it('lets the labels of an icon rail out of the scrolling column', () => {
-    const selector = '.cyber-app__sidebar:has(.cyber-sidebar--compact)';
-    expect(style('app', selector).get('overflow')).toBe('visible');
+  it('lets the labels of an icon rail out of the column, and keeps the phone panel scrolling', () => {
+    const rail = '.cyber-app__sidebar:has(.cyber-sidebar--compact)';
+    expect(style('app', rail, wide).get('overflow')).toBe('visible');
+    expect(style('app', '.cyber-app__sidebar:popover-open').get('overflow-y')).toBe('auto');
+    // Room for the labels, which open beside the rail and would be cut off by the scrolling panel
+    expect(style('app', '.cyber-app__sidebar:popover-open').get('min-width')).toBeDefined();
+  });
+
+  // A popover stays in the top layer until it closes: widening the window cannot put it back into
+  // the grid. It is drawn where the column would be instead, and the column keeps its width.
+  it('draws a sidebar that was open when the window widened as the column it will be', () => {
+    const open = '.cyber-app__sidebar:popover-open';
+    const panel = style('app', open);
+    const widened = style('app', open, wide);
+    expect(panel.get('position')).toBe('fixed');
+    expect(widened.get('inset')).toBe('var(--app-header) auto auto');
+    // Everything the phone panel sets on the box has to be undone
+    for (const property of ['border-inline-end', 'min-width', 'height', 'transition']) {
+      expect(panel.has(property), property).toBe(true);
+      expect(widened.has(property), property).toBe(true);
+    }
+    expect(style('app', `${open}::backdrop`, wide).get('display')).toBe('none');
+    const kept = style('app', '.cyber-app__body:has(> .cyber-app__sidebar:popover-open)', wide);
+    expect(kept.get('grid-template-columns')).toMatch(/^var\(--app-sidebar\) /);
   });
 });
 

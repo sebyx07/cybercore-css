@@ -4,7 +4,8 @@
 // --typing-chars is the number of characters, --typing-speed the time per
 // character. The full text is in the page from the start: it takes its final
 // width at once (nothing shifts) and is only uncovered. A wrong count makes
-// the steps uneven, it never cuts the text.
+// the steps uneven, it never cuts the text. Text that does not fit on one line
+// wraps, and its lines are uncovered together.
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -20,10 +21,15 @@
     max-width: 100%;
     font-family: var(--font-mono);
     letter-spacing: 0;
-    white-space: nowrap;
     animation: cyber-typing var(--typing-time) steps(var(--typing-chars)) var(--typing-delay, 0s)
       backwards;
     padding-inline-end: 1ch;
+
+    @include cyber.when-rtl {
+      --typing-hidden: 0 0 0 calc(100% - 1ch);
+      --typing-back: calc(100% - 1ch);
+      --typing-end: 0%;
+    }
 
     // Block cursor, one character wide, drawn at the end of a layer as wide as
     // the line. Sliding that layer by percentages keeps the cursor on the edge
@@ -32,7 +38,7 @@
       content: "";
       position: absolute;
       background: linear-gradient(var(--color-accent), var(--color-accent)) var(--typing-end, 100%)
-        0 / 1ch 100% no-repeat;
+        100% / 1ch min(100%, 1.3em) no-repeat;
       animation:
         cyber-typing-ride var(--typing-time) steps(var(--typing-chars)) var(--typing-delay, 0s)
           backwards,
@@ -40,12 +46,6 @@
       pointer-events: none;
       inset-block: 0.15em;
       inset-inline: 0;
-    }
-
-    [dir="rtl"] & {
-      --typing-hidden: 0 0 0 calc(100% - 1ch);
-      --typing-back: calc(100% - 1ch);
-      --typing-end: 0%;
     }
   }
 

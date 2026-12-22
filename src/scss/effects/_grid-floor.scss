@@ -13,6 +13,7 @@
     --grid-floor-color: var(--color-accent);
     --grid-floor-height: 45%;
     --grid-floor-cell: 4rem;
+    --grid-floor-haze: color-mix(in srgb, var(--grid-floor-color) 7%, var(--color-bg-inset));
 
     position: relative;
     overflow: hidden;
@@ -47,24 +48,40 @@
       animation: cyber-grid-floor 3s linear infinite;
       pointer-events: none;
       inset-inline: -60%;
-      mask: linear-gradient(transparent, #000 12rem);
       transform-origin: top;
     }
 
-    &--sun::after {
+    // Haze below the horizon, still while the plane moves under it. Solid over
+    // the first cell, where the plane has nothing to show for part of the loop.
+    // The box starts 8rem above the horizon, which is where the sun stands.
+    &::after {
       content: "";
       position: absolute;
-      bottom: var(--grid-floor-height);
-      z-index: -2;
-      width: 16rem;
-      height: 8rem;
-      border-radius: 8rem 8rem 0 0;
-      background: linear-gradient(var(--cyber-yellow-500), var(--cyber-magenta-500));
+      z-index: -1;
+      background:
+        var(--grid-floor-sun, linear-gradient(transparent, transparent)) 50% 0 / 16rem 8rem
+          no-repeat,
+        linear-gradient(
+            var(--grid-floor-haze) calc(var(--grid-floor-cell) * 0.62),
+            color-mix(in srgb, var(--grid-floor-haze) 45%, transparent)
+              calc(var(--grid-floor-cell) * 0.62 + 3rem),
+            transparent calc(var(--grid-floor-cell) * 0.62 + 12rem)
+          )
+          0 8rem no-repeat;
       pointer-events: none;
-      inset-inline-start: calc(50% - 8rem);
+      inset: calc(100% - var(--grid-floor-height) - 8rem) 0 0;
+    }
+
+    // A half disc cut into stripes, next to the haze
+    &--sun::after {
+      --grid-floor-sun: linear-gradient(var(--cyber-yellow-500), var(--cyber-magenta-500));
+
       mask:
-        linear-gradient(#000 45%, transparent 0),
-        repeating-linear-gradient(transparent 0 0.3rem, #000 0 1rem);
+        linear-gradient(#000 0 0) 0 8rem no-repeat add,
+        radial-gradient(circle at 50% 100%, #000 calc(8rem - 1px), transparent 8rem) 50% 0 / 16rem
+          8rem no-repeat intersect,
+        linear-gradient(#000 45%, transparent 0) 50% 0 / 16rem 8rem no-repeat add,
+        repeating-linear-gradient(transparent 0 0.3rem, #000 0 1rem) 50% 0 / 16rem 8rem no-repeat;
     }
 
     &--magenta {

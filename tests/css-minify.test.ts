@@ -65,6 +65,11 @@ describe('cascade layers', () => {
       '@layer a{.x{color:red}}@layer b{.x{color:blue}}@layer a{.x{color:tan}}.x{top:0}@layer a{.y{color:red}}';
     expect(optimize('interleaved', css)).toBe(css);
   });
+
+  it('keeps layers without a name apart: each one is a layer of its own', () => {
+    const css = '@layer{.x.y{color:red}}@layer{.x{color:blue}}';
+    expect(optimize('anonymous', css)).toBe(css);
+  });
 });
 
 describe('custom property values', () => {
@@ -79,6 +84,8 @@ describe('custom property values', () => {
         --minus: calc(100% - 0.5px);
         --font: "Exo 2", system-ui;
         --text: "0.5, a";
+        --quoted: "a\\"  b, 0.5";
+        --file: url("a)  b, 0.5");
         --icon: url("data:image/svg+xml,%3Csvg d='M0 0, 0.5 0.5'/%3E");
         --pair: 0 0.5rem;
         --empty: ;
@@ -98,6 +105,8 @@ describe('custom property values', () => {
     expect(values.get('--minus')).toBe('calc(100% - .5px)');
     expect(values.get('--font')).toBe('"Exo 2",system-ui');
     expect(values.get('--text')).toBe('"0.5, a"');
+    expect(values.get('--quoted')).toBe(`'a"  b, 0.5'`);
+    expect(values.get('--file')).toBe('url("a)  b, 0.5")');
     expect(values.get('--icon')).toBe(`url("data:image/svg+xml,%3Csvg d='M0 0, 0.5 0.5'/%3E")`);
     expect(values.has('--empty')).toBe(true);
   });

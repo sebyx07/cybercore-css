@@ -19,8 +19,12 @@
 //   from 48rem   sidebar | main, aside under main
 //   from 64rem   sidebar | main | aside
 // The sidebar sticks under the header: set `--app-header` to its height when
-// you change it. Browsers without `popover` show the sidebar above main and no
-// toggle.
+// you change it, and `--app-sidebar` when you change the sidebar's width.
+// Browsers without `popover` show the sidebar above main and no toggle.
+// Links to a section of the same page leave the popover open over it, and CSS
+// cannot close it. Let the panel do it:
+//   <div class="cyber-app__sidebar" id="nav" popover
+//     onclick="if (event.target.closest('a')) this.hidePopover()">
 // ============================================================
 
 @use "kit";
@@ -30,10 +34,12 @@
     --app-accent: var(--color-accent);
     --app-header: 3.75rem;
     --app-aside: 19rem;
+    --app-sidebar: 16rem;
     --nav-accent: var(--app-accent);
 
     display: flex;
     flex-direction: column;
+    width: 100%; // as a container it has no width of its own
     min-height: 100dvh;
     container: cyber-app / inline-size;
 
@@ -112,6 +118,11 @@
       padding: var(--space-md) var(--space-sm);
     }
 
+    // The sticky header covers the top of the window: stop below it
+    &__main :is(:target, :focus) {
+      scroll-margin-top: calc(var(--app-header) + var(--space-sm));
+    }
+
     &__footer {
       display: flex;
       flex-wrap: wrap;
@@ -132,6 +143,7 @@
 
   .cyber-app__sidebar:popover-open {
     position: fixed;
+    min-width: var(--app-sidebar);
     height: 100dvh;
     overflow-y: auto;
     transition: translate var(--duration-normal) var(--ease-out-expo);
@@ -187,6 +199,36 @@
       }
     }
 
+    // Opened on a narrow screen that then got wider (a turned tablet). An open
+    // popover cannot go back into the grid before it closes, on the next click
+    // or Esc: until then it is drawn as the column it will be.
+    .cyber-app__sidebar:popover-open {
+      position: fixed;
+      min-width: 0;
+      height: auto;
+      transition: none;
+      border-inline-end: 0;
+      inset: var(--app-header) auto auto;
+
+      &::backdrop {
+        display: none;
+      }
+    }
+
+    .cyber-app__body:has(> .cyber-app__sidebar:popover-open) {
+      grid-template-columns: var(--app-sidebar) minmax(0, 1fr) auto;
+    }
+
+    // An icon rail opens its labels beside itself: nothing may clip them. The
+    // phone panel has room for them and has to scroll.
+    .cyber-app__sidebar:has(.cyber-sidebar--compact) {
+      overflow: visible;
+    }
+
+    .cyber-app__body:has(.cyber-sidebar--compact) {
+      --app-sidebar: 3.5rem;
+    }
+
     .cyber-app__main {
       grid-area: 1 / 2;
     }
@@ -202,10 +244,5 @@
       width: var(--app-aside);
       border-inline-start: 1px solid var(--color-border-default);
     }
-  }
-
-  // An icon rail opens its labels beside itself: nothing may clip them
-  .cyber-app__sidebar:has(.cyber-sidebar--compact) {
-    overflow: visible;
   }
 }

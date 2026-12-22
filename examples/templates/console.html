@@ -48,7 +48,7 @@
       <main class="cyber-app__main cyber-flex cyber-flex-col" style="padding-block-end: 0">
         <h1 class="cyber-mb-md" style="font-size: var(--text-2xl)">Relay 12 outage</h1>
 
-        <ol class="cyber-flex cyber-flex-col cyber-gap-lg cyber-flex-1 cyber-mb-lg" aria-label="Transcript" style="list-style: none; max-width: 54rem">
+        <ol class="cyber-flex cyber-flex-col cyber-gap-lg cyber-flex-1 cyber-mb-lg" role="list" aria-label="Transcript" style="list-style: none; max-width: 54rem">
           <li class="cyber-flex cyber-gap-sm cyber-items-start">
             <span class="cyber-avatar cyber-avatar--sm cyber-avatar--magenta" aria-hidden="true">VQ</span>
             <div class="cyber-flex-1" style="min-width: 0">
@@ -77,7 +77,7 @@
               <p class="cyber-mb-sm">The new firmware restored a default of 9000 for the link MTU. The carrier on that dock caps it at 1500, so the uplink never came back. One line fixes it:</p>
               <figure class="cyber-code">
                 <figcaption class="cyber-code__header">harbour-12/uplink.toml <button class="cyber-btn cyber-btn--sm" type="button">Apply</button></figcaption>
-                <pre class="cyber-code__body" tabindex="0" aria-label="Change to uplink.toml"><code><span class="cyber-code__line">[uplink]</span>
+                <pre class="cyber-code__body" tabindex="0" role="group" aria-label="Change to uplink.toml"><code><span class="cyber-code__line">[uplink]</span>
 <span class="cyber-code__line">carrier = "dockside"</span>
 <span class="cyber-code__line cyber-code__line--removed">mtu = 9000</span>
 <span class="cyber-code__line cyber-code__line--added">mtu = 1500</span></code></pre>
@@ -103,7 +103,7 @@
           </li>
         </ol>
 
-        <form action="#" style="position: sticky; bottom: 0; max-width: 54rem; padding-block: var(--space-sm); background: var(--color-bg-primary)">
+        <form action="#" method="post" style="position: sticky; bottom: 0; max-width: 54rem; padding-block: var(--space-sm); background: var(--color-bg-primary)">
           <div class="cyber-flex cyber-flex-wrap cyber-gap-xs cyber-mb-xs" role="group" aria-label="Suggestions">
             <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="button">Write the incident report</button>
             <button class="cyber-btn cyber-btn--sm cyber-btn--ghost" type="button">Page the dock crew</button>

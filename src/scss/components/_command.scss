@@ -28,7 +28,6 @@
 @layer components {
   .cyber-command {
     --command-accent: var(--color-accent);
-    --modal-accent: var(--command-accent);
     --modal-width: 40rem;
 
     font-size: var(--text-sm);
@@ -36,6 +35,8 @@
     // Opens high, so the list grows down without moving the search row.
     // The element in the selector outranks `cyber-dialog` in any load order.
     &:is(dialog) {
+      --modal-accent: var(--command-accent);
+
       max-height: 70dvh;
       margin-block-start: 12dvh;
     }
@@ -62,8 +63,8 @@
       }
     }
 
-    // The row's lit edge is the focus indicator; the transparent outline
-    // becomes a ring in forced-colors mode
+    // The row's lit edge is the focus indicator. Forced colours drop it and
+    // paint the transparent outline instead.
     &__input {
       flex: 1;
       min-width: 0;
@@ -73,8 +74,11 @@
       color: var(--color-text-primary);
       background: none;
       caret-color: var(--command-accent);
-      outline: 2px solid transparent;
-      outline-offset: -2px;
+
+      &:focus {
+        outline: 2px solid transparent;
+        outline-offset: -2px;
+      }
 
       &::placeholder {
         color: var(--color-text-placeholder);
@@ -113,6 +117,7 @@
       color: var(--color-text-secondary);
       cursor: pointer;
       border-inline-start: 3px solid transparent;
+      overflow-wrap: anywhere;
 
       @include kit.hover {
         color: var(--color-text-primary);
@@ -163,6 +168,7 @@
       font-size: kit.$text-xs;
       color: var(--color-text-secondary);
       margin-inline-start: auto;
+      overflow-wrap: normal;
     }
 
     &__list:not(:has(.cyber-command__item:not([hidden]))) {
@@ -193,6 +199,11 @@
       border-color: Highlight;
       outline: 1px solid Highlight;
       outline-offset: -1px;
+    }
+
+    // An <svg> keeps a colour of its own
+    .cyber-command__item svg {
+      color: inherit;
     }
   }
 }

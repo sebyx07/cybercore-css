@@ -2,7 +2,7 @@
 // manifest and the icon registry. docs/DISTRIBUTION.md says what each file is for.
 //
 //   node scripts/build-artifacts.ts [--out <dir>]   write to dist/, print the size of each artifact
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
@@ -41,6 +41,26 @@ export async function buildArtifacts(): Promise<Map<string, string>> {
   ]);
 }
 
+const DIRECTORIES = ['modules', 'icons', 'vscode'];
+
+/**
+ * Writes the files under `out`. `replace` empties the generated directories first, so a renamed
+ * module or icon leaves no old file behind. Without it a directory that is already there may hold
+ * somebody's own files: nothing is written.
+ */
+export function writeArtifacts(files: Map<string, string>, out: string, replace: boolean): void {
+  const present = DIRECTORIES.map((name) => resolve(out, name)).filter((path) => existsSync(path));
+  if (present.length > 0 && !replace) {
+    throw new Error(`already there, choose another --out or remove it: ${present.join(', ')}`);
+  }
+  for (const path of present) rmSync(path, { recursive: true });
+  for (const [path, text] of files) {
+    const file = resolve(out, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  }
+}
+
 /** One line per artifact; the files of a directory are added up. */
 function report(files: Map<string, string>): string {
   const groups = new Map<string, { count: number; raw: number; gzip: number }>();
@@ -63,19 +83,10 @@ function report(files: Map<string, string>): string {
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({
-    options: { out: { type: 'string', default: resolve(ROOT, 'dist') } },
-  });
+  const dist = resolve(ROOT, 'dist');
+  const { values } = parseArgs({ options: { out: { type: 'string', default: dist } } });
   const out = resolve(values.out);
   const files = await buildArtifacts();
-  // A renamed module or icon must not leave its old file behind.
-  for (const directory of ['modules', 'icons', 'vscode']) {
-    rmSync(resolve(out, directory), { recursive: true, force: true });
-  }
-  for (const [path, text] of files) {
-    const file = resolve(out, path);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, text);
-  }
+  writeArtifacts(files, out, out === dist);
   console.log(report(files));
 }

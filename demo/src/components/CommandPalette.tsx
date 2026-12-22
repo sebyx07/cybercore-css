@@ -96,6 +96,12 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
           }}
           onKeyDown={onKeyDown}
         />
+        <button
+          type="button"
+          className="cyber-modal__close"
+          aria-label="Close search"
+          onClick={close}
+        />
       </div>
 
       <div className="cyber-command__list" role="listbox" id={`${id}-list`} aria-label="Results">

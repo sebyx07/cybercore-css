@@ -188,6 +188,8 @@ Set the fill with the `--card-bg` custom property, not `background`.
 ```
 
 - `cyber-card` · modifiers: `cyber-card--active` `cyber-card--compact` `cyber-card--flat` `cyber-card--glow` `cyber-card--green` `cyber-card--holo` `cyber-card--interactive` `cyber-card--magenta` `cyber-card--scanlines` `cyber-card--yellow` · elements: `cyber-card__badge` `cyber-card__body` `cyber-card__footer` `cyber-card__header` `cyber-card__icon` `cyber-card__subtitle` `cyber-card__title`
+- `cyber-dropdown` · modifiers: `cyber-dropdown--css-only` `cyber-dropdown--open`
+- `cyber-tooltip`
 
 ### badges
 
@@ -245,6 +247,8 @@ Portrait or initials. Presence is `cyber-avatar__status` with a name; without a 
 ```
 
 - `cyber-alert` · modifiers: `cyber-alert--error` `cyber-alert--info` `cyber-alert--success` `cyber-alert--warning` · elements: `cyber-alert__actions` `cyber-alert__body` `cyber-alert__close` `cyber-alert__title`
+- `cyber-dropdown` · modifiers: `cyber-dropdown--css-only` `cyber-dropdown--open`
+- `cyber-tooltip`
 
 ### toast
 
@@ -331,7 +335,7 @@ Wrap in `cyber-table-wrapper` to scroll sideways (give the wrapper `tabindex="0"
 `cyber-list__item` goes on the element that is the row: the `<li>` when static, the one `<a>` or `<button>` in it when it acts. Selected: `aria-current="true"` or `aria-pressed="true"`.
 
 ```html
-<ul class="cyber-list">
+<ul class="cyber-list" role="list">
   <li><a class="cyber-list__item" href="/gigs/12">
     <span class="cyber-list__lead"><svg …></svg></span>
     <span class="cyber-list__body">Data heist<span class="cyber-list__meta">Watson, 02:00</span></span>
@@ -360,7 +364,7 @@ Term and value pairs, each in a `<div>`. `cyber-dl--stacked` puts the value unde
 What happened, on a rail. State: `cyber-timeline__item--done`, `cyber-timeline__item--error`, `aria-current="step"` for the live one, nothing for pending; say it in the text too.
 
 ```html
-<ol class="cyber-timeline">
+<ol class="cyber-timeline" role="list">
   <li class="cyber-timeline__item cyber-timeline__item--done">
     <time class="cyber-timeline__time" datetime="2077-11-04T01:10">01:10, done</time>
     <p class="cyber-timeline__title">Perimeter breached</p>
@@ -408,7 +412,7 @@ A scroll-snap strip that never moves on its own; browsers that can, add buttons 
 
 ```html
 <section class="cyber-carousel" aria-label="Cyberdecks on sale">
-  <ul class="cyber-carousel__track" tabindex="0">
+  <ul class="cyber-carousel__track" role="list" tabindex="0">
     <li class="cyber-carousel__slide"><article class="cyber-card">…</article></li>
   </ul>
 </section>
@@ -463,6 +467,7 @@ Preferred, no script: `<details>`. Script form: toggle `cyber-dropdown--open` an
 ```
 
 - `cyber-dropdown` · modifiers: `cyber-dropdown--css-only` `cyber-dropdown--end` `cyber-dropdown--green` `cyber-dropdown--magenta` `cyber-dropdown--open` `cyber-dropdown--right` `cyber-dropdown--up` `cyber-dropdown--yellow` · elements: `cyber-dropdown__divider` `cyber-dropdown__header` `cyber-dropdown__item` `cyber-dropdown__item--active` `cyber-dropdown__item--danger` `cyber-dropdown__item--disabled` `cyber-dropdown__menu` `cyber-dropdown__trigger`
+- `cyber-tooltip`
 
 ### tooltip
 
@@ -508,6 +513,7 @@ Preferred: native `<dialog class="cyber-dialog">`, opened with `dialog.showModal
 ```
 
 - `cyber-dialog` · modifiers: `cyber-dialog--green` `cyber-dialog--lg` `cyber-dialog--magenta` `cyber-dialog--sm` `cyber-dialog--yellow`
+- `cyber-drawer`
 - `cyber-modal` · modifiers: `cyber-modal--fullscreen` `cyber-modal--green` `cyber-modal--lg` `cyber-modal--magenta` `cyber-modal--open` `cyber-modal--slide-up` `cyber-modal--sm` `cyber-modal--xl` `cyber-modal--yellow` `cyber-modal--zoom` · elements: `cyber-modal__body` `cyber-modal__close` `cyber-modal__dialog` `cyber-modal__footer` `cyber-modal__header` `cyber-modal__title`
 - `cyber-modal-confirm` · elements: `cyber-modal-confirm__icon` `cyber-modal-confirm__icon--error` `cyber-modal-confirm__icon--success` `cyber-modal-confirm__icon--warning` `cyber-modal-confirm__message` `cyber-modal-confirm__title`
 
@@ -628,7 +634,9 @@ Groups of controls that wrap whole. `role="toolbar"` promises arrow keys between
 </div>
 ```
 
+- `cyber-dropdown` · modifiers: `cyber-dropdown--css-only` `cyber-dropdown--open`
 - `cyber-toolbar` · elements: `cyber-toolbar__button` `cyber-toolbar__group` `cyber-toolbar__group--end`
+- `cyber-tooltip`
 
 ### breadcrumb
 
@@ -877,7 +885,7 @@ CSS custom properties on `:root`. Read them in your own CSS (`color: var(--color
 
 Component properties: set on the component (inline or in your CSS) to adjust one instance, for example `style="--progress-value: 60%"` or `.my-panel { --card-bg: var(--color-bg-inset); }`.
 
-`--accordion-accent` `--accordion-bar` `--alert-color` `--alert-icon` `--app-accent` `--app-aside` `--app-away` `--app-header` `--avatar-color` `--avatar-shape` `--avatar-size` `--badge-bg` `--badge-color` `--badge-text` `--bar-color` `--bar-height` `--bar-width` `--beam-color` `--breadcrumb-accent` `--btn-bg` `--btn-color` `--btn-cut` `--btn-glow` `--btn-height` `--btn-on-color` `--btn-padding` `--card-accent` `--card-bg` `--card-border` `--card-cut` `--card-padding` `--check-color` `--chip-color` `--chip-edge` `--chip-pins` `--code-color` `--code-sign` `--command-accent` `--confirm-color` `--crt-color` `--crt-curve` `--divider-color` `--dot-color` `--dot-size` `--drawer-accent` `--drawer-angle` `--drawer-away` `--drawer-cut` `--drawer-edge` `--drawer-ruler` `--drawer-side` `--drawer-size` `--dropdown-accent` `--empty-color` `--empty-ring` `--file-color` `--frame-bg` `--frame-bg-image` `--frame-bg-position` `--frame-bg-repeat` `--frame-bg-size` `--frame-border-color` `--frame-border-style` `--frame-border-width` `--frame-cut` `--glitch-color-1` `--glitch-color-2` `--glitch-duration` `--glitch-offset` `--grid-floor-cell` `--grid-floor-color` `--grid-floor-height` `--hologram-color` `--hud-bg` `--hud-bracket` `--hud-color` `--input-accent` `--input-bg` `--input-border` `--input-height` `--list-color` `--marquee-to` `--meter-cell` `--meter-color` `--meter-height` `--modal-accent` `--modal-width` `--nav-accent` `--pagination-accent` `--pagination-size` `--popover-accent` `--popover-gap` `--progress-color` `--progress-height` `--progress-size` `--progress-stroke` `--progress-value` `--range-color` `--range-value` `--rating-color` `--segmented-accent` `--sidebar-accent` `--sidebar-width` `--skeleton-base` `--skeleton-color` `--skeleton-glow` `--skeleton-shine` `--spinner-color-primary` `--spinner-color-secondary` `--spinner-size` `--spinner-thickness` `--stat-color` `--status-color` `--step-glyph` `--step-ink` `--step-plate` `--stepper-accent` `--switch-color` `--switch-height` `--switch-thumb` `--switch-width` `--tab-color` `--table-accent` `--table-cell-padding` `--terminal-border` `--terminal-color` `--terminal-text` `--timeline-color` `--timeline-rail` `--toast-color` `--toast-duration` `--toast-icon` `--toolbar-accent` `--tooltip-color` `--tooltip-gap` `--tooltip-shift-x` `--tooltip-shift-y` `--typing-back` `--typing-chars` `--typing-end` `--typing-hidden` `--typing-speed` `--typing-time`
+`--accordion-accent` `--accordion-bar` `--alert-color` `--alert-icon` `--app-accent` `--app-aside` `--app-away` `--app-header` `--app-sidebar` `--avatar-color` `--avatar-cut` `--avatar-shape` `--avatar-size` `--badge-bg` `--badge-color` `--badge-text` `--bar-color` `--bar-height` `--bar-width` `--beam-color` `--breadcrumb-accent` `--btn-bg` `--btn-color` `--btn-cut` `--btn-glow` `--btn-height` `--btn-on-color` `--btn-padding` `--card-accent` `--card-bg` `--card-border` `--card-cut` `--card-padding` `--check-color` `--chip-color` `--chip-edge` `--chip-pins` `--code-color` `--code-sign` `--command-accent` `--confirm-color` `--crt-color` `--crt-curve` `--divider-color` `--dot-color` `--dot-size` `--drawer-accent` `--drawer-angle` `--drawer-away` `--drawer-cut` `--drawer-edge` `--drawer-ruler` `--drawer-side` `--drawer-size` `--dropdown-accent` `--empty-color` `--empty-ring` `--file-color` `--frame-bg` `--frame-bg-image` `--frame-bg-position` `--frame-bg-repeat` `--frame-bg-size` `--frame-border-color` `--frame-border-style` `--frame-border-width` `--frame-cut` `--glitch-color-1` `--glitch-color-2` `--glitch-duration` `--glitch-offset` `--grid-floor-cell` `--grid-floor-color` `--grid-floor-haze` `--grid-floor-height` `--grid-floor-sun` `--hologram-color` `--hud-bg` `--hud-bracket` `--hud-color` `--input-accent` `--input-bg` `--input-border` `--input-height` `--list-color` `--marquee-to` `--meter-cell` `--meter-color` `--meter-height` `--modal-accent` `--modal-width` `--nav-accent` `--pagination-accent` `--pagination-size` `--popover-accent` `--popover-gap` `--progress-color` `--progress-height` `--progress-size` `--progress-stroke` `--progress-value` `--range-color` `--range-value` `--rating-color` `--segmented-accent` `--sidebar-accent` `--sidebar-width` `--skeleton-base` `--skeleton-color` `--skeleton-glow` `--skeleton-shine` `--spinner-color-primary` `--spinner-color-secondary` `--spinner-size` `--spinner-thickness` `--stat-color` `--status-color` `--step-glyph` `--step-ink` `--step-plate` `--stepper-accent` `--switch-color` `--switch-height` `--switch-thumb` `--switch-width` `--tab-color` `--table-accent` `--table-cell-padding` `--terminal-border` `--terminal-color` `--terminal-text` `--timeline-color` `--timeline-rail` `--toast-color` `--toast-duration` `--toast-icon` `--toolbar-accent` `--tooltip-color` `--tooltip-gap` `--tooltip-shift-x` `--tooltip-shift-y` `--typing-back` `--typing-chars` `--typing-end` `--typing-hidden` `--typing-speed` `--typing-time`
 
 ## Icons
 

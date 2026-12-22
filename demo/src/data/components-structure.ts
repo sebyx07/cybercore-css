@@ -199,7 +199,7 @@ const popover: ModuleDoc = {
     },
   ],
   accessibility: [
-    'Open it with `popovertarget` on a real `<button>`. The browser then exposes the expanded state and moves Tab from the button into the popover.',
+    'Open it with `popovertarget` on a real `<button>`. The browser then exposes the expanded state, and Tab moves from the button to the first control in the popover, if it has one.',
     'A popover is not modal: the page behind stays usable. For a decision that must be made, use a dialog.',
     'Put it right after its button in the markup. Browsers without `popover` show it there as a static panel.',
     'A list of plain buttons needs no menu role. `role="menu"` promises arrow keys, which need script.',
@@ -213,7 +213,7 @@ const popover: ModuleDoc = {
   ],
   keyboard: [
     { keys: 'Enter or Space', action: 'On the button, opens or closes the popover.' },
-    { keys: 'Tab', action: 'Moves from the button into the open popover.' },
+    { keys: 'Tab', action: 'Moves from the button to the first control in the open popover.' },
     { keys: 'Esc', action: 'Closes it and returns focus to the button.' },
   ],
 };
@@ -282,6 +282,7 @@ function filter() {
   const query = input.value.trim().toLowerCase();
   items.forEach((item) => (item.hidden = !item.textContent.toLowerCase().includes(query)));
   status.textContent = \`\${visible().length} found\`;
+  input.setAttribute('aria-expanded', String(visible().length > 0));
   select(enabled()[0]);
 }
 
@@ -294,6 +295,8 @@ document.querySelector('#palette-open').addEventListener('click', () => {
 input.addEventListener('input', filter);
 
 input.addEventListener('keydown', (event) => {
+  // Enter and the arrows belong to the input method while it composes.
+  if (event.isComposing) return;
   const list = enabled();
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
   const index = list.findIndex((item) => item.ariaSelected === 'true');
@@ -353,7 +356,7 @@ const stepper: ModuleDoc = {
   summary:
     'Progress through an ordered list of steps, driven by one aria-current attribute. Stacks when narrow.',
   behaviour: 'no-js',
-  thumbnail: `<ol class="cyber-stepper cyber-stepper--vertical">
+  thumbnail: `<ol class="cyber-stepper cyber-stepper--vertical" role="list">
   <li class="cyber-stepper__step"><span class="cyber-stepper__title">Scan</span>128 nodes found</li>
   <li class="cyber-stepper__step" aria-current="step"><span class="cyber-stepper__title">Pair</span>Enter the uplink key</li>
 </ol>`,

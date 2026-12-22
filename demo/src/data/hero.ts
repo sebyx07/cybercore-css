@@ -37,7 +37,7 @@ export const HERO_PANEL = `<div class="cyber-neon-border">
 
     <div class="cyber-flex cyber-justify-between cyber-mb-xs">
       <span class="cyber-font-mono cyber-text-secondary">Heat</span>
-      <span class="cyber-font-mono cyber-text-magenta">46%</span>
+      <span class="cyber-font-mono" style="color: var(--cyber-magenta-300)">46%</span>
     </div>
     <div class="cyber-progress cyber-progress--magenta cyber-mb-md" role="progressbar" aria-label="Heat" aria-valuenow="46" aria-valuemin="0" aria-valuemax="100">
       <div class="cyber-progress__bar" style="width: 46%"></div>

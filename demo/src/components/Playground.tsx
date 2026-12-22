@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { auditSnippet } from '../lib/meta';
 import { ALL_CSS } from '../lib/stylesheets';
+import { DEFAULT_THEME, useTheme } from '../lib/theme';
 import { useDebounced } from '../lib/useDebounced';
 
 import CodeEditor from './CodeEditor';
@@ -27,6 +28,7 @@ function Playground({ example }: { example: Example }) {
   const [failure, setFailure] = useState<{ js: string; html: string; message: string } | null>(
     null
   );
+  const [siteTheme] = useTheme();
   const liveHtml = useDebounced(html, 150);
   const liveJs = useDebounced(js, 400);
 
@@ -72,6 +74,7 @@ function Playground({ example }: { example: Example }) {
           stylesheet={ALL_CSS}
           html={liveHtml}
           js={liveJs}
+          theme={siteTheme === DEFAULT_THEME ? undefined : siteTheme}
           fit={{ min: OVERLAY.test(liveHtml) ? 320 : 96, max: 720 }}
           onError={(message) => setFailure({ js: liveJs, html: liveHtml, message })}
         />

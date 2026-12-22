@@ -10,8 +10,8 @@ function Templates() {
       <header className="site-wide__header">
         <h1 className="site-page__title">Templates</h1>
         <p className="site-page__lead">
-          {templates.length} complete pages. Each is one HTML file and one stylesheet link: no
-          script tag, no extra CSS, no build. Copy one, change the words, ship it.
+          {templates.length} complete pages. Each is one HTML file with two links, the framework and
+          its web fonts: no script tag, no extra CSS, no build. Copy one, change the words, ship it.
         </p>
       </header>
 
@@ -24,7 +24,14 @@ function Templates() {
               tabIndex={-1}
               aria-hidden="true"
             >
-              <TemplateFrame slug={template.slug} title="" width={1280} height={800} decorative />
+              <TemplateFrame
+                slug={template.slug}
+                title=""
+                width={1280}
+                height={800}
+                decorative
+                defer
+              />
             </Link>
             <div className="site-template__body">
               <h2 className="site-template__title">

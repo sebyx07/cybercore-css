@@ -25,6 +25,7 @@
     --frame-bg: var(--card-bg);
 
     @extend %cut-frame;
+    @extend %raised-while-open;
 
     display: flow-root;
     padding: var(--card-padding);
@@ -185,11 +186,12 @@
 
     // CRT scanlines over the fill
     &--scanlines {
-      --frame-bg-image: repeating-linear-gradient(
+      --frame-bg-image: linear-gradient(
         0deg,
-        transparent 0 2px,
-        color-mix(in srgb, var(--card-accent) 5%, transparent) 2px 3px
+        transparent 2px,
+        color-mix(in srgb, var(--card-accent) 5%, transparent) 0
       );
+      --frame-bg-size: 100% 3px;
       --frame-bg-repeat: repeat;
     }
 

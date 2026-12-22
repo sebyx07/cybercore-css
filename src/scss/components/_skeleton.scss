@@ -6,6 +6,7 @@
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
+@use "kit";
 
 @layer components {
   .cyber-skeleton {
@@ -87,11 +88,11 @@
       border-radius: 0;
       clip-path: polygon(
         0 0,
-        calc(100% - 8px) 0,
-        100% 8px,
+        calc(100% - kit.cut(8px)) 0,
+        100% kit.cut(8px),
         100% 100%,
-        8px 100%,
-        0 calc(100% - 8px)
+        kit.cut(8px) 100%,
+        0 calc(100% - kit.cut(8px))
       );
     }
 

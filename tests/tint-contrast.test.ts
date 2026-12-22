@@ -14,12 +14,19 @@ import { compounds, conditions, specificity, withBase } from './css-selectors';
 
 const COMPONENTS = readManifest().modules.filter((name) => name.startsWith('components/'));
 const THEMES = ['cyan', 'magenta', 'acid', 'amber', 'violet', 'ice', 'scarlet'];
-/** Where a component may sit: the page, and a card. A fill of its own goes on top. */
-const SURFACES = ['var(--color-bg-primary)', 'var(--color-bg-secondary)'];
+/** Where a component may sit: any surface of the page. A fill of its own goes on top. */
+const SURFACES = ['primary', 'secondary', 'tertiary', 'elevated'].map(
+  (name) => `var(--color-bg-${name})`
+);
 const AA_TEXT = 4.5;
 const AA_GRAPHIC = 3;
 /** Icons, markers and the × of a button: graphics, not text. */
 const GRAPHIC = /__(icon|dot|cursor|status|chevron|remove|close)$|cyber-spinner|cyber-skeleton/;
+/** Elements that always lie on the fill of another element of their component: menu, panel. */
+const LIES_ON: Record<string, string> = {
+  '.cyber-dropdown__item': 'var(--color-bg-secondary)',
+  '.cyber-accordion__trigger': 'var(--color-bg-secondary)',
+};
 /** Deliberately unreadable: disabled (exempt in WCAG 1.4.3), or a label hidden while loading. */
 const EXEMPT = /disabled|--loading|aria-busy/;
 
@@ -109,6 +116,8 @@ function lastLayer(value: string): string {
 /** What one box paints over its whole area. */
 function fillsOf(style: Declarations, tokens: Declarations): string[] {
   const background = style.get('background');
+  // A line across the box, not a fill
+  if (/\/ ?(100% 1px|1px 100%)/.test(lastLayer(background ?? ''))) return [];
   return coloursIn(
     background ? lastLayer(background) : (style.get('background-color') ?? ''),
     tokens
@@ -189,7 +198,7 @@ function failures(module: string): string[] {
         .flatMap((look) => layersOf(look, tokens))
         .reduce<string[][]>(
           (below, layer) => below.flatMap((stack) => layer.map((fill) => [...stack, fill])),
-          SURFACES.map((surface) => [surface])
+          (element in LIES_ON ? [LIES_ON[element] ?? ''] : SURFACES).map((surface) => [surface])
         );
       const worst = Math.min(...stacks.map((stack) => contrast(ink, stack, tokens)));
       if (worst < least) found.push(`${name} (${theme}): ${worst.toFixed(2)}`);
@@ -213,7 +222,9 @@ describe('text on the fills behind it', () => {
     [
       'components/list',
       '.cyber-list__lead',
-      ['.cyber-list__item:is([aria-current], [aria-pressed=true])'],
+      [
+        '.cyber-list__item:is([aria-current]:not([aria-current=false], [aria-current=""]), [aria-pressed=true])',
+      ],
     ],
     ...['keyword', 'string', 'number', 'comment', 'function'].map(
       (name): [string, string, string[]] => ['components/code', `.cyber-code .syntax-${name}`, code]

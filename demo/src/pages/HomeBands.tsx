@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Link } from 'react-router';
 import hero from 'virtual:cybercore-hero';
@@ -12,6 +12,7 @@ import ThemeShowcase from '../components/ThemeShowcase';
 import { TEMPLATE_LIST } from '../data/template-list';
 import { WHATS_NEW } from '../data/whats-new';
 import { formatBytes } from '../lib/format';
+import { hashTarget } from '../lib/hash';
 import { CHARTS_URL, FONTS_SNIPPET } from '../site';
 
 const { counts } = hero;
@@ -330,6 +331,16 @@ function HomeBands() {
     if (mounted === BANDS.length) return;
     const timer = window.setTimeout(() => setMounted(mounted + 1), 0);
     return () => window.clearTimeout(timer);
+  }, [mounted]);
+
+  // A link to a band, such as /#install-title, was followed before the band was here.
+  const arrivedRef = useRef(false);
+  useLayoutEffect(() => {
+    if (arrivedRef.current) return;
+    const target = hashTarget(window.location.hash);
+    if (!target) return;
+    arrivedRef.current = true;
+    target.scrollIntoView();
   }, [mounted]);
 
   return BANDS.slice(0, mounted).map(({ id, Band }) => <Band key={id} />);

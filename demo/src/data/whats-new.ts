@@ -25,7 +25,7 @@ export const WHATS_NEW: NewsItem[] = [
     title: 'Data with a pulse',
     preview: {
       html: `<div class="cyber-grid--2 cyber-items-center">
-  <ol class="cyber-timeline">
+  <ol class="cyber-timeline" role="list">
     <li class="cyber-timeline__item cyber-timeline__item--done"><p class="cyber-timeline__title">Scan</p></li>
     <li class="cyber-timeline__item" aria-current="step"><p class="cyber-timeline__title">Pair the key</p></li>
     <li class="cyber-timeline__item"><p class="cyber-timeline__title">Deploy</p></li>

@@ -25,6 +25,7 @@
 
     &__item {
       display: flex;
+      flex-wrap: wrap;
       gap: var(--space-sm);
       align-items: center;
       width: 100%;
@@ -67,8 +68,8 @@
         @include kit.focus-ring($offset: -2px);
       }
 
-      &:is([aria-current], [aria-pressed="true"]) {
-        background: color-mix(in srgb, var(--list-color) 12%, transparent);
+      &:is([aria-current]:not([aria-current="false"], [aria-current=""]), [aria-pressed="true"]) {
+        background: kit.tint(var(--list-color), 12%);
 
         &::before {
           transform: none;
@@ -82,7 +83,7 @@
     }
 
     &__body {
-      flex: 1;
+      flex: 1 1 6rem; // with less room than this the trail goes below
       min-width: 0;
       overflow-wrap: anywhere;
     }
@@ -103,7 +104,10 @@
     }
 
     &__trail {
+      max-width: 60%;
       color: var(--color-text-secondary);
+      margin-inline-start: auto;
+      overflow-wrap: anywhere;
     }
   }
 }

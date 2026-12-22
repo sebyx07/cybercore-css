@@ -12,7 +12,27 @@
 @use "../components/kit";
 
 @layer components {
+  %cut-surface {
+    @include kit.cut-surface;
+  }
+
   %cut-frame {
-    @include kit.cut-frame;
+    @include kit.cut-host {
+      @extend %cut-surface;
+    }
+  }
+
+  // Each frame is a stacking context of its own, so the next one in the page
+  // would cover a menu or a tooltip that hangs out of this one
+  %raised-while-open {
+    &:has(
+      .cyber-dropdown--open,
+      .cyber-dropdown[open],
+      .cyber-dropdown--css-only:focus-within,
+      .cyber-tooltip:hover,
+      .cyber-tooltip:focus-within
+    ) {
+      z-index: var(--z-dropdown, 50);
+    }
   }
 }

@@ -91,7 +91,8 @@ $shade-mix: (
 // Neutrals are fully hand-tuned (they define surfaces and text contrast)
 $void: (
   100: #2a2d3a,
-  200: #1f2230,
+  // The lightest surface: any lighter and magenta text on it drops below 4.5:1
+  200: #1d1f2c,
   300: #181a25,
   400: #12141d,
   500: #0d0e14,

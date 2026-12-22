@@ -99,6 +99,7 @@
 
     &__header {
       display: flex;
+      flex-wrap: wrap-reverse; // without room the close button goes above the title
       gap: var(--space-sm);
       align-items: center;
       padding: var(--space-sm) var(--space-md);
@@ -108,7 +109,7 @@
     &__title {
       @include kit.label-text(var(--text-lg), 0.05em);
 
-      flex: 1;
+      flex: 1 1 min-content;
       min-width: 0;
       margin: 0;
       color: var(--modal-accent);
@@ -133,6 +134,7 @@
         border-color var(--duration-fast) ease,
         background-color var(--duration-fast) ease;
       cursor: pointer;
+      margin-inline-start: auto;
 
       @include kit.hover {
         border-color: var(--cyber-magenta-500);
@@ -286,6 +288,11 @@
     &--green {
       --modal-accent: var(--cyber-green-500);
     }
+  }
+
+  // A <form> around all three parts would take the scrolling from the body
+  :is(.cyber-modal__dialog, .cyber-dialog, .cyber-drawer) > form:has(> .cyber-modal__body) {
+    display: contents;
   }
 
   // --------------------------------------------------------

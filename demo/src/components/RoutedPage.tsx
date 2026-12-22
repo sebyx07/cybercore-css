@@ -2,6 +2,8 @@ import { Suspense, useLayoutEffect } from 'react';
 
 import { Outlet, useLocation } from 'react-router';
 
+import { hashTarget } from '../lib/hash';
+
 import PageFallback from './PageFallback';
 
 /** Renders the matched page and runs its arrival once the page's code is there. */
@@ -29,7 +31,7 @@ function Arrival() {
     if (!isEntry) {
       document.getElementById('main')?.focus({ preventScroll: true });
     }
-    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    const target = hashTarget(hash);
     if (target) {
       target.scrollIntoView();
     } else if (!isEntry) {

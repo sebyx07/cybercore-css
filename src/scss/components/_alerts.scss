@@ -23,6 +23,7 @@
     --frame-bg-size: 4px 100%;
 
     @extend %cut-frame;
+    @extend %raised-while-open;
 
     padding: var(--space-sm) var(--space-md);
     font-size: var(--text-sm);
@@ -32,6 +33,8 @@
 
     // Status glyph knocked out of a filled badge
     &::after {
+      @include kit.knocked-out(var(--alert-icon), 0.875rem);
+
       content: "";
       position: absolute;
       top: var(--space-sm);
@@ -39,10 +42,6 @@
       height: 1.5rem;
       background-color: var(--alert-color);
       inset-inline-start: var(--space-md);
-      mask:
-        var(--alert-icon) center / 0.875rem no-repeat,
-        linear-gradient(#000, #000);
-      mask-composite: exclude;
     }
 
     &:dir(rtl) {

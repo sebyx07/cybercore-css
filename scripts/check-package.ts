@@ -43,6 +43,7 @@ const REQUIRED = [
   'dist/vscode/html-custom-data.json',
   'src/scss/cybercore.scss',
   'src/cybercore.d.ts',
+  'src/stylesheet.d.ts',
   'src/icons/index.ts',
 ];
 const ALLOWED = [
@@ -52,12 +53,14 @@ const ALLOWED = [
   /^dist\//,
   /^src\/scss\//,
   /^src\/icons\//,
-  /^src\/cybercore\.d\.ts$/,
+  /^src\/(cybercore|stylesheet)\.d\.ts$/,
 ];
 // What a TypeScript user writes. `@ts-expect-error` makes an unknown name that passes an error too.
 const TYPES_PROBE = `import 'cybercore-css';
 import 'cybercore-css/dist/cybercore.min.css';
 import 'cybercore-css/dist/modules/core.min.css';
+// @ts-expect-error a stylesheet has no exports
+import styles from 'cybercore-css/dist/modules/core.min.css';
 import type { CybercoreVariables } from 'cybercore-css';
 import type { CyberClass } from 'cybercore-css/classes';
 import type { CyberToken } from 'cybercore-css/tokens';

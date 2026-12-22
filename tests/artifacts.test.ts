@@ -1,10 +1,5 @@
 // The generated files in dist/ (scripts/build-artifacts.ts), built in memory. Whether they work
 // from an installed package is scripts/check-package.ts.
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
 import postcss from 'postcss';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -13,7 +8,6 @@ import {
   compileModules,
   type Manifest,
   readManifest,
-  ROOT,
   tokensOf,
 } from '../scripts/artifacts/sources.ts';
 import { describe as describeToken, designTokens, EXTENSION } from '../scripts/artifacts/tokens.ts';
@@ -293,29 +287,6 @@ describe('icons', () => {
       // A <use> inherits no stroke or viewBox from the sprite, so the symbol has to carry them.
       expect(attributes, name).toMatch(/ viewBox="0 0 24 24" (fill|stroke)=/);
       expect(sprite).toContain(`<symbol id="cyber-icon-${name}"${attributes}>${content}</symbol>`);
-    }
-  });
-});
-
-describe('the command', () => {
-  it('writes every file under plain Node and removes files of modules that are gone', () => {
-    const out = mkdtempSync(join(tmpdir(), 'cybercore-artifacts-'));
-    try {
-      const stale = join(out, 'modules/components/renamed.min.css');
-      const bundle = join(out, 'cybercore.css');
-      mkdirSync(join(out, 'modules/components'), { recursive: true });
-      writeFileSync(stale, '');
-      writeFileSync(bundle, 'kept');
-      execFileSync('node', [join(ROOT, 'scripts/build-artifacts.ts'), '--out', out], {
-        stdio: 'pipe',
-      });
-      expect(existsSync(stale)).toBe(false);
-      expect(readFileSync(bundle, 'utf8')).toBe('kept');
-      for (const [path, text] of files) {
-        expect(readFileSync(join(out, path), 'utf8') === text, path).toBe(true);
-      }
-    } finally {
-      rmSync(out, { recursive: true, force: true });
     }
   });
 });

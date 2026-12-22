@@ -160,7 +160,7 @@ const hologram: ModuleDoc = {
       id: 'basic',
       title: 'Projected portrait',
       description:
-        'Everything inside takes the hue and keeps its own light and dark, so a picture stays recognisable and text stays readable.',
+        'Everything inside takes the hue and keeps its own light and dark, so a picture stays recognisable.',
       html: `<div class="cyber-grid--2 cyber-gap-md">
   <figure class="cyber-hologram" style="text-align: center; padding: 2rem 1rem 1rem">
     <img src="${CREW}/kade.svg" alt="Kade Oduya, half of the face replaced by plating" width="176" height="176">
@@ -174,7 +174,7 @@ const hologram: ModuleDoc = {
     },
   ],
   accessibility: [
-    'The tint keeps the lightness of what is under it, so text that passed contrast before still does.',
+    'Text inside takes `--color-text-primary`, without stripes. The top 1.5rem fade out, so start text below them.',
     'The refresh line takes seven seconds to cross and does not flash. It rests in the middle under reduced motion.',
     'The projection ignores pointer events. Controls inside work, but a hologram is a poor place for them.',
   ],

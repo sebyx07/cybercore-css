@@ -77,9 +77,11 @@
       z-index: var(--z-dropdown, 1050);
       min-width: 11.25rem;
       max-width: min(20rem, 90vw);
+      max-height: calc(100dvh - 6rem);
       margin: var(--space-3xs) 0 0;
       padding: var(--space-3xs) 0;
       border: 1px solid var(--color-border-strong);
+      overflow-y: auto;
       background: var(--color-bg-secondary);
       box-shadow:
         0 0.75rem 1.5rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
@@ -101,6 +103,12 @@
         padding: 0;
         list-style: none;
       }
+    }
+
+    // A menu that opens another one, or a tooltip, beside itself cannot scroll
+    &__menu:has(.cyber-dropdown, .cyber-tooltip) {
+      max-height: none;
+      overflow: visible;
     }
 
     // Section caption inside the menu
@@ -132,6 +140,7 @@
         color var(--duration-fast) ease,
         background-color var(--duration-fast) ease;
       cursor: pointer;
+      overflow-wrap: anywhere;
 
       @include kit.hover {
         color: var(--dropdown-accent);

@@ -52,7 +52,7 @@ function substitute(
 ): string | null {
   const reference = firstVar(value);
   if (!reference) return value;
-  if (depth > 40) return null; // a cycle
+  if (depth > 100) return null; // a cycle: the longest value reads some 40 properties, one by one
   const chosen = choose(reference.name) ?? reference.fallback;
   if (chosen === undefined || chosen === 'initial') return null;
   return substitute(
@@ -91,7 +91,12 @@ async function invalid(source: string): Promise<string[]> {
     const choices = names.flatMap((name) =>
       [...(defined.get(name) ?? [])].map((one) => ({ name, one }))
     );
-    for (const { name, one } of [{ name: '', one: '' }, ...choices]) {
+    // A fallback counts as a value too: the class that defines the property may not be there
+    const absent = [...decl.value.matchAll(/var\(\s*(--[\w-]+)\s*,/g)].map(([, name = '']) => ({
+      name,
+      one: undefined,
+    }));
+    for (const { name, one } of [{ name: '', one: '' }, ...choices, ...absent]) {
       const text = substitute(decl.value, (wanted) =>
         wanted === name ? one : defined.get(wanted)?.values().next().value
       );
@@ -121,6 +126,7 @@ describe('custom properties in the built CSS', () => {
     ['a colour as a length', ':root { --c: #fff } a { padding: var(--c) }'],
     ['the wrong value in one modifier only', 'a { --w: 1px; width: var(--w) } a.b { --w: red }'],
     ['a property nothing defines', 'a { color: var(--nothing) }'],
+    ['a fallback of the wrong type', '.a { --t: 1s } .b { transition-duration: var(--t, ease) }'],
   ])('are caught: %s', async (_, source) => {
     expect(await invalid(source)).toHaveLength(1);
   });

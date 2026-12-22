@@ -2,8 +2,8 @@
  * The document inside a preview frame. The frame is sandboxed without
  * `allow-same-origin`: whatever is typed into it runs in an opaque origin, with
  * no access to this site's storage, cookies or DOM. The two sides only talk
- * through postMessage, and the document's own policy blocks the network apart
- * from this site's stylesheet and Google Fonts.
+ * through a MessageChannel the document opens as it loads, and its own policy
+ * blocks the network apart from this site's files and Google Fonts.
  */
 
 export const FRAME_SANDBOX = 'allow-scripts allow-forms';
@@ -20,13 +20,15 @@ export interface PreviewContent {
   theme?: string;
 }
 
-// Runs inside the frame. Links and forms go nowhere: a preview is not a browser.
+// Runs inside the frame. Links and forms go nowhere: a preview is not a browser. Links to a
+// place in the markup scroll there: a srcdoc document would load this site's page instead.
 const BOOTSTRAP = `
 const root = document.documentElement;
-const post = (message) => parent.postMessage(message, '*');
+const { port1: port, port2: outside } = new MessageChannel();
+const post = (message) => port.postMessage(message);
 let shown;
-addEventListener('message', (event) => {
-  if (event.source !== parent) return;
+let started = false;
+port.onmessage = (event) => {
   const { html, css, js, fonts, theme } = event.data;
   if (theme) root.dataset.theme = theme;
   else delete root.dataset.theme;
@@ -45,22 +47,29 @@ addEventListener('message', (event) => {
     document.body.replaceChildren(draft.content);
     for (const element of autofocus) element.setAttribute('autofocus', '');
   }
-  if (js) {
+  // Once per document: a new theme is no reason to run it again.
+  if (js && !started) {
+    started = true;
     const script = document.createElement('script');
     script.textContent = '{' + js + '\\n}';
     document.body.append(script);
   }
-});
+};
 addEventListener('error', (event) => post({ type: 'error', message: String(event.message) }));
 addEventListener('click', (event) => {
-  const link = event.target.closest('a[href]');
-  if (link && !link.getAttribute('href').startsWith('#')) event.preventDefault();
+  const href = event.target.closest('a[href]')?.getAttribute('href');
+  if (href === undefined || event.defaultPrevented) return;
+  event.preventDefault();
+  const target = href.startsWith('#') && document.getElementById(href.slice(1));
+  if (!target) return;
+  target.scrollIntoView();
+  target.focus({ preventScroll: true });
 });
 addEventListener('submit', (event) => {
   if (event.target.getAttribute('method') !== 'dialog') event.preventDefault();
 });
 new ResizeObserver(() => post({ type: 'size', height: root.offsetHeight })).observe(root);
-post({ type: 'ready' });
+parent.postMessage('hello', '*', [outside]);
 `;
 
 export function previewDocument(stylesheet: string, fonts: string, origin: string): string {
@@ -68,7 +77,7 @@ export function previewDocument(stylesheet: string, fonts: string, origin: strin
     "default-src 'none'",
     `style-src ${origin} https://fonts.googleapis.com 'unsafe-inline'`,
     'font-src https://fonts.gstatic.com',
-    `img-src ${origin} data: https:`,
+    `img-src ${origin} data:`,
     "script-src 'unsafe-inline'",
     "form-action 'none'",
     "base-uri 'none'",
@@ -94,13 +103,11 @@ export function previewDocument(stylesheet: string, fonts: string, origin: strin
 </html>`;
 }
 
-export type FrameMessage =
-  { type: 'ready' } | { type: 'size'; height: number } | { type: 'error'; message: string };
+export type FrameMessage = { type: 'size'; height: number } | { type: 'error'; message: string };
 
 /** Checks a message from the frame. The code in it is the visitor's, so nothing is assumed. */
 export function parseFrameMessage(data: unknown): FrameMessage | null {
   if (typeof data !== 'object' || data === null || !('type' in data)) return null;
-  if (data.type === 'ready') return { type: 'ready' };
   if (data.type === 'size' && 'height' in data && typeof data.height === 'number') {
     return Number.isFinite(data.height) ? { type: 'size', height: data.height } : null;
   }

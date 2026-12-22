@@ -1366,7 +1366,7 @@ const pagination: ModuleDoc = {
         'On the first page, "Previous" has nowhere to go: drop its `href` and add `aria-disabled="true"`.',
       html: `<nav class="cyber-pagination" aria-label="Pagination">
   <ul class="cyber-pagination__list">
-    <li><a class="cyber-pagination__link" aria-disabled="true" aria-label="Previous page">&lt;</a></li>
+    <li><a class="cyber-pagination__link" role="link" aria-disabled="true" aria-label="Previous page">&lt;</a></li>
     <li><a class="cyber-pagination__link" href="#basic" aria-current="page" aria-label="Page 1">1</a></li>
     <li><a class="cyber-pagination__link" href="#basic" aria-label="Page 2">2</a></li>
     <li><a class="cyber-pagination__link" href="#basic" aria-label="Page 3">3</a></li>
