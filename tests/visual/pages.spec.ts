@@ -51,7 +51,25 @@ const isModule = (route: string) => INDEXES.some((index) => modulesOf(index).inc
 async function open(page: Page, route: string) {
   await page.goto(`./${route}`);
   await expect(page.locator('h1').first()).toBeVisible();
+  // What stands in for the lower half of the home page until its code is there
+  await expect(page.locator('.site-home-rest')).toHaveCount(0);
+  await page.evaluate(hideRelease);
   await page.evaluate(() => document.fonts.ready);
+}
+
+/**
+ * Writes the same version and hash on every page: each release changes them in the footer and in
+ * the snippets, and they say nothing about how a page looks. Runs in the page.
+ */
+function hideRelease() {
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text;
+    const same = text.data
+      .replace(/(?<=cybercore-css@)\d+\.\d+\.\d+|^\d+\.\d+\.\d+$/g, '0.0.0')
+      .replace(/(?<=sha384-)[\w+/=]{64}/g, 'A'.repeat(64));
+    if (same !== text.data) text.data = same;
+  }
 }
 
 /**
@@ -87,7 +105,15 @@ test('every baseline still has its page in the build', () => {
 for (const route of PAGES) {
   test(`page /${route}`, async ({ page }) => {
     await open(page, route);
-    await expect(page).toHaveScreenshot(snapshotName(route), { fullPage: true });
+    // A template on show is covered: it is a page with a picture of its own, and a loaded machine
+    // photographs the frame before it is drawn.
+    const template = page.locator('.site-template-frame');
+    await expect(page).toHaveScreenshot(snapshotName(route), { fullPage: true, mask: [template] });
+    if (/^templates\/[^/]+$/.test(route)) {
+      const frame = template.first().locator('iframe');
+      await expect(frame).toHaveAttribute('src', new RegExp(`/${route}/page\\.html$`));
+      await expect(frame.contentFrame().locator('h1').first()).toBeVisible();
+    }
     expect(await accessibilityFaults(page)).toEqual([]);
 
     if (isModule(route)) {
