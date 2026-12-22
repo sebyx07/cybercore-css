@@ -40,7 +40,7 @@ Breaking any of 2, 3 or 6, or raising the browser-support floor, is the owner's 
 | fast | `bin/check fast` | repo guards + stylelint + unit tests | after a slice works |
 | full | `bin/check` | everything: guards, lint, format, types, tests, icons, builds, size, package, docs, workflow lint, audit, screenshots | once, before the PR |
 
-Exit 0 green. **75: prerequisite missing, nothing graded** (`bin/doctor` names the fix). Other exits print rerun commands. Do not trust piped exit codes. Full needs Docker and registry access. Steps run in parallel; CI runs the same gate as shards (`bin/check --shard static|test|build|visual`).
+Exit 0 green. **75: prerequisite missing, nothing graded** (`bin/doctor` names the fix). Other exits print rerun commands. Do not trust piped exit codes. Full needs Docker and registry access. Steps run in parallel; CI runs the same gate as shards (`bin/check --shard static|test|build|visual|behaviour`).
 
 ## Commands
 

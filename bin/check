@@ -3,8 +3,8 @@
 # is green there.
 #
 #   bin/check                  full gate: every step in the table below
-#   bin/check --shard <name>   one shard of it: static, test, build or visual (CI runs one job each),
-#                              with the steps of other shards that its own ones need
+#   bin/check --shard <name>   one shard of it: static, test, build, visual or behaviour (CI runs one
+#                              job each), with the steps of other shards that its own ones need
 #   bin/check fast             inner loop: the FAST_STEPS (no demo, no typecheck)
 #   bin/check files <path>…    only the named files: stylelint on .scss, eslint on .ts/.tsx,
 #                              prettier on all of them, vitest on the tests related to them
@@ -40,11 +40,12 @@ gate() {
 
 # The full gate, longest chain first. The commands are pinned in bin/repo-guards too, so a step
 # cannot be dropped or weakened here alone. build:demo is in the build shard, not with the
-# screenshots that need it: CI skips the visual shard on a docs-only change, and never the build.
+# browser tests that need it: CI skips those two shards on a docs-only change, and never the build.
 full_steps() {
   gate image visual - scripts/visual.sh --pull
   gate build:demo build - bun run --silent build:demo
   gate visual visual image,build:demo bun run --silent test:visual
+  gate behaviour behaviour image,build:demo bun run --silent test:behaviour
   gate build:css build - bun run --silent build:css
   gate check:size build build:css bun run --silent check:size
   gate check:package build build:css bun run --silent check:package

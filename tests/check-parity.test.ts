@@ -16,6 +16,8 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import playwright from '../playwright.config';
+
 const CHECK = 'bin/check';
 const CI = '.github/workflows/ci.yml';
 const RELEASE = '.github/workflows/release.yml';
@@ -205,7 +207,7 @@ describe('the shards in ci.yml', () => {
     ['a gate for proven code only', (s) => onGate(s, "steps.changes.outputs.code == 'true'")],
     [
       'a docs-only skip of every shard',
-      (s) => s.replace("        if: matrix.shard == 'visual'\n", ''),
+      (s) => s.replace("        if: matrix.shard == 'visual' || matrix.shard == 'behaviour'\n", ''),
     ],
     ['a CI OK that is skipped with the gate', (s) => s.replace('    if: always()\n', '')],
   ])('cannot have %s', (_name, change) => {
@@ -302,5 +304,23 @@ describe('the release and the toolchain', () => {
       { [workflow]: (s) => s.replace(/^ *no-cache: true\n/m, '') },
       `${workflow} sets up bun`
     );
+  });
+});
+
+describe('the browser tests', () => {
+  it('run every file in one of the two halves', () => {
+    const projects = playwright.projects ?? [];
+    const half = (names: string[]) => projects.filter(({ name }) => names.includes(name ?? ''));
+    // As scripts/visual.sh starts them
+    const script = readFileSync('scripts/visual.sh', 'utf8');
+    expect(script).toContain('--project=pages "$@"');
+    expect(script).toContain('--project=behaviour --project=webkit "$@"');
+    expect(projects.map(({ name }) => name).sort()).toEqual(['behaviour', 'pages', 'webkit']);
+    // The first half takes all but one file, whatever it is called, and the second takes that one.
+    expect(half(['pages'])).toMatchObject([{ testIgnore: 'behaviour.spec.ts' }]);
+    expect(half(['pages'])[0]).not.toHaveProperty('testMatch');
+    for (const project of half(['behaviour', 'webkit'])) {
+      expect(project).toMatchObject({ testMatch: 'behaviour.spec.ts' });
+    }
   });
 });
