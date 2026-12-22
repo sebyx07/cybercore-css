@@ -1,5 +1,5 @@
 import ModuleGallery from '../components/ModuleGallery';
-import { GROUP_LABEL } from '../data/entries';
+import { GROUP_LABEL, toTile } from '../data/entries';
 import { ENTRIES } from '../lib/entries';
 
 import '../styles/all-modules.scss';
@@ -22,7 +22,7 @@ function ModuleIndex({ group }: { group: ModuleGroup }) {
         <h1 className="site-page__title">{GROUP_LABEL[group]}</h1>
         <p className="site-page__lead">{LEAD[group]}</p>
       </header>
-      <ModuleGallery entries={ENTRIES[group]} />
+      <ModuleGallery tiles={ENTRIES[group].map(toTile)} />
     </article>
   );
 }

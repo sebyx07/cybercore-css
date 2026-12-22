@@ -1,0 +1,78 @@
+// ============================================================
+// Print
+// Ink on paper instead of neon on void. Neutrals flip, the hues that carry a
+// status become dark inks, the accent of every data-theme prints black, and
+// components follow because they read those tokens. Then what only makes sense
+// on a screen (glow, blur, motion, overlay textures) is dropped.
+// Unlayered print rules of your own still win: nothing here is !important.
+// ============================================================
+
+// Paper, then text and borders from dark to light
+$neutrals: (
+  100: #000,
+  200: #000,
+  300: #333,
+  400: #333,
+  500: #666,
+  600: #666,
+  700: #ccc,
+  800: #ccc,
+);
+
+@layer theme {
+  @media print {
+    :root,
+    [data-theme] {
+      --cyber-void-100: #999;
+      --cyber-magenta-500: #b8003f;
+      --cyber-yellow-500: #6b5d00;
+      --cyber-green-400: #00703f;
+      --cyber-green-500: #00703f;
+      --color-accent: #000;
+      --color-accent-light: #000;
+
+      color-scheme: light;
+
+      @each $step in (200, 300, 400, 500, 700, 900) {
+        --cyber-void-#{$step}: #fff;
+      }
+
+      @each $step, $ink in $neutrals {
+        --cyber-chrome-#{$step}: #{$ink};
+      }
+
+      // Inks at 4.5:1 or better on white, for every step that sets text
+      @each $step in (300, 400, 500) {
+        --cyber-cyan-#{$step}: #00697a;
+      }
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    *,
+    *::before,
+    *::after {
+      box-shadow: none;
+      animation: none;
+      filter: none;
+      text-shadow: none;
+    }
+
+    .cyber-card,
+    .cyber-timeline__item,
+    tr {
+      break-inside: avoid;
+    }
+
+    .cyber-noise::before,
+    .cyber-scanlines::after,
+    .cyber-datastream::before,
+    .cyber-beam::before,
+    .cyber-glitch::before,
+    .cyber-glitch::after {
+      display: none;
+    }
+  }
+}

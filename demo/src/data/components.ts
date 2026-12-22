@@ -1,3 +1,5 @@
+import { CONTENT_DOCS } from './components-content';
+import { STRUCTURE_DOCS } from './components-structure';
 import { icon } from './icon';
 
 import type { ModuleDoc } from './types';
@@ -1568,4 +1570,6 @@ export const COMPONENT_DOCS: ModuleDoc[] = [
   pagination,
   terminal,
   hud,
+  ...STRUCTURE_DOCS,
+  ...CONTENT_DOCS,
 ];

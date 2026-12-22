@@ -1,9 +1,11 @@
 import { useId, useMemo, useState } from 'react';
 
+import { useSearchParams } from 'react-router';
+
 import { icons } from '../../../src/icons/registry';
 import { getVariants, renderIcon } from '../../../src/icons/utils';
 import CodeBlock from '../components/CodeBlock';
-import { titleCase } from '../lib/meta';
+import { titleCase } from '../lib/format';
 
 import type { IconDefinition, IconVariant } from '../../../src/icons/types';
 
@@ -50,7 +52,10 @@ function matches(icon: IconDefinition, query: string): boolean {
 }
 
 function Icons() {
-  const [query, setQuery] = useState('');
+  // In the URL, so a search can be linked to. Only ever compared and printed as text.
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') ?? '';
+  const setQuery = (next: string) => setParams(next ? { q: next } : {}, { replace: true });
   const [category, setCategory] = useState('all');
   const [variant, setVariant] = useState<IconVariant>('outline');
   const [copied, setCopied] = useState('');

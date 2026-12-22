@@ -1,125 +1,89 @@
 # Cyber Icons
 
-Cyberpunk-themed SVG icon system for CYBERCORE CSS. Production-ready,
-tree-shakeable, and fully typed.
+150+ SVG icons on a 24 × 24 grid, drawn with a 1.5 stroke in the text colour. They come in up to four variants: outline (default), solid, duotone and glitch. Browse and copy them at https://sebyx07.github.io/cybercore-css/icons/.
 
-## Features
+## Without JavaScript
 
-- **150+ icon specs** across 10 categories
-- **Stroke-based design** - scales perfectly at any size
-- **currentColor** - inherits text color automatically
-- **Zero dependencies** - pure SVG
-- **Tree-shakeable** - import only what you need
-- **TypeScript** - full type definitions
-- **Accessible** - aria-label support built-in
-
-## Installation
-
-Icons are included with CYBERCORE CSS:
-
-```bash
-npm install cybercore-css
-```
-
-## Quick Start
-
-### Simple HTML/CSS (No Build Tools)
-
-Copy the SVG markup of an icon from the [icons page of the demo](https://sebyx07.github.io/cybercore-css/icons/) and paste it inline:
+Copy the markup of an icon from the page above and paste it inline, or use the files in the package's `dist/` directory (outline variant). Serve them from your own site: browsers do not load `<use>` from another origin.
 
 ```html
-<!-- Include CSS for icon utilities -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cybercore-css/dist/cybercore.min.css" />
-
-<!-- Option 1: Copy SVG inline -->
-<span class="cyber-icon cyber-icon--cyan" style="width: 24px; height: 24px;">
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  >
-    <polyline points="4 17 10 11 4 5" />
-    <line x1="12" y1="19" x2="20" y2="19" />
-  </svg>
-</span>
-
-<!-- Option 2: Use as background image -->
-<span class="my-icon"></span>
-<style>
-  .my-icon {
-    width: 24px;
-    height: 24px;
-    background-image: url('path/to/terminal.svg');
-    background-size: contain;
-  }
-</style>
+<!-- one sprite, one <symbol> per icon -->
+<svg class="cyber-icon cyber-icon--md" aria-hidden="true">
+  <use href="/icons.svg#cyber-icon-terminal" />
+</svg>
 ```
 
-**Icon CSS Classes:**
+A single file works as a mask, which keeps it in the text colour. In an `<img>` or as a background it is black.
 
-- `.cyber-icon--cyan` / `--magenta` / `--yellow` / `--green` - Color variants
-- `.cyber-icon--sm` (16px) / `--md` (24px) / `--lg` (32px) / `--xl` (48px) -
-  Sizes
-- `.cyber-icon--spin` / `--pulse` / `--glitch` - Animations
+```css
+.terminal-icon {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  background: currentColor;
+  mask: url('/icons/terminal.svg') center / contain no-repeat;
+}
+```
 
-### React / Next.js / Vite
+Classes from the stylesheet: `cyber-icon`, sizes `cyber-icon--sm` (1rem) `cyber-icon--md` (1.5rem) `cyber-icon--lg` (2rem) `cyber-icon--xl` (3rem), colours `cyber-icon--cyan` `cyber-icon--magenta` `cyber-icon--yellow` `cyber-icon--green`, motion `cyber-icon--spin` `cyber-icon--pulse` `cyber-icon--glitch`.
+
+An icon next to text is decoration: `aria-hidden="true"`. An icon on its own needs a name: `role="img"` and `aria-label` on it, or `aria-label` on the button around it.
+
+## With a bundler
+
+The modules are TypeScript sources, so they need a bundler that compiles them. Vite does. Next.js does with `transpilePackages: ['cybercore-css']`.
+
+```ts
+import { renderIcon } from 'cybercore-css/icons';
+
+// decoration
+const icon = renderIcon('terminal', { size: 24, color: 'cyan' });
+// an icon that stands alone
+const named = renderIcon('terminal', { size: 24, 'aria-label': 'Open terminal' });
+```
+
+`renderIcon` finds an icon by name, so the bundle holds all of them. To ship only the icons you use, import their definitions:
+
+```ts
+import { renderIconDef } from 'cybercore-css/icons';
+import { arrowUp } from 'cybercore-css/icons/defs/navigation';
+import { terminal } from 'cybercore-css/icons/defs/tech';
+
+const icon = renderIconDef(terminal, { size: 24, variant: 'solid' });
+const raw = arrowUp.svg; // the SVG string as drawn
+```
+
+The export is the icon's name in camel case: `git-branch` is `gitBranch`, in the module of its category.
+
+### React
 
 ```tsx
-import { renderIcon, getRegisteredIcons } from 'cybercore-css/icons';
+import { renderIcon, type IconProps } from 'cybercore-css/icons';
 
-function App() {
-  return (
-    <div>
-      {/* Method 1: Render as HTML string */}
-      <span
-        dangerouslySetInnerHTML={{
-          __html: renderIcon('terminal', { size: 24, color: 'cyan' }),
-        }}
-      />
-
-      {/* Method 2: Create a reusable Icon component */}
-      <Icon name="shield" size={32} color="magenta" />
-    </div>
-  );
+export function Icon({ name, ...options }: IconProps) {
+  return <span dangerouslySetInnerHTML={{ __html: renderIcon(name, options) }} />;
 }
 
-// Reusable Icon Component
-function Icon({ name, size = 24, color = 'current', className = '' }) {
-  return (
-    <span
-      className={`cyber-icon ${className}`}
-      style={{
-        color: color !== 'current' ? `var(--cyber-${color}-500)` : undefined,
-      }}
-      dangerouslySetInnerHTML={{ __html: renderIcon(name, { size }) }}
-    />
-  );
-}
+export const Status = () => <Icon name="shield" size={32} color="magenta" aria-label="Protected" />;
 ```
 
-### Vue.js
+### Vue
 
 ```vue
-<template>
-  <span v-html="iconHtml" class="cyber-icon"></span>
-</template>
-
 <script setup>
 import { computed } from 'vue';
 import { renderIcon } from 'cybercore-css/icons';
 
 const props = defineProps({
-  name: String,
+  name: { type: String, required: true },
   size: { type: Number, default: 24 },
-  color: { type: String, default: 'cyan' },
 });
-
-const iconHtml = computed(() => renderIcon(props.name, { size: props.size, color: props.color }));
+const html = computed(() => renderIcon(props.name, { size: props.size }));
 </script>
+
+<template>
+  <span v-html="html"></span>
+</template>
 ```
 
 ### Svelte
@@ -128,241 +92,87 @@ const iconHtml = computed(() => renderIcon(props.name, { size: props.size, color
 <script>
   import { renderIcon } from 'cybercore-css/icons';
 
-  export let name = 'terminal';
-  export let size = 24;
-  export let color = 'cyan';
-
-  $: html = renderIcon(name, { size, color });
+  let { name, size = 24 } = $props();
 </script>
 
-<span class="cyber-icon" {@html html}></span>
+{@html renderIcon(name, { size })}
 ```
 
-## Usage
+### Many icons on one page
 
-### Import Everything
-
-```ts
-import * as CyberIcons from 'cybercore-css/icons';
-
-// Render an icon
-const html = CyberIcons.renderIcon('terminal', {
-  size: 24,
-  color: 'cyan',
-});
-```
-
-### Import Specific Functions
-
-```ts
-import { renderIcon, getIcon, icons } from 'cybercore-css/icons';
-
-// Get raw SVG string
-const svg = getIcon('terminal');
-
-// Render with options
-const html = renderIcon('terminal', { size: 32, color: 'magenta' });
-
-// Access registry directly
-const chipSvg = icons.chip.svg;
-```
-
-### Tree-Shakeable Imports (Optimal Bundle Size)
-
-For the smallest bundle, import icons directly and use `renderIconDef`:
-
-```ts
-// Import only the icons you need
-import { renderIconDef } from 'cybercore-css/icons';
-import { terminal, chip } from 'cybercore-css/icons/defs/tech';
-import { arrowUp } from 'cybercore-css/icons/defs/navigation';
-
-// Render with full options - bundler only includes these 3 icons
-const html = renderIconDef(terminal, { size: 24, color: 'cyan' });
-const chipHtml = renderIconDef(chip, { size: 32, variant: 'solid' });
-
-// Access SVG directly
-element.innerHTML = arrowUp.svg;
-```
-
-**Why this works for tree-shaking:**
-
-- `renderIcon('terminal')` - NOT tree-shakeable (needs full registry for string
-  lookup)
-- `renderIconDef(terminal)` - Tree-shakeable (bundler sees the direct import)
-
-### Legacy Individual Imports
-
-```ts
-import { ChipIcon, TerminalIcon, SignalIcon } from 'cybercore-css/icons/individual';
-
-// Each export is the raw SVG string
-element.innerHTML = ChipIcon;
-```
-
-### Sprite Sheet (For Many Icons)
+Put the sprite in the document once and refer to it:
 
 ```ts
 import { createSpriteSheet, renderIconRef } from 'cybercore-css/icons';
 
-// Add sprite sheet once to your HTML
 document.body.insertAdjacentHTML('beforeend', createSpriteSheet());
-
-// Then reference icons by ID (smaller HTML)
-const html = renderIconRef('terminal', { size: 24 });
-// Output: <svg><use href="#cyber-icon-terminal"/></svg>
+const icon = renderIconRef('terminal', { size: 24 });
 ```
 
-### Data URI (For CSS)
+## API
 
-```ts
-import { getIconDataUri } from 'cybercore-css/icons';
+All from `cybercore-css/icons`.
 
-const uri = getIconDataUri('chip', '#00f0ff');
-// Use in CSS: background-image: url(${uri});
-```
+| Function                        | Returns                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `renderIcon(name, options?)`    | The icon as an HTML string, or `''` and a console warning when there is no such name |
+| `renderIconDef(icon, options?)` | The same from an imported definition. Tree-shakeable                                 |
+| `renderIconRef(name, options?)` | An `<svg>` that points at the sprite                                                 |
+| `createSpriteSheet()`           | The sprite, all icons, outline variant                                               |
+| `getIcon(name, variant?)`       | The raw SVG string, or `null`                                                        |
+| `getIconSvg(icon, variant?)`    | The raw SVG string of a definition. Tree-shakeable                                   |
+| `getIconDataUri(name, color?)`  | A `data:` URI for CSS, or `null`                                                     |
+| `iconExists(name)`              | Whether there is an icon with this name                                              |
+| `getVariants(name)`             | The variants an icon has. A missing variant falls back to the outline                |
+| `getAllIconNames()`             | Every name                                                                           |
+| `getIconsByCategory(category)`  | Name, description and tags of each icon in a category                                |
 
-## API Reference
+Options of the render functions:
 
-### `renderIcon(name, options?)`
+| Option        | Values                                                    | Default                     |
+| ------------- | --------------------------------------------------------- | --------------------------- |
+| `size`        | `16`, `20`, `24`, `32`, `48`, `64` (pixels)               | `24`                        |
+| `color`       | `'cyan'`, `'magenta'`, `'yellow'`, `'green'`, `'current'` | `'current'`                 |
+| `variant`     | `'outline'`, `'solid'`, `'duotone'`, `'glitch'`           | `'outline'`                 |
+| `className`   | More classes for the `<svg>`                              | none                        |
+| `aria-label`  | The name; also sets `role="img"`                          | none                        |
+| `aria-hidden` | Hide it from assistive technology                         | `true` without `aria-label` |
 
-Renders an icon as an HTML string. **Not tree-shakeable** - use for convenience
-when bundle size isn't critical.
+`aria-label`, `className` and `color` are escaped: pass plain text.
 
-| Option        | Type                                                      | Default     | Description              |
-| ------------- | --------------------------------------------------------- | ----------- | ------------------------ |
-| `size`        | `16 \| 20 \| 24 \| 32 \| 48 \| 64`                        | `24`        | Icon size in pixels      |
-| `color`       | `'cyan' \| 'magenta' \| 'yellow' \| 'green' \| 'current'` | `'current'` | Color variant            |
-| `variant`     | `'outline' \| 'solid' \| 'duotone' \| 'glitch'`           | `'outline'` | Icon variant             |
-| `className`   | `string`                                                  | `''`        | Additional CSS classes   |
-| `aria-label`  | `string`                                                  | -           | Accessibility label      |
-| `aria-hidden` | `boolean`                                                 | `true`      | Hide from screen readers |
+`cybercore-css/icons/individual` exports raw strings (`TerminalIcon`). It stays for existing code and loads every icon.
 
-### `renderIconDef(icon, options?)`
+## Categories
 
-Renders an icon from its definition. **Tree-shakeable** - bundler only includes
-icons you import.
+| Category        | Examples                                 |
+| --------------- | ---------------------------------------- |
+| `navigation`    | arrow-up, chevron-right, home, menu      |
+| `actions`       | search, edit, delete, copy, download     |
+| `media`         | play, pause, volume-high, camera         |
+| `communication` | bell, message, mail, send                |
+| `data`          | chart-bar, database, calendar, clock     |
+| `security`      | lock, key, shield, eye, user             |
+| `tech`          | terminal, code, chip, server, git-branch |
+| `files`         | file, folder, clipboard, attachment      |
+| `status`        | info, warning, error, success, loading   |
+| `social`        | heart, star, thumbs-up, bookmark         |
 
-```ts
-import { renderIconDef } from 'cybercore-css/icons';
-import { terminal } from 'cybercore-css/icons/defs/tech';
+## Adding an icon
 
-const html = renderIconDef(terminal, { size: 24, color: 'cyan' });
-```
+1. Copy `defs/_template.ts` to `defs/<category>/<icon-name>.ts` and export it from that category's `index.ts`. The registry collects it from there.
+2. Add its name, description and tags to `icon-list.ts`, and a raw export to `individual.ts`.
+3. Run `bun run validate:icons` and `bunx vitest run tests/icons.test.ts`.
 
-Same options as `renderIcon`.
-
-### `getIconSvg(icon, variant?)`
-
-Returns the SVG string from an icon definition. **Tree-shakeable**.
-
-```ts
-import { getIconSvg } from 'cybercore-css/icons';
-import { shield } from 'cybercore-css/icons/defs/security';
-
-const svg = getIconSvg(shield, 'solid');
-```
-
-### `getIcon(name, variant?)`
-
-Returns the raw SVG string for an icon by name, or `null` if not found. **Not
-tree-shakeable**.
-
-### `iconExists(name)`
-
-Returns `true` if the icon exists in the registry.
-
-### `createSpriteSheet()`
-
-Generates an SVG sprite sheet containing all icons.
-
-### `getIconDataUri(name, color?)`
-
-Returns a data URI for use in CSS `background-image`.
-
-## Icon Categories
-
-| Category        | Description       | Examples                                 |
-| --------------- | ----------------- | ---------------------------------------- |
-| `navigation`    | UI navigation     | arrow-up, chevron-right, home, menu      |
-| `actions`       | User interactions | search, edit, delete, copy, download     |
-| `media`         | Audio/video       | play, pause, volume-high, camera         |
-| `communication` | Messaging         | bell, message, mail, send                |
-| `data`          | Analytics         | chart-bar, database, calendar, clock     |
-| `security`      | Auth & privacy    | lock, key, shield, eye, user             |
-| `tech`          | Development       | terminal, code, chip, server, git-branch |
-| `files`         | Documents         | file, folder, clipboard, attachment      |
-| `status`        | Feedback          | info, warning, error, success, loading   |
-| `social`        | Social            | heart, star, thumbs-up, bookmark         |
-
-## Design Guidelines
-
-When creating new icons, follow these rules:
-
-### Structure
-
-- **ViewBox**: Always `0 0 24 24`
-- **Stroke-based**: Use `fill="none" stroke="currentColor"`
-- **Stroke width**: Always `1.5`
-- **Line caps**: Use `stroke-linecap="round" stroke-linejoin="round"`
-
-### Template
+What an icon looks like:
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Icon paths here -->
+  <polyline points="4 17 10 11 4 5" />
+  <line x1="12" y1="19" x2="20" y2="19" />
 </svg>
 ```
 
-### Style
-
-- Keep it simple - icons should be recognizable at 16px
-- Use geometric shapes with subtle cyber/tech details
-- Avoid complex gradients or effects
-- Test at multiple sizes: 16, 24, 32, 48px
-
-### Don'ts
-
-- No inline styles
-- No embedded scripts
-- No raster images
-- No external references
-- No proprietary fonts
-
-## Validation
-
-Run the validation script to check all icons:
-
-```bash
-npm run validate:icons
-```
-
-This checks:
-
-- SVG structure and attributes
-- Security (no scripts or event handlers)
-- Consistency (stroke width, viewBox)
-- Coverage (implemented vs. specified)
-
-## Contributing Icons
-
-1. Check `icon-list.ts` for icons that need to be created
-2. Create the SVG following the design guidelines
-3. Add to `registry.ts` with proper metadata
-4. Add individual export to `individual.ts`
-5. Run validation and tests
-
-## Color Palette
-
-Icons work with the CYBERCORE color system:
-
-| Color   | CSS Variable          | Hex       |
-| ------- | --------------------- | --------- |
-| Cyan    | `--cyber-cyan-500`    | `#00f0ff` |
-| Magenta | `--cyber-magenta-500` | `#ff00aa` |
-| Yellow  | `--cyber-yellow-500`  | `#f0ff00` |
-| Green   | `--cyber-green-500`   | `#00ff88` |
-
-## License
-
-MIT - Part of CYBERCORE CSS
+- Exactly these attributes on the `<svg>`. A name ending in `-filled` uses `fill="currentColor" stroke="none"` instead.
+- Readable at 16 px first. Check it at 16, 24, 32 and 48 px.
+- Simple geometry with a cut corner, a gap or a dot as the accent. No gradients.
+- No `style`, no script or `on*` attribute, no raster image, no text, no external reference: people inject these strings into their pages.

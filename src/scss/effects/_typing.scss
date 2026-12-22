@@ -1,0 +1,90 @@
+// ============================================================
+// Typing Effect - one line, typed once, then a waiting cursor
+//   <p class="cyber-typing" style="--typing-chars: 21">Wake up, night runner.</p>
+// --typing-chars is the number of characters, --typing-speed the time per
+// character. The full text is in the page from the start: it takes its final
+// width at once (nothing shifts) and is only uncovered. A wrong count makes
+// the steps uneven, it never cuts the text.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  .cyber-typing {
+    --typing-chars: 24;
+    --typing-speed: 60ms;
+    --typing-time: calc(var(--typing-chars) * var(--typing-speed));
+
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    font-family: var(--font-mono);
+    letter-spacing: 0;
+    white-space: nowrap;
+    animation: cyber-typing var(--typing-time) steps(var(--typing-chars)) var(--typing-delay, 0s)
+      backwards;
+    padding-inline-end: 1ch;
+
+    // Block cursor, one character wide, drawn at the end of a layer as wide as
+    // the line. Sliding that layer by percentages keeps the cursor on the edge
+    // of the uncovered part whatever the count; then it blinks once a second.
+    &::after {
+      content: "";
+      position: absolute;
+      background: linear-gradient(var(--color-accent), var(--color-accent)) var(--typing-end, 100%)
+        0 / 1ch 100% no-repeat;
+      animation:
+        cyber-typing-ride var(--typing-time) steps(var(--typing-chars)) var(--typing-delay, 0s)
+          backwards,
+        cyber-typing-blink 1s step-end calc(var(--typing-delay, 0s) + var(--typing-time)) infinite;
+      pointer-events: none;
+      inset-block: 0.15em;
+      inset-inline: 0;
+    }
+
+    [dir="rtl"] & {
+      --typing-hidden: 0 0 0 calc(100% - 1ch);
+      --typing-back: calc(100% - 1ch);
+      --typing-end: 0%;
+    }
+  }
+
+  @keyframes cyber-typing {
+    from {
+      clip-path: inset(var(--typing-hidden, 0 calc(100% - 1ch) 0 0));
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes cyber-typing-ride {
+    from {
+      transform: translateX(var(--typing-back, calc(1ch - 100%)));
+    }
+  }
+
+  @keyframes cyber-typing-blink {
+    50% {
+      opacity: 0%;
+    }
+  }
+
+  .cyber-typing {
+    @include cyber.when-reduced-motion {
+      &,
+      &::after {
+        animation: none;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-typing::after {
+      --color-accent: CanvasText;
+
+      forced-color-adjust: none;
+    }
+  }
+}

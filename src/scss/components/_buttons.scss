@@ -6,30 +6,15 @@
 // `aria-busy="true"`), pressed (`aria-pressed="true"`).
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
 @use "kit";
-
-// Reduced motion: no sweep, no travel; the busy ring breathes instead of spinning
-@mixin -reduced-motion {
-  .cyber-btn {
-    transition: none;
-
-    &:active {
-      transform: none;
-    }
-
-    &--loading::after,
-    &[aria-busy="true"]::after {
-      animation: cyber-btn-breathe 1.6s ease-in-out infinite;
-      border-right-color: var(--btn-color);
-    }
-  }
-}
 
 @layer components {
   .cyber-btn {
     // Public theming API
-    --btn-color: var(--color-accent, var(--cyber-cyan-500));
-    --btn-on-color: var(--color-text-on-accent, var(--cyber-void-500));
+    --btn-color: var(--color-accent);
+    --btn-on-color: var(--color-text-on-accent);
     --btn-bg: transparent;
 
     // Hover halo, in box-shadow syntax. A 0.3.0 hook: takes any shadow list
@@ -38,7 +23,7 @@
       color-mix(in srgb, var(--btn-color) calc(40% * var(--glow-intensity, 1)), transparent);
     --btn-height: var(--control-height-md, 2.75rem);
     --btn-padding: var(--space-md);
-    --btn-cut: 10px;
+    --btn-cut: #{kit.cut(10px)};
 
     // Frame wiring
     --frame-cut: var(--btn-cut);
@@ -48,7 +33,7 @@
     --frame-bg-image: linear-gradient(var(--btn-color), var(--btn-color));
     --frame-bg-size: 0% 100%;
 
-    @include kit.cut-frame;
+    @extend %cut-frame;
     @include kit.label-text(var(--text-sm), 0.1em);
 
     display: inline-flex;
@@ -177,7 +162,7 @@
     &--sm {
       --btn-height: var(--control-height-sm, 2rem);
       --btn-padding: var(--space-sm);
-      --btn-cut: 7px;
+      --btn-cut: #{kit.cut(7px)};
 
       font-size: kit.$text-xs;
     }
@@ -185,7 +170,7 @@
     &--lg {
       --btn-height: var(--control-height-lg, 3.25rem);
       --btn-padding: var(--space-lg);
-      --btn-cut: 14px;
+      --btn-cut: #{kit.cut(14px)};
 
       font-size: var(--text-base);
     }
@@ -255,7 +240,7 @@
 
         &:first-child,
         &:last-child {
-          --btn-cut: 10px;
+          --btn-cut: #{kit.cut(10px)};
         }
 
         &:hover,
@@ -278,21 +263,34 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
+  // No travel, and the busy ring breathes instead of spinning
+  .cyber-btn {
+    @include cyber.when-reduced-motion {
+      &:active {
+        transform: none;
+      }
+    }
+
+    &--loading,
+    &[aria-busy="true"] {
+      @include cyber.when-reduced-motion {
+        &::after {
+          animation: cyber-btn-breathe 1.6s ease-in-out infinite;
+          border-right-color: var(--btn-color);
+        }
+      }
+    }
   }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-btn {
+  .cyber-btn {
+    @include cyber.when-more-contrast {
       --frame-border-width: var(--border-thick);
+    }
 
-      &:disabled,
-      &[aria-disabled="true"],
-      &--disabled {
+    &:disabled,
+    &[aria-disabled="true"],
+    &--disabled {
+      @include cyber.when-more-contrast {
         opacity: 70%;
       }
     }

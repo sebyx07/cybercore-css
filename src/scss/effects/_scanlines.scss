@@ -2,6 +2,18 @@
 // Scanlines Effect - CRT monitor scanline overlay
 // ============================================================
 
+@use "sass:math";
+@use "../abstracts/mixins" as cyber;
+
+// How strong the overlay is: $look at the default --scanline-opacity, and in proportion
+// to the token otherwise
+@function -strength($look) {
+  $default: 0.04;
+  $factor: math.div(math.div($look, 100%), $default);
+
+  @return calc(var(--scanline-opacity, #{$default}) * #{$factor});
+}
+
 @layer components {
   .cyber-scanlines {
     position: relative;
@@ -18,6 +30,7 @@
         rgb(0 0 0 / 50%) 2px,
         rgb(0 0 0 / 50%) 4px
       );
+      opacity: -strength(100%); // 100% by default
       pointer-events: none;
       inset: 0;
     }
@@ -49,38 +62,34 @@
       animation: cyber-scanline-flicker 0.15s infinite;
     }
 
-    // Scrolling scanlines effect
+    // Lines roll down, one pixel at a time: three repaints a second, not sixty.
+    // 24px holds a whole number of lines of every variant, so it loops unseen.
     &--scroll::after {
-      animation: cyber-scanline-scroll 8s linear infinite;
+      background-size: 100% 24px;
+      animation: cyber-scanline-scroll 8s steps(24) infinite;
     }
   }
 
+  // A tremor of the lines, too faint to count as a flash
   @keyframes cyber-scanline-flicker {
-    0%,
-    100% {
-      opacity: var(--scanline-opacity);
-    }
-
     50% {
-      opacity: calc(var(--scanline-opacity) * 98%);
+      opacity: -strength(88%);
     }
   }
 
   @keyframes cyber-scanline-scroll {
-    0% {
-      background-position: 0 0;
-    }
-
-    100% {
-      background-position: 0 100%;
+    to {
+      background-position: 0 24px;
     }
   }
 
   // Respect reduced motion preference
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-scanlines--flicker,
-    .cyber-scanlines--scroll {
-      animation: none;
+  .cyber-scanlines--flicker,
+  .cyber-scanlines--scroll {
+    @include cyber.when-reduced-motion {
+      &::after {
+        animation: none;
+      }
     }
   }
 }

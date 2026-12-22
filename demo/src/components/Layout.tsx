@@ -1,20 +1,28 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 
-import { meta } from '../lib/meta';
+import { shell } from '../lib/shell';
 import { usePageMeta } from '../lib/usePageMeta';
 import { CHANGELOG_URL, CHARTS_URL, MAINTAINER_URL, NPM_URL, REPO_URL } from '../site';
 
-import PageFallback from './PageFallback';
+import RoutedPage from './RoutedPage';
+import SearchButton from './SearchButton';
 import ThemeSwitcher from './ThemeSwitcher';
 
 const NAV = [
   { to: '/docs', label: 'Docs' },
   { to: '/components', label: 'Components' },
   { to: '/effects', label: 'Effects' },
-  { to: '/utilities', label: 'Utilities' },
+  { to: '/templates', label: 'Templates' },
+  { to: '/theme-builder', label: 'Theme builder' },
+];
+
+const FOOTER_NAV = [
+  { to: '/docs', label: 'Getting started' },
+  { to: '/docs/theming', label: 'Tokens' },
   { to: '/icons', label: 'Icons' },
+  { to: '/utilities', label: 'Utilities' },
 ];
 
 function Layout() {
@@ -22,8 +30,6 @@ function Layout() {
   // Open only for the page it was opened on, so following a link closes it.
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
   const menuOpen = menuOpenOn === pathname;
-  const mainRef = useRef<HTMLElement>(null);
-  const firstRenderRef = useRef(true);
 
   const navigate = useNavigate();
 
@@ -35,25 +41,6 @@ function Layout() {
       void navigate(hash.slice(1), { replace: true });
     }
   }, [hash, navigate]);
-
-  // A new page starts at its top, or at the anchor the link named, with focus
-  // moved into the content so keyboard and screen reader users land there too.
-  useEffect(() => {
-    if (firstRenderRef.current) {
-      firstRenderRef.current = false;
-      if (!hash) {
-        return;
-      }
-    } else {
-      mainRef.current?.focus({ preventScroll: true });
-    }
-    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
-    if (target) {
-      target.scrollIntoView();
-    } else {
-      window.scrollTo(0, 0);
-    }
-  }, [pathname, hash]);
 
   const closeMenu = () => setMenuOpenOn(null);
 
@@ -69,18 +56,21 @@ function Layout() {
             Cybercore
           </Link>
 
-          <button
-            type="button"
-            className="cyber-nav__toggle"
-            aria-expanded={menuOpen}
-            aria-controls="site-menu"
-            aria-label="Menu"
-            onClick={() => setMenuOpenOn(menuOpen ? null : pathname)}
-          >
-            <span className="cyber-nav__toggle-bar" />
-            <span className="cyber-nav__toggle-bar" />
-            <span className="cyber-nav__toggle-bar" />
-          </button>
+          <div className="site-header__tools">
+            <SearchButton />
+            <button
+              type="button"
+              className="cyber-nav__toggle"
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              aria-label="Menu"
+              onClick={() => setMenuOpenOn(menuOpen ? null : pathname)}
+            >
+              <span className="cyber-nav__toggle-bar" />
+              <span className="cyber-nav__toggle-bar" />
+              <span className="cyber-nav__toggle-bar" />
+            </button>
+          </div>
 
           <div id="site-menu" className="cyber-nav__menu">
             <ul className="cyber-nav__links">
@@ -94,7 +84,7 @@ function Layout() {
             </ul>
             <div className="cyber-nav__actions">
               <ThemeSwitcher />
-              <a className="cyber-btn cyber-btn--sm" href={REPO_URL}>
+              <a className="cyber-btn cyber-btn--sm site-header__repo" href={REPO_URL}>
                 GitHub
               </a>
             </div>
@@ -102,10 +92,8 @@ function Layout() {
         </nav>
       </header>
 
-      <main id="main" className="site-main" tabIndex={-1} ref={mainRef}>
-        <Suspense fallback={<PageFallback />}>
-          <Outlet />
-        </Suspense>
+      <main id="main" className="site-main" tabIndex={-1}>
+        <RoutedPage />
       </main>
 
       <footer className="site-footer">
@@ -115,9 +103,16 @@ function Layout() {
             <p className="site-footer__line">
               AI-maintained by <a href={MAINTAINER_URL}>developerz.ai</a>. MIT licensed.
             </p>
-            <p className="site-footer__line">v{meta.version}, the build this site runs on.</p>
+            <p className="site-footer__line">v{shell.version}, the build this site runs on.</p>
           </div>
-          <nav aria-label="Project">
+          <nav aria-label="Site and project">
+            <ul className="site-footer__links">
+              {FOOTER_NAV.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to}>{item.label}</Link>
+                </li>
+              ))}
+            </ul>
             <ul className="site-footer__links">
               <li>
                 <a href={REPO_URL}>GitHub</a>

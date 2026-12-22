@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" data-theme="magenta" style="scroll-padding-top: 5rem">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghostline | A private mesh for crews that move</title>
+  <meta name="description" content="Ghostline links every device your crew carries into one encrypted mesh. No servers to rent, nothing to open to the internet.">
+
+  <!-- Fonts: Orbitron, Rajdhani, Exo 2, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Cybercore CSS -->
+  <link rel="stylesheet" href="../../dist/cybercore.css">
+</head>
+<body>
+  <a class="cyber-btn cyber-btn--filled cyber-sr-only cyber-sr-only-focusable" href="#main">Skip to content</a>
+
+  <header style="position: sticky; top: 0; z-index: var(--z-sticky)">
+    <nav class="cyber-nav" aria-label="Main" style="--nav-accent: var(--color-accent)">
+      <a class="cyber-nav__brand" href="#">Ghostline</a>
+      <div class="cyber-nav__menu">
+        <ul class="cyber-nav__links">
+          <li><a class="cyber-nav__link" href="#how">How it works</a></li>
+          <li><a class="cyber-nav__link" href="#pricing">Pricing</a></li>
+          <li><a class="cyber-nav__link" href="#questions">Questions</a></li>
+        </ul>
+      </div>
+      <a class="cyber-btn cyber-btn--sm" href="#pricing">Get Ghostline</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="cyber-px-md cyber-py-xl" aria-labelledby="hero" style="background: radial-gradient(60rem 32rem at 80% 20%, var(--color-accent-soft), transparent 70%)">
+      <div class="cyber-grid--2 cyber-items-center cyber-mx-auto" style="max-width: 76rem">
+        <div>
+          <h1 class="cyber-mb-md" id="hero" style="font-size: clamp(2.75rem, 1rem + 6vw, 5.25rem); line-height: 0.95">
+            Your crew, <span class="cyber-glitch cyber-inline-block" data-text="off the grid" style="color: var(--color-accent)">off the grid</span>
+          </h1>
+          <p class="cyber-text-secondary cyber-mb-lg" style="max-width: 34rem; font-size: var(--text-lg)">Ghostline links every device your crew carries into one encrypted mesh. No servers to rent, nothing to open to the internet.</p>
+          <div class="cyber-flex cyber-flex-wrap cyber-gap-sm">
+            <a class="cyber-btn cyber-btn--filled cyber-btn--lg" href="#pricing">Start a mesh</a>
+            <a class="cyber-btn cyber-btn--lg" href="#how">See how it routes</a>
+          </div>
+        </div>
+        <div class="cyber-hud cyber-hud--grid">
+          <span class="cyber-hud__label">Crew nightshift</span>
+          <span class="cyber-hud__scan" aria-hidden="true"></span>
+          <svg viewBox="0 0 500 370" role="img" aria-label="Eleven devices joined into a mesh, with your device in the middle" style="display: block; width: 100%; height: auto; filter: drop-shadow(0 0 0.5rem var(--color-accent-muted))">
+            <path d="M70 90L180 40M180 40L300 85M300 85L420 50M70 90L120 210M180 40L250 190M300 85L250 190M420 50L385 185M120 210L250 190M250 190L385 185M120 210L60 320M120 210L195 330M250 190L195 330M250 190L320 310M385 185L440 300M195 330L320 310M320 310L440 300M60 320L195 330" stroke="var(--color-accent)" stroke-opacity="0.55" fill="none"/>
+            <path d="M70 90L250 190L440 300" stroke="var(--cyber-cyan-500)" stroke-width="2.5" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+            <g fill="var(--color-bg-primary)" stroke="var(--color-accent)" stroke-width="2">
+              <path d="M70 83L77 90L70 97L63 90Z"/><path d="M180 30L190 40L180 50L170 40Z"/><path d="M300 78L307 85L300 92L293 85Z"/><path d="M420 41L429 50L420 59L411 50Z"/><path d="M120 198L132 210L120 222L108 210Z"/><path d="M250 168L272 190L250 212L228 190Z"/><path d="M385 174L396 185L385 196L374 185Z"/><path d="M60 312L68 320L60 328L52 320Z"/><path d="M195 320L205 330L195 340L185 330Z"/><path d="M320 302L328 310L320 318L312 310Z"/><path d="M440 293L447 300L440 307L433 300Z"/>
+            </g>
+            <path d="M250 178L262 190L250 202L238 190Z" fill="var(--color-accent)"/>
+          </svg>
+          <span class="cyber-hud__meta">11 peers, 18 ms</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="cyber-marquee cyber-flex cyber-items-center" role="region" aria-label="Network status" style="border-block: 1px solid var(--color-accent-muted); background: var(--color-bg-secondary)">
+      <div class="cyber-flex-1 cyber-px-sm" style="min-width: 0; overflow: hidden"><div class="cyber-marquee__track cyber-font-mono cyber-text-secondary">
+        <ul class="cyber-marquee__group">
+          <li>Harbour: 12 hops saved</li><li>Average route 18 ms</li><li>Keys rotated 04:00</li><li>North arc: all peers direct</li><li>Zero open ports</li><li>Protocol 3 is live</li>
+        </ul>
+        <ul class="cyber-marquee__group" aria-hidden="true">
+          <li>Harbour: 12 hops saved</li><li>Average route 18 ms</li><li>Keys rotated 04:00</li><li>North arc: all peers direct</li><li>Zero open ports</li><li>Protocol 3 is live</li>
+        </ul>
+      </div></div>
+      <label class="cyber-chip cyber-flex-none cyber-mx-sm"><input type="checkbox"> Pause</label>
+    </div>
+
+    <section class="cyber-px-md cyber-py-xl" id="how" aria-labelledby="how-title">
+      <div class="cyber-mx-auto" style="max-width: 76rem">
+        <h2 class="cyber-mb-lg" id="how-title" >Three minutes from box to mesh</h2>
+        <ol class="cyber-stepper cyber-mb-xl" role="list" aria-label="Setup">
+          <li class="cyber-stepper__step cyber-stepper__step--done"><span class="cyber-stepper__title">Install</span><span class="cyber-stepper__text">One binary, every platform</span></li>
+          <li class="cyber-stepper__step cyber-stepper__step--done"><span class="cyber-stepper__title">Invite</span><span class="cyber-stepper__text">Scan a code, trade keys</span></li>
+          <li class="cyber-stepper__step cyber-stepper__step--done"><span class="cyber-stepper__title">Vanish</span><span class="cyber-stepper__text">Traffic goes peer to peer</span></li>
+        </ol>
+
+        <div class="cyber-grid--2 cyber-items-center">
+          <div class="cyber-terminal cyber-terminal--magenta cyber-terminal--scanlines cyber-reveal">
+            <div class="cyber-terminal__header">
+              <span class="cyber-terminal__dot cyber-terminal__dot--red"></span>
+              <span class="cyber-terminal__dot cyber-terminal__dot--yellow"></span>
+              <span class="cyber-terminal__dot cyber-terminal__dot--green"></span>
+              <span class="cyber-terminal__title">ghostline</span>
+            </div>
+            <div class="cyber-terminal__body">
+              <div class="cyber-terminal__line"><span class="cyber-terminal__prompt">$</span><span class="cyber-terminal__command">ghostline up --crew nightshift</span></div>
+              <div class="cyber-terminal__line cyber-terminal__line--output">keys traded with 6 peers</div>
+              <div class="cyber-terminal__line cyber-terminal__line--output">direct routes: 5, relayed: 1</div>
+              <div class="cyber-terminal__line cyber-terminal__line--success">you are off the grid</div>
+              <div class="cyber-terminal__line"><span class="cyber-terminal__prompt">$</span><span class="cyber-terminal__cursor"></span></div>
+            </div>
+          </div>
+          <ul class="cyber-list cyber-reveal">
+            <li class="cyber-list__item"><span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7c0-2.2 1.8-4 4-4s4 1.8 4 4v4"/><circle cx="12" cy="16" r="1"/><line x1="12" y1="17" x2="12" y2="18.5"/></svg></span><span class="cyber-list__body">End to end, always <span class="cyber-list__meta">Keys never leave the device that made them.</span></span></li>
+            <li class="cyber-list__item"><span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.24 7.76a6 6 0 0 1 0 8.48"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M7.76 16.24a6 6 0 0 1 0-8.48"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/><circle cx="12" cy="12" r="2"/></svg></span><span class="cyber-list__body">Finds the short way <span class="cyber-list__meta">Peers talk directly. Relays are the backup, not the plan.</span></span></li>
+            <li class="cyber-list__item"><span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 12.86a10 10 0 0 1 5.17-2.58"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg></span><span class="cyber-list__body">Survives a dead uplink <span class="cyber-list__meta">Devices in range keep talking when the internet does not.</span></span></li>
+            <li class="cyber-list__item"><span class="cyber-list__lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg></span><span class="cyber-list__body">Nothing to find <span class="cyber-list__meta">No open ports, no public address, no log on our side.</span></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="cyber-px-md cyber-py-xl" id="pricing" aria-labelledby="pricing-title" style="background: var(--color-bg-secondary)">
+      <div class="cyber-mx-auto" style="max-width: 76rem">
+        <h2 class="cyber-mb-lg cyber-text-center" id="pricing-title">Pay by crew, not by device</h2>
+        <div class="cyber-grid--3 cyber-items-center">
+          <article class="cyber-card" style="--card-bg: var(--color-bg-primary)">
+            <h3 class="cyber-card__title cyber-mb-sm">Solo</h3>
+            <p class="cyber-stat cyber-stat--start cyber-mb-md"><span class="cyber-stat__value">Free</span><span class="cyber-stat__label">One person, 5 devices</span></p>
+            <dl class="cyber-dl cyber-mb-md">
+              <div><dt>Relay traffic</dt><dd>10 GB</dd></div>
+              <div><dt>Key rotation</dt><dd>Weekly</dd></div>
+            </dl>
+            <a class="cyber-btn cyber-btn--chrome cyber-btn--block" href="#">Download</a>
+          </article>
+
+          <div class="cyber-beam">
+            <article class="cyber-card cyber-card--flat cyber-card--glow" style="--card-bg: var(--color-bg-primary)">
+              <div class="cyber-flex cyber-items-center cyber-justify-between cyber-mb-sm">
+                <h3 class="cyber-card__title">Crew</h3>
+                <span class="cyber-badge">Most picked</span>
+              </div>
+              <p class="cyber-stat cyber-stat--start cyber-mb-md"><span class="cyber-stat__value">$8</span><span class="cyber-stat__label">Per person, per month</span></p>
+              <dl class="cyber-dl cyber-mb-md">
+                <div><dt>Relay traffic</dt><dd>1 TB</dd></div>
+                <div><dt>Key rotation</dt><dd>Daily</dd></div>
+                <div><dt>Named routes</dt><dd>50</dd></div>
+              </dl>
+              <a class="cyber-btn cyber-btn--filled cyber-btn--block" href="#">Start a mesh</a>
+            </article>
+          </div>
+
+          <article class="cyber-card" style="--card-bg: var(--color-bg-primary)">
+            <h3 class="cyber-card__title cyber-mb-sm">District</h3>
+            <p class="cyber-stat cyber-stat--start cyber-mb-md"><span class="cyber-stat__value">Talk</span><span class="cyber-stat__label">From 100 people</span></p>
+            <dl class="cyber-dl cyber-mb-md">
+              <div><dt>Relay traffic</dt><dd>Your own</dd></div>
+              <div><dt>Key rotation</dt><dd>Your policy</dd></div>
+            </dl>
+            <a class="cyber-btn cyber-btn--chrome cyber-btn--block" href="#">Contact us</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="cyber-px-md cyber-py-xl" id="questions" aria-labelledby="questions-title">
+      <div class="cyber-mx-auto" style="max-width: 48rem">
+        <h2 class="cyber-mb-lg" id="questions-title">Questions</h2>
+        <div class="cyber-accordion">
+          <details class="cyber-accordion__item" name="questions" open>
+            <summary class="cyber-accordion__trigger">Can Ghostline read my traffic?</summary>
+            <div class="cyber-accordion__content">No. Relays move sealed packets. The keys that open them stay on your devices.</div>
+          </details>
+          <details class="cyber-accordion__item" name="questions">
+            <summary class="cyber-accordion__trigger">What happens when a device is lost?</summary>
+            <div class="cyber-accordion__content">Revoke it from any other device. The mesh rotates its keys and the lost one is out in seconds.</div>
+          </details>
+          <details class="cyber-accordion__item" name="questions">
+            <summary class="cyber-accordion__trigger">Do I have to change my firewall?</summary>
+            <div class="cyber-accordion__content">No. Every connection starts from the inside, so there is no port to open.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cyber-px-md cyber-py-xl cyber-text-center" aria-labelledby="close" style="background: linear-gradient(0deg, var(--color-accent-soft), transparent); border-top: 1px solid var(--color-accent)">
+      <h2 class="cyber-mb-md" id="close">Go dark tonight</h2>
+      <a class="cyber-btn cyber-btn--filled cyber-btn--lg" href="#pricing">Start a mesh</a>
+    </section>
+  </main>
+
+  <footer class="cyber-flex cyber-flex-wrap cyber-items-center cyber-justify-between cyber-gap-sm cyber-px-md cyber-py-md cyber-text-secondary" style="border-top: 1px solid var(--color-border-default)">
+    <span class="cyber-font-mono">Ghostline, 2077</span>
+    <nav class="cyber-flex cyber-flex-wrap cyber-gap-md" aria-label="Footer">
+      <a href="#how" style="color: var(--color-link)">How it works</a>
+      <a href="#pricing" style="color: var(--color-link)">Pricing</a>
+      <a href="#questions" style="color: var(--color-link)">Questions</a>
+      <a href="#" style="color: var(--color-link)">Privacy</a>
+    </nav>
+  </footer>
+</body>
+</html>

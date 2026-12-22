@@ -7,10 +7,11 @@ Everything here ships to users, as `dist/cybercore.css` (built from `cybercore.s
 | Dir | Holds | Emits CSS |
 |---|---|---|
 | `cybercore.scss` | entry of the default bundle | yes |
-| `abstracts/` | `_tokens.scss` (Sass maps: palette anchors, spacing, type scale, durations, themes…), `_mixins.scss` (public: breakpoints, container queries, `font-face`), `_manifest.scss` (every partial that emits CSS, in cascade order, and which are `$sass-only`). Public as `@use "cybercore-css/scss/abstracts" as cyber;` | no |
+| `abstracts/` | `_tokens.scss` (Sass maps: palette anchors, spacing, type scale, durations, themes…), `_mixins.scss` (public: breakpoints, container queries, `when-reduced-motion`, `when-more-contrast`, `font-face`), `_manifest.scss` (every partial that emits CSS, in cascade order, and which are `$sass-only`). Public as `@use "cybercore-css/scss/abstracts" as cyber;` | no |
 | `core/` | `_layers.scss` (the layer order statement, loaded first), `_variables.scss` (the custom properties, generated from the token maps), `_reset.scss`, `_base.scss`, `_typography.scss`, `_mixins.scss`. `_index.scss` forwards all of it plus `themes/`: `@use "cybercore-css/scss/core";` is everything a single component module builds on | yes |
 | `themes/` | `_accents.scss` (`data-theme`), `_contrast.scss` (`prefers-contrast`, `data-contrast="high"`), `_motion.scss` (`prefers-reduced-motion`, `data-motion="reduce"`), `_index.scss` | yes |
 | `components/` | one partial per component; `_kit.scss` = mixins every component shares; `_index.scss` forwards them all | yes |
+| `shared/` | `_surfaces.scss`: `%cut-frame`, the frame rule several components `@extend`, so the bundle holds it once and a module alone still gets it. Not a module: nothing registers it | only through `@extend` |
 | `effects/` | glitch, neon-border, scanlines, noise, datastream | yes |
 | `utilities/` | one partial per family (display, flex, grid, spacing, text, …) | yes |
 
@@ -24,7 +25,7 @@ A new partial is registered in three places, in the same position in each:
 
 `tests/css-modules.test.ts` holds the three in step: a partial on disk that the manifest lacks, an entry that drifts from the manifest's order, or a module that does not compile on its own fails the suite. It cannot tell you the right place in the order: later rules win inside a layer, so a module goes after the ones it must override.
 
-Default bundle or `$sass-only`? The bundle is what every CDN user downloads: `npm run check:size` enforces the gzip budget (`scripts/check-size.ts`), and raising it is a reviewed decision, not a fix. Moving a module **out** of the bundle removes its classes from the CDN build: breaking (`bin/api-diff`). A `$sass-only` module still ships as source; the demo and `llms.txt` mark it.
+Default bundle or `$sass-only`? The bundle is what every CDN user downloads: `bun run check:size` enforces the gzip budget (`scripts/check-size.ts`), and raising it is a reviewed decision, not a fix. Moving a module **out** of the bundle removes its classes from the CDN build: breaking (`bin/api-diff`). A `$sass-only` module still ships as source; the demo and `llms.txt` mark it.
 
 A new class also gets an assertion in `tests/css-output.test.ts`, and a new token one in `tests/variables.test.ts`.
 
@@ -51,7 +52,9 @@ Order, lowest priority first: `reset, base, theme, components, utilities`. Token
 - `:root` holds raw values. Tokens computed from other tokens (accent tints, glows, transitions) live in the "derived" rule, which also matches `[data-theme]`, `[data-contrast]`, `[data-glow]`, `[data-motion]`, so a theme set on a subtree re-derives there. A new derived token goes in that rule, or scoped themes will not reach it.
 - Palette: `--cyber-<hue>-<100..900>`; only the anchor shades are hand-tuned, the rest are `color-mix()` from the hue's 500, so overriding `--cyber-cyan-500` retints the scale. Neutrals (`--cyber-void-*`, `--cyber-chrome-*`) are fully hand-tuned: they carry text contrast.
 - Components read **semantic** tokens (`--color-accent`, `--color-bg-secondary`, `--color-text-secondary`, `--color-border-default`, `--color-danger`, `--focus-ring-color`), not palette steps, wherever one exists: that is what makes `data-theme` work. A colour variant sets the component's own accent variable; it does not restyle each property.
-- Components read tokens with a literal fallback (`var(--color-accent, var(--cyber-cyan-500))`) so a single partial still renders when loaded without `core/variables`.
+- A fallback helps only when it is a literal (`var(--space-sm, 0.5rem)`): it renders a partial loaded without `core/variables`. `var(--color-accent, var(--cyber-cyan-500))` does not, both tokens live in the same file.
+- Cut corners: `--frame-cut: #{kit.cut(10px)}`, so `--cut-scale` resizes them. A square corner is a plain `0`: it switches the frame's `clip-path` off, so an outer glow is not cut.
+- `tests/var-validity.test.ts` puts every value of a custom property into every declaration that reads it; `tests/theming.test.ts` finds accent colours and fonts that no theme can reach.
 - Spacing, type, radius, border width, control height, z-index, duration and easing all have tokens. A hardcoded value is a finding unless it is geometry private to the component (a 2px thumb inset).
 - Dark-only by design: no light palette, `color-scheme: dark`. Do not add `prefers-color-scheme: light` rules.
 - Fonts are not bundled. `--font-display`, `--font-body`, `--font-mono` fall back to system fonts; never add an `@import` or `url()` to a remote font or image.
@@ -70,16 +73,16 @@ Order, lowest priority first: `reset, base, theme, components, utilities`. Token
 
 ## Motion
 
-- Time everything with `--duration-*` and `--ease-*`. Under `prefers-reduced-motion: reduce` or `data-motion="reduce"` the duration tokens become `0ms`, so token-timed transitions stop by themselves.
-- That does not stop a keyframe loop. Each partial that animates ends with a `-reduced-motion` mixin applied in **both** `@media (prefers-reduced-motion: reduce)` and `[data-motion="reduce"]`, setting `animation: none` (and a static end state that still reads: a spinner stays visible, a skeleton keeps its fill).
-- Never `transition: all`. Animate `transform` and `opacity`; no layout properties, no large animated `box-shadow`.
+- Time everything with `--duration-*` and `--ease-*`. Under `prefers-reduced-motion: reduce` or `data-motion="reduce"` the duration tokens become `0ms`, and `themes/_motion.scss` zeroes every `transition-duration`: a partial needs no `transition: none` guard.
+- That does not stop a keyframe loop. Each rule that animates, or travels on hover, gets `@include cyber.when-reduced-motion { animation: none; }` (`@use "../abstracts/mixins" as cyber;`), with a static end state that still reads: a spinner stays visible, a skeleton keeps its fill. The mixin covers the system setting, the attribute on an ancestor and the attribute on the element itself. Include it in the element's rule and nest `&::after` inside it. `tests/preferences.test.ts` checks every module.
+- Never `transition: all`. Animate `transform` and `opacity`; no layout properties, no large animated `box-shadow`. A pattern that has to repaint does it in `steps()`, not on every frame.
 - Nothing flashes more than three times a second (WCAG 2.3.1): glitch and flicker effects stay under it.
 
 ## Contrast and preferences
 
-- WCAG 2.2 AA: 4.5:1 for text, 3:1 for large text, control boundaries and the focus ring, in every colour variant, including placeholder, muted and disabled-but-readable text. Text on a neon fill uses `--color-text-on-accent`.
+- WCAG 2.2 AA: 4.5:1 for text, 3:1 for large text, control boundaries and the focus ring, in every colour variant, including placeholder, muted and disabled-but-readable text. Text on a neon fill uses `--color-text-on-accent`. Text on a tint of its own hue uses `kit.tint($color, 14%)`: a translucent tint drops magenta below 4.5:1 inside a card (`tests/tint-contrast.test.ts`).
 - Smallest text: `--text-xs` floors at 11px; small labels use `kit.label-text`.
-- Preference overrides are plain at-rules at the **end** of the partial (they must follow what they override), in this order: reduced motion, `prefers-contrast: more`, `forced-colors: active`. In forced colours use system colours (`ButtonText`, `Highlight`, `CanvasText`) and keep state visible without colour (position, border, a glyph).
+- Preference overrides sit at the **end** of the partial (they must follow what they override), in this order: reduced motion (`cyber.when-reduced-motion`), more contrast (`cyber.when-more-contrast`, only for what the high-contrast tokens do not already do, and never a colour that an active, error or open state sets), `forced-colors: active`. In forced colours use system colours (`ButtonText`, `Highlight`, `CanvasText`) and keep state visible without colour (position, border, a glyph).
 - Glow is decoration: sizes scale with `--glow-intensity`, which high contrast lowers. Never carry meaning by glow or colour alone.
 - Overlay effects (scanlines, noise, datastream) are `pointer-events: none`, sit below focus rings, and read `--scanline-opacity` / `--noise-opacity`.
 

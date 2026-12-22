@@ -1,0 +1,18 @@
+// ============================================================
+// Shared surfaces
+// Large rules that several components draw, written once. A component extends
+// the placeholder instead of including the mixin, so the bundle carries one
+// rule with a list of selectors. A component compiled alone gets the rule with
+// only its own selector.
+// The rule comes out where this file is first loaded, before every component:
+// whatever a component sets itself still wins.
+// Not a module: it emits nothing until something extends it.
+// ============================================================
+
+@use "../components/kit";
+
+@layer components {
+  %cut-frame {
+    @include kit.cut-frame;
+  }
+}

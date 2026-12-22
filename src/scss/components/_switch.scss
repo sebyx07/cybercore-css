@@ -10,19 +10,12 @@
 // that are submitted.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-switch__track,
-  .cyber-switch__track::before {
-    transition: none;
-  }
-}
 
 @layer components {
   .cyber-switch {
-    --switch-color: var(--color-accent, var(--cyber-cyan-500));
+    --switch-color: var(--color-accent);
     --switch-width: 2.75rem;
     --switch-height: 1.5rem;
     --switch-thumb: calc(var(--switch-height) - 8px);
@@ -59,7 +52,7 @@
       flex: none;
       width: var(--switch-width);
       height: var(--switch-height);
-      border: 2px solid var(--color-border-strong, var(--cyber-chrome-600));
+      border: 2px solid var(--color-border-strong);
       background: var(--color-bg-tertiary);
       transition:
         border-color var(--duration-fast) ease,
@@ -138,18 +131,8 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-switch__track {
-      border-color: var(--cyber-chrome-300);
-
+  .cyber-switch__track {
+    @include cyber.when-more-contrast {
       &::before {
         background: var(--cyber-chrome-100);
       }

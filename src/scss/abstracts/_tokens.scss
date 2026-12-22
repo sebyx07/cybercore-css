@@ -15,10 +15,12 @@
 $palette-anchors: (
   "cyan": (
     300: #87eaf2,
+    // The muted text cyan, darker than 500 on purpose: not a step between 300 and 500
     400: #54d1db,
     500: #00f0ff,
     600: #00c4cc,
     700: #0097a7,
+    800: #007a88,
     900: #005d6a,
   ),
   "magenta": (
@@ -139,6 +141,24 @@ $themes: (
     light: var(--cyber-amber-300),
     base: var(--cyber-amber-500),
     dark: var(--cyber-amber-700),
+  ),
+  // One step up from 500, which drops under 4.5:1 as text on its own tint
+  "violet": (
+    light: var(--cyber-violet-200),
+    base: var(--cyber-violet-400),
+    dark: var(--cyber-violet-600),
+  ),
+  // Glacier: near-white highlights, deep blue shadows. Accent only, no palette
+  "ice": (
+    light: #d6efff,
+    base: #96d4ff,
+    dark: #3f86bd,
+  ),
+  // Alarm red: highlights run to orange heat, away from magenta's pink
+  "scarlet": (
+    light: #ffa88f,
+    base: #ff4a38,
+    dark: #a81c12,
   ),
 );
 

@@ -12,7 +12,7 @@
 
 @layer components {
   .cyber-breadcrumb {
-    --breadcrumb-accent: var(--color-accent, var(--cyber-cyan-500));
+    --breadcrumb-accent: var(--color-accent);
 
     font-family: var(--font-mono);
     font-size: var(--text-sm);
@@ -86,13 +86,6 @@
 
     &--green {
       --breadcrumb-accent: var(--cyber-green-500);
-    }
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-breadcrumb__item,
-    .cyber-breadcrumb__link {
-      color: var(--color-text-primary);
     }
   }
 }

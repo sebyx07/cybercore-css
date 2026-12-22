@@ -34,7 +34,7 @@
 // survives forced-colors and is never clipped by the frame.
 // --------------------------------------------------------
 
-@mixin focus-ring($color: var(--focus-ring-color, var(--cyber-cyan-300)), $offset: null) {
+@mixin focus-ring($color: var(--focus-ring-color), $offset: null) {
   outline: var(--focus-ring-width, 2px) solid $color;
 
   @if $offset {
@@ -47,6 +47,19 @@
 // --------------------------------------------------------
 // Typography helpers
 // --------------------------------------------------------
+
+// A tint behind text of its own hue. Mixed into the page colour, not into
+// `transparent`: a translucent tint gets lighter with the surface below it, and
+// magenta or scarlet text on it then falls under 4.5:1.
+@function tint($color, $amount) {
+  @return color-mix(in srgb, #{$color} #{$amount}, var(--color-bg-primary));
+}
+
+// The default size of a cut corner. --cut-scale resizes every one of them; a
+// component's own variable (--btn-cut: 4px) is taken as it is written.
+@function cut($size) {
+  @return calc(#{$size} * var(--cut-scale, 1));
+}
 
 // Smallest text a component may set. --text-xs is fluid and dips to ~10px
 // on phones; labels, hints and badges stay readable with an 11px floor.
@@ -130,12 +143,6 @@ $text-xs: max(var(--text-xs), 0.6875rem);
       0 calc(100% - var(--frame-cut, 12px))
     );
     inset: 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::before {
-      transition-duration: 0.01ms;
-    }
   }
 
   // Forced colours repaint the border but not the painted corner strokes:

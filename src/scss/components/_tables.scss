@@ -6,22 +6,12 @@
 // A scrolling wrapper needs `tabindex="0"`, `role="region"` and a label.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-table tbody tr {
-    transition: none;
-  }
-
-  .cyber-table .cell-status--pending::before {
-    animation: none;
-  }
-}
 
 @layer components {
   .cyber-table {
-    --table-accent: var(--color-accent, var(--cyber-cyan-500));
+    --table-accent: var(--color-accent);
     --table-cell-padding: var(--space-xs) var(--space-sm);
 
     width: 100%;
@@ -285,17 +275,9 @@
         no-repeat local,
       linear-gradient(270deg, var(--color-bg-secondary) 30%, transparent) right / 2.5rem 100%
         no-repeat local,
-      linear-gradient(
-          90deg,
-          color-mix(in srgb, var(--cyber-cyan-500) 22%, transparent),
-          transparent
-        )
+      linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent)
         left / 0.75rem 100% no-repeat scroll,
-      linear-gradient(
-          270deg,
-          color-mix(in srgb, var(--cyber-cyan-500) 22%, transparent),
-          transparent
-        )
+      linear-gradient(270deg, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent)
         right / 0.75rem 100% no-repeat scroll,
       var(--color-bg-secondary);
 
@@ -317,21 +299,10 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-table {
-      color: var(--color-text-primary);
-
-      tbody td,
-      tbody th {
-        border-bottom-color: var(--cyber-chrome-500);
+  .cyber-table .cell-status--pending {
+    @include cyber.when-reduced-motion {
+      &::before {
+        animation: none;
       }
     }
   }

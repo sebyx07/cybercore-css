@@ -5,27 +5,12 @@
 // or mark the spinner `aria-hidden="true"` when nearby text says the same.
 // ============================================================
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-spinner {
-    animation: cyber-spinner-breathe 1.6s ease-in-out infinite;
-
-    &::before,
-    &::after {
-      animation: none;
-    }
-  }
-
-  .cyber-spinner-dots span,
-  .cyber-spinner-bars span {
-    animation: cyber-spinner-breathe 1.6s ease-in-out infinite;
-  }
-}
+@use "../abstracts/mixins" as cyber;
 
 @layer components {
   .cyber-spinner {
     --spinner-size: 48px;
-    --spinner-color-primary: var(--color-accent, var(--cyber-cyan-500));
+    --spinner-color-primary: var(--color-accent);
     --spinner-color-secondary: var(--cyber-magenta-500);
     --spinner-thickness: 3px;
 
@@ -42,7 +27,6 @@
       border: var(--spinner-thickness) solid transparent;
       border-radius: 50%;
       inset: 0;
-      will-change: transform;
     }
 
     // Outer ring (clockwise) - cyan top border
@@ -53,8 +37,7 @@
 
     // Inner ring (counter-clockwise) - magenta bottom border
     &::after {
-      animation: cyber-spinner-spin 1s linear infinite reverse;
-      animation-delay: -0.5s;
+      animation: cyber-spinner-spin 1s linear -0.5s infinite reverse;
       border-bottom-color: var(--spinner-color-secondary);
     }
 
@@ -124,11 +107,7 @@
 
     // Dotted style
     &--dotted {
-      &::before {
-        border-width: calc(var(--spinner-thickness) + 1px);
-        border-style: dotted;
-      }
-
+      &::before,
       &::after {
         border-width: calc(var(--spinner-thickness) + 1px);
         border-style: dotted;
@@ -180,7 +159,7 @@
   // Dot spinner (three bouncing dots)
   .cyber-spinner-dots {
     --dot-size: 8px;
-    --dot-color: var(--color-accent, var(--cyber-cyan-500));
+    --dot-color: var(--color-accent);
 
     display: inline-flex;
     gap: 4px;
@@ -192,10 +171,6 @@
       border-radius: 50%;
       background: var(--dot-color);
       animation: spinner-dots-bounce 1.4s ease-in-out infinite;
-
-      &:nth-child(1) {
-        animation-delay: 0s;
-      }
 
       &:nth-child(2) {
         animation-delay: 0.16s;
@@ -237,7 +212,7 @@
   .cyber-spinner-bars {
     --bar-width: 4px;
     --bar-height: 24px;
-    --bar-color: var(--color-accent, var(--cyber-cyan-500));
+    --bar-color: var(--color-accent);
 
     display: inline-flex;
     gap: 3px;
@@ -249,7 +224,7 @@
       background: var(--bar-color);
       animation: spinner-bars-scale 1.2s ease-in-out infinite;
 
-      @for $i from 1 through 5 {
+      @for $i from 2 through 5 {
         &:nth-child(#{$i}) {
           animation-delay: #{($i - 1) * 0.1}s;
         }
@@ -281,15 +256,23 @@
     }
   }
 
-  // Reduced motion support for accessibility
   // Reduced motion: rotation and bouncing stop, the indicator breathes instead
   // so "working" is still visible
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
+  .cyber-spinner,
+  .cyber-spinner-dots span,
+  .cyber-spinner-bars span {
+    @include cyber.when-reduced-motion {
+      animation: cyber-spinner-breathe 1.6s ease-in-out infinite;
+    }
   }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
+  .cyber-spinner {
+    @include cyber.when-reduced-motion {
+      &::before,
+      &::after {
+        animation: none;
+      }
+    }
   }
 
   @keyframes cyber-spinner-breathe {

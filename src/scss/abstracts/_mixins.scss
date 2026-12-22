@@ -43,6 +43,30 @@
   }
 }
 
+// Preferences: the system setting, or the attribute that forces it, set on the
+// element itself or on anything around it. Include them in a rule that names
+// the element, after the rules they override:
+//   .panel { @include cyber.when-reduced-motion { animation: none; } }
+@mixin when-reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+
+  &:is([data-motion="reduce"], [data-motion="reduce"] *) {
+    @content;
+  }
+}
+
+@mixin when-more-contrast {
+  @media (prefers-contrast: more) {
+    @content;
+  }
+
+  &:is([data-contrast="high"], [data-contrast="high"] *) {
+    @content;
+  }
+}
+
 // Self-hosted web font. Cybercore ships no font files: the stacks in
 // --font-display / --font-body / --font-mono fall back to system fonts.
 // font-display: swap paints fallback text immediately (no invisible text);

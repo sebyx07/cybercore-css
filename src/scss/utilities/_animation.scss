@@ -2,6 +2,8 @@
 // Animation Utilities
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer utilities {
   // --------------------------------------------------------
   // Keyframes
@@ -208,16 +210,19 @@
   // --------------------------------------------------------
 
   .cyber-transition {
-    transition-duration: var(--transition-base);
-    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: var(--duration-base);
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill, stroke, opacity,
+      box-shadow, transform, filter, backdrop-filter;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .cyber-transition-fast {
-    transition-duration: var(--transition-fast);
+    transition-duration: var(--duration-fast);
   }
 
   .cyber-transition-slow {
-    transition-duration: var(--transition-slow);
+    transition-duration: var(--duration-slow);
   }
 
   .cyber-transition-none {
@@ -228,18 +233,20 @@
   // Reduced Motion Support
   // --------------------------------------------------------
 
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-animate-pulse,
-    .cyber-animate-float,
-    .cyber-boot,
-    .cyber-animate-glow,
-    .cyber-animate-spin,
-    .cyber-animate-ping,
-    .cyber-animate-bounce {
+  .cyber-animate-pulse,
+  .cyber-animate-float,
+  .cyber-boot,
+  .cyber-animate-glow,
+  .cyber-animate-spin,
+  .cyber-animate-ping,
+  .cyber-animate-bounce {
+    @include cyber.when-reduced-motion {
       animation: none;
     }
+  }
 
-    .cyber-transition {
+  .cyber-transition {
+    @include cyber.when-reduced-motion {
       transition: none;
     }
   }

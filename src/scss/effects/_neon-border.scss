@@ -2,6 +2,8 @@
 // Neon Border Effect - Animated rainbow gradient border with blur
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer components {
   .cyber-neon-border {
     position: relative;
@@ -25,6 +27,7 @@
       animation: neon-flow 4s linear infinite;
       filter: blur(15px);
       inset: 0;
+      will-change: transform; // a layer of its own: the blur is not painted again every frame
     }
 
     // Solid background to cover the center
@@ -96,10 +99,9 @@
   }
 
   // Respect reduced motion preference
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-neon-border {
+  .cyber-neon-border {
+    @include cyber.when-reduced-motion {
       &::before {
-        background-position: 0% 50%;
         animation: none;
       }
     }

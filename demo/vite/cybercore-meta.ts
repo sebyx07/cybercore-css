@@ -25,8 +25,8 @@ import type {
 
 const VIRTUAL_ID = 'virtual:cybercore-meta';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
-const THEME_SELECTOR = /\[data-theme=["']?([\w-]+)["']?\]/g;
-const CLASS_SELECTOR = /\.(cyber-[\w-]+)/g;
+const THEME_NAME = /(?<=\[data-theme=["']?)[\w-]+(?=["']?\])/g;
+const CLASS_NAME = /(?<=\.)cyber-[\w-]+/g;
 const GROUPS = ['components', 'effects', 'utilities'] as const;
 
 function isConditional(rule: Rule): boolean {
@@ -44,7 +44,7 @@ function isConditional(rule: Rule): boolean {
 function classesOf(css: string): string[] {
   const found = new Set<string>();
   postcss.parse(css).walkRules((rule) => {
-    for (const match of rule.selector.matchAll(CLASS_SELECTOR)) found.add(match[1]);
+    for (const name of rule.selector.match(CLASS_NAME) ?? []) found.add(name);
   });
   return [...found].sort();
 }
@@ -60,7 +60,7 @@ function customPropertiesOf(css: string): CustomPropertyMeta[] {
       seen.set(decl.prop, {
         name: decl.prop,
         value: decl.value.replace(/\s+/g, ' ').trim(),
-        selector: rule.selector.split(',')[0].trim(),
+        selector: rule.selector.replace(/,[^]*$/, '').trim(),
       });
     });
   });
@@ -86,7 +86,7 @@ function readThemesAndTokens(css: string): Pick<CybercoreMeta, 'themes' | 'token
   const tokens = new Map<string, TokenMeta>();
 
   postcss.parse(css).walkRules((rule) => {
-    const themeNames = [...rule.selector.matchAll(THEME_SELECTOR)].map((match) => match[1]);
+    const themeNames: string[] = rule.selector.match(THEME_NAME) ?? [];
     for (const name of themeNames) {
       if (!themes.has(name)) themes.set(name, { name, colorScheme: null });
     }
@@ -117,6 +117,7 @@ function readThemesAndTokens(css: string): Pick<CybercoreMeta, 'themes' | 'token
   return { themes: [...themes.values()], tokens: [...tokens.values()] };
 }
 
+// Only literal lengths: `--frame-cut: var(--btn-cut)` follows the rule it points at.
 let cached: CybercoreMeta | null = null;
 
 /** Compiles once per process. The dev server clears it when the SCSS changes. */
@@ -172,7 +173,8 @@ function compileMeta(repoRoot: string, warn: (message: string) => void): Cyberco
   // core/_index.scss forwards the layer order, tokens, themes, reset and element defaults:
   // one line loads everything a single component module builds on.
   const coreModules = ['core'];
-  const layers = /@layer\s+([\w-]+(?:\s*,\s*[\w-]+)+)\s*;/.exec(bundle)?.[1].split(/\s*,\s*/) ?? [];
+  const order = /@layer\s+([\w-]+(?:\s*,\s*[\w-]+)+)\s*;/.exec(bundle)?.[1];
+  const layers = order?.split(/\s*,\s*/) ?? [];
 
   return {
     version: pkg.version,

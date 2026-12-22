@@ -6,18 +6,8 @@
 // A scrolling body needs `tabindex="0"` so the keyboard can reach it.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-terminal__cursor {
-    animation: none;
-  }
-
-  .cyber-terminal-typing {
-    animation: none;
-  }
-}
 
 @layer components {
   .cyber-terminal {
@@ -40,7 +30,7 @@
       min-height: 2rem;
       padding: var(--space-3xs) var(--space-sm);
       border-bottom: 1px solid var(--terminal-border);
-      background: color-mix(in srgb, var(--terminal-color) 14%, var(--color-bg-secondary));
+      background: color-mix(in srgb, var(--terminal-color) 12%, var(--color-bg-secondary));
     }
 
     &__dot {
@@ -91,7 +81,7 @@
 
     &__prompt {
       flex: none;
-      color: var(--cyber-cyan-500);
+      color: var(--color-accent);
       user-select: none;
     }
 
@@ -153,7 +143,7 @@
 
       // The row shows focus, since the field itself has no box
       &:focus-within {
-        box-shadow: inset 0 0 0 2px var(--cyber-cyan-500);
+        box-shadow: inset 0 0 0 2px var(--color-accent);
       }
     }
 
@@ -164,7 +154,7 @@
       font: inherit;
       color: var(--color-text-primary);
       background: transparent;
-      caret-color: var(--cyber-cyan-500);
+      caret-color: var(--color-accent);
       outline: 2px solid transparent;
 
       &::placeholder {
@@ -284,21 +274,18 @@
     max-width: 100%;
     overflow: hidden;
     white-space: nowrap;
-    border-inline-end: 2px solid var(--cyber-cyan-500);
-
-    @include kit.motion-safe {
-      animation:
-        cyber-terminal-typing 2s steps(var(--typing-chars), end) both,
-        cyber-terminal-caret 1s step-end infinite;
-    }
+    animation:
+      cyber-terminal-typing 2s steps(var(--typing-chars), end) both,
+      cyber-terminal-caret 1s step-end infinite;
+    border-inline-end: 2px solid var(--color-accent);
   }
 
   .cyber-terminal-ascii {
     overflow-x: auto;
     line-height: 1.2;
     white-space: pre;
-    color: var(--cyber-cyan-500);
-    text-shadow: 0 0 0.6rem color-mix(in srgb, var(--cyber-cyan-500) 70%, transparent);
+    color: var(--color-accent);
+    text-shadow: 0 0 0.6rem color-mix(in srgb, var(--color-accent) 70%, transparent);
   }
 
   @keyframes cyber-terminal-blink {
@@ -323,20 +310,23 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
+  .cyber-terminal__cursor,
+  .cyber-terminal-typing {
+    @include cyber.when-reduced-motion {
+      animation: none;
+    }
   }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-terminal {
+  .cyber-terminal {
+    @include cyber.when-more-contrast {
       --terminal-border: var(--terminal-color);
+    }
 
-      &--scanlines::after {
-        display: none;
+    &--scanlines {
+      @include cyber.when-more-contrast {
+        &::after {
+          display: none;
+        }
       }
     }
   }

@@ -3,6 +3,8 @@
 // Transition property, duration, timing, delay
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer utilities {
   // --------------------------------------------------------
   // Transition Property
@@ -170,5 +172,12 @@
 
   .cyber-delay-1000 {
     transition-delay: 1000ms;
+  }
+
+  // The numbered durations do not read the tokens, which are 0 here
+  [class*="cyber-duration-"] {
+    @include cyber.when-reduced-motion {
+      transition-duration: 0s;
+    }
   }
 }

@@ -1,0 +1,116 @@
+// ============================================================
+// Grid Floor Effect - a synthwave floor running to the horizon behind a
+// section. `--sun` adds the striped sun.
+//   <section class="cyber-grid-floor cyber-grid-floor--sun">…</section>
+// Set --grid-floor-height (how far up the horizon sits), --grid-floor-cell and
+// --grid-floor-color. Content stays above the floor.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  .cyber-grid-floor {
+    --grid-floor-color: var(--color-accent);
+    --grid-floor-height: 45%;
+    --grid-floor-cell: 4rem;
+
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(
+          transparent,
+          color-mix(in srgb, var(--grid-floor-color) 30%, transparent) 97%,
+          var(--grid-floor-color)
+        )
+        0 0 / 100% calc(100% - var(--grid-floor-height)) no-repeat,
+      linear-gradient(
+        color-mix(in srgb, var(--grid-floor-color) 16%, var(--color-bg-inset)),
+        var(--color-bg-inset)
+      );
+    isolation: isolate;
+
+    // The plane: a grid tilted away from the viewer around the horizon line
+    // and slid by exactly one cell, which loops without a seam
+    &::before {
+      content: "";
+      position: absolute;
+      top: calc(100% - var(--grid-floor-height));
+      z-index: -1;
+      height: 40rem;
+      background-image:
+        linear-gradient(var(--grid-floor-color) 0 2px, transparent 0),
+        linear-gradient(90deg, var(--grid-floor-color) 0 2px, transparent 0);
+      background-position: 50% 0;
+      background-size: var(--grid-floor-cell) var(--grid-floor-cell);
+      opacity: 70%;
+      transform: perspective(14rem) rotateX(68deg);
+      animation: cyber-grid-floor 3s linear infinite;
+      pointer-events: none;
+      inset-inline: -60%;
+      mask: linear-gradient(transparent, #000 12rem);
+      transform-origin: top;
+    }
+
+    &--sun::after {
+      content: "";
+      position: absolute;
+      bottom: var(--grid-floor-height);
+      z-index: -2;
+      width: 16rem;
+      height: 8rem;
+      border-radius: 8rem 8rem 0 0;
+      background: linear-gradient(var(--cyber-yellow-500), var(--cyber-magenta-500));
+      pointer-events: none;
+      inset-inline-start: calc(50% - 8rem);
+      mask:
+        linear-gradient(#000 45%, transparent 0),
+        repeating-linear-gradient(transparent 0 0.3rem, #000 0 1rem);
+    }
+
+    &--magenta {
+      --grid-floor-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --grid-floor-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --grid-floor-color: var(--cyber-green-500);
+    }
+  }
+
+  @keyframes cyber-grid-floor {
+    to {
+      transform: perspective(14rem) rotateX(68deg) translateY(var(--grid-floor-cell));
+    }
+  }
+
+  .cyber-grid-floor {
+    @include cyber.when-reduced-motion {
+      &::before {
+        animation: none;
+      }
+    }
+  }
+
+  .cyber-grid-floor {
+    @include cyber.when-more-contrast {
+      &::before {
+        opacity: 25%;
+      }
+    }
+  }
+
+  // A backdrop is all ink and no information
+  @media print {
+    .cyber-grid-floor {
+      background: none;
+
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+  }
+}

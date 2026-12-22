@@ -1,0 +1,141 @@
+// ============================================================
+// Code Component
+// <figure class="cyber-code cyber-code--numbered">
+//   <figcaption class="cyber-code__header">breach.py</figcaption>
+//   <pre class="cyber-code__body" tabindex="0"><code><span class="cyber-code__line">…</span>
+//   <span class="cyber-code__line cyber-code__line--added">…</span></code></pre>
+// </figure>
+// Line numbers are CSS counters: they are never selected or copied with the
+// code. Wrap each line in `.cyber-code__line` and keep the line breaks.
+// Inline: <code class="cyber-code--inline">chmod</code>
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-code {
+    --code-color: var(--color-accent);
+
+    border: 1px solid var(--color-border-default);
+    border-top: 2px solid var(--code-color);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    background: var(--color-bg-inset);
+
+    // Title first, then whatever the page adds (language, copy button)
+    &__header {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: space-between;
+      min-height: 2.25rem;
+      border-bottom: 1px solid var(--color-border-default);
+      font-size: kit.$text-xs;
+      color: var(--color-text-secondary);
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--code-color) 14%, transparent),
+        transparent
+      );
+      padding-inline: var(--space-sm);
+    }
+
+    &__body {
+      @include kit.scrollbar;
+
+      overflow-x: auto;
+      font: inherit;
+      line-height: 1.7;
+      counter-reset: cyber-line;
+      direction: ltr; // code reads left to right on every page
+      padding-block: var(--space-xs);
+
+      &:focus-visible {
+        @include kit.focus-ring($offset: -2px);
+      }
+
+      // Undo the framework's inline <code> chip
+      code {
+        display: grid;
+        min-width: max-content;
+        padding: 0;
+        border: 0;
+        font: inherit;
+        color: var(--color-text-primary);
+        background: none;
+      }
+    }
+
+    // A grid of lines: the break after each </span> stays in the text for
+    // copying without adding an empty row
+    &__line {
+      padding-inline: var(--space-sm);
+
+      &--highlight,
+      &--added,
+      &--removed {
+        background: color-mix(in srgb, var(--code-color) 14%, transparent);
+      }
+
+      // Forced colours drop the tint and draw the transparent outline
+      &--highlight {
+        box-shadow: inset 2px 0 var(--code-color);
+        outline: 1px solid transparent;
+        outline-offset: -1px;
+      }
+
+      // The sign carries the meaning, the tint repeats it
+      &--added {
+        --code-color: var(--color-success);
+        --code-sign: "+ ";
+      }
+
+      &--removed {
+        --code-color: var(--color-danger);
+        --code-sign: "- ";
+      }
+
+      &::before {
+        content: var(--code-sign, "");
+        color: var(--code-color);
+      }
+    }
+
+    &--numbered &__line::before {
+      content: counter(cyber-line) " " var(--code-sign, "");
+      display: inline-block;
+      width: 5ch;
+      color: var(--cyber-chrome-400);
+      counter-increment: cyber-line;
+    }
+
+    // Same token names as .cyber-terminal
+    // The 400 step, which also reads on a tinted line
+    .syntax-keyword {
+      color: var(--cyber-magenta-400);
+    }
+
+    .syntax-string {
+      color: var(--cyber-green-500);
+    }
+
+    .syntax-number {
+      color: var(--cyber-yellow-500);
+    }
+
+    .syntax-comment {
+      color: var(--cyber-chrome-400);
+    }
+
+    .syntax-function {
+      color: var(--cyber-cyan-500);
+    }
+
+    &--inline {
+      border: 0;
+      color: var(--color-text-primary);
+      background: var(--color-bg-elevated);
+      border-inline-start: 2px solid var(--color-accent);
+    }
+  }
+}

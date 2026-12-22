@@ -8,6 +8,8 @@ import {
   icons,
   getIcon,
   renderIcon,
+  renderIconDef,
+  renderIconRef,
   iconExists,
   getRegisteredIcons,
   createSpriteSheet,
@@ -127,6 +129,22 @@ describe('Icon Rendering', () => {
     expect(html).not.toContain('aria-hidden');
   });
 
+  it.each([
+    ['renderIcon', (options: object) => renderIcon('chip', options)],
+    ['renderIconDef', (options: object) => renderIconDef(icons['chip']!, options)],
+    ['renderIconRef', (options: object) => renderIconRef('chip', options)],
+  ])('%s escapes the strings it is given', (_name, render) => {
+    const hostile = '"><img src=x onerror=alert(1)>';
+    for (const option of ['aria-label', 'className', 'color']) {
+      const html = render({ [option]: hostile });
+      expect(html, option).not.toContain('<img');
+      expect(html, option).toContain('&quot;&gt;&lt;img');
+    }
+    expect(render({ 'aria-label': 'Save & "quit"' })).toContain(
+      'aria-label="Save &amp; &quot;quit&quot;"'
+    );
+  });
+
   it('should return empty string for nonexistent icon', () => {
     const html = renderIcon('nonexistent-icon-xyz');
     expect(html).toBe('');
@@ -143,6 +161,23 @@ describe('Sprite Sheet', () => {
     Object.keys(icons).forEach((name) => {
       expect(sprite).toContain(`id="cyber-icon-${name}"`);
     });
+  });
+
+  // A <use> inherits nothing from the icon's own <svg>: without these on the symbol, a stroke
+  // icon is drawn with the default black fill and no stroke.
+  it('keeps the drawing attributes of every icon on its symbol', () => {
+    const attributesOf = (tag: string) =>
+      [...tag.matchAll(/([\w-]+)="([^"]*)"/g)]
+        .filter(([, key]) => !['id', 'xmlns', 'width', 'height'].includes(key ?? ''))
+        .map(([pair]) => pair)
+        .sort();
+    const sprite = createSpriteSheet();
+    for (const [name, { svg }] of Object.entries(icons)) {
+      const symbol = sprite.match(new RegExp(`<symbol id="cyber-icon-${name}"[^>]*>`))?.[0] ?? '';
+      const own = svg.match(/<svg[^>]*>/)?.[0] ?? '';
+      expect(attributesOf(symbol), name).toEqual(attributesOf(own));
+      expect(attributesOf(symbol).join(' '), name).toContain('viewBox="0 0 24 24"');
+    }
   });
 });
 
@@ -196,18 +231,7 @@ describe('Icon List (Specs)', () => {
 });
 
 describe('Icon Coverage', () => {
-  it('should track implementation progress', () => {
-    const specNames = getAllIconNames();
-    const implementedNames = getRegisteredIcons();
-
-    const implemented = implementedNames.length;
-    const total = specNames.length;
-    const percentage = ((implemented / total) * 100).toFixed(1);
-
-    console.log(`\n📊 Icon Implementation Progress: ${implemented}/${total} (${percentage}%)`);
-    console.log(`   Implemented: ${implementedNames.join(', ')}`);
-
-    // This test always passes - it's for reporting
-    expect(true).toBe(true);
+  it('lists exactly the icons that are registered', () => {
+    expect(getAllIconNames().sort()).toEqual(getRegisteredIcons().sort());
   });
 });

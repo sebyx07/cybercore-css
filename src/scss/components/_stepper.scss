@@ -1,0 +1,169 @@
+// ============================================================
+// Stepper Component
+// .cyber-stepper — progress through an ordered list of steps.
+// <ol class="cyber-stepper" role="list" aria-label="Relay setup">
+//   <li class="cyber-stepper__step">
+//     <span class="cyber-stepper__title">Scan <span class="cyber-sr-only">(done)</span></span>
+//   </li>
+//   <li class="cyber-stepper__step" aria-current="step">
+//     <span class="cyber-stepper__title">Link</span>
+//     <span class="cyber-stepper__text">Pair the uplink key</span>
+//   </li>
+//   <li class="cyber-stepper__step">…</li>
+// </ol>
+// Every step before `aria-current="step"` is drawn as done: move one
+// attribute and the whole track follows. `__step--done` marks a step done where
+// there is no current one (all finished), `__step--error` one that failed.
+// Done is a tick, failed a warning sign, and the track behind is solid: no
+// state rests on colour. Say it in the text too, as above.
+// Under 36rem of its own width the list stacks. `--vertical` caps the width
+// at 35rem, so it always does.
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-stepper {
+    --stepper-accent: var(--color-accent);
+
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    container-type: inline-size;
+    counter-reset: cyber-step;
+    list-style: none;
+
+    &--vertical {
+      max-width: 35rem;
+    }
+
+    &__step {
+      position: relative;
+      display: grid;
+      flex: 1 1 0%;
+      align-content: start;
+      min-width: 0;
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      counter-increment: cyber-step;
+      padding-inline-end: var(--space-sm);
+
+      // Marker: a chamfered plate with the step number
+      &::before {
+        content: counter(cyber-step, decimal-leading-zero);
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        margin-bottom: var(--space-2xs);
+        font-family: var(--font-mono);
+        font-weight: 700;
+        color: var(--step-ink, var(--color-text-secondary));
+        background: var(--step-plate, var(--cyber-chrome-800));
+        clip-path: polygon(25% 0, 100% 0, 100% 75%, 75% 100%, 0 100%, 0 25%);
+      }
+
+      // Track to the next step: dashed ahead, solid behind
+      &::after {
+        content: "";
+        position: absolute;
+        border: 0 dashed var(--color-border-strong);
+        border-top-width: 2px;
+        inset-block: 1.1875rem auto;
+        inset-inline: 3rem 0.5rem;
+      }
+
+      &:last-child::after {
+        display: none;
+      }
+
+      &--done,
+      &:has(~ [aria-current="step"]) {
+        --step-glyph: #{kit.icon-url(kit.$icon-success)};
+        --step-plate: color-mix(in srgb, var(--stepper-accent) 75%, var(--color-bg-primary));
+
+        &::after {
+          border-style: solid;
+          border-color: var(--step-plate);
+        }
+      }
+
+      &--error {
+        --step-glyph: #{kit.icon-url(kit.$icon-warning)};
+        --step-plate: var(--color-danger);
+
+        .cyber-stepper__title {
+          color: var(--step-plate);
+        }
+      }
+
+      // The glyph is knocked out of the plate: the page shows through it
+      &--done::before,
+      &--error::before,
+      &:has(~ [aria-current="step"])::before {
+        content: "";
+        mask:
+          var(--step-glyph) center / 1.25rem no-repeat,
+          linear-gradient(#000, #000);
+        mask-composite: exclude;
+      }
+
+      &[aria-current="step"] {
+        --step-plate: var(--stepper-accent);
+        --step-ink: var(--color-text-on-accent);
+
+        .cyber-stepper__title {
+          color: var(--stepper-accent);
+        }
+      }
+
+      // Stacked: marker beside the text, track running down
+      @container (width < 36rem) {
+        flex-basis: 100%;
+        grid-template-columns: auto 1fr;
+        column-gap: var(--space-sm);
+        min-height: 5rem;
+
+        &::before {
+          grid-row: 1 / span 9;
+        }
+
+        &::after {
+          border-width: 0;
+          border-inline-start-width: 2px;
+          inset-block: 2.875rem 0.375rem;
+          inset-inline: 1.1875rem auto;
+        }
+
+        &:last-child {
+          min-height: 0;
+        }
+      }
+    }
+
+    &__title {
+      @include kit.label-text(var(--text-sm), 0.06em);
+
+      color: var(--color-text-primary);
+    }
+
+    &__text {
+      line-height: var(--leading-snug, 1.3);
+    }
+  }
+
+  // Plates and glyphs are painted: keep them, in system colours
+  @media (forced-colors: active) {
+    .cyber-stepper__step::before {
+      color: Canvas;
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    .cyber-stepper__step[aria-current="step"]::before {
+      color: HighlightText;
+      background: Highlight;
+    }
+  }
+}

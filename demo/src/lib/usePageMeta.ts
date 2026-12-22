@@ -5,7 +5,7 @@ import { useLocation } from 'react-router';
 import { normalizePath } from '../routes';
 import { SITE_NAME, SITE_URL } from '../site';
 
-import { ROUTES } from './entries';
+import { shell } from './shell';
 
 function setMeta(selector: string, value: string): void {
   document.head.querySelector(selector)?.setAttribute('content', value);
@@ -17,7 +17,7 @@ export function usePageMeta(): void {
 
   useEffect(() => {
     const path = normalizePath(pathname);
-    const route = ROUTES.find((candidate) => candidate.path === path);
+    const route = shell.routes.find((candidate) => candidate.path === path);
     const title = route?.title ?? `Page not found | ${SITE_NAME}`;
     const url = `${SITE_URL}${path === '/' ? '/' : `${path}/`}`;
 

@@ -1,0 +1,178 @@
+// ============================================================
+// Drawer Component
+// .cyber-drawer — a panel on an edge of the viewport, on native <dialog>.
+// It takes the parts of the modal (components/modal): switch an existing
+// `cyber-dialog` to `cyber-drawer` and nothing inside changes.
+// <button commandfor="log" command="show-modal">Open log</button>
+// <dialog class="cyber-drawer" id="log" aria-labelledby="t" closedby="any">
+//   <form class="cyber-modal__header" method="dialog">
+//     <h2 class="cyber-modal__title" id="t">Event log</h2>
+//     <button class="cyber-modal__close" aria-label="Close"></button>
+//   </form>
+//   <div class="cyber-modal__body">…</div>
+// </dialog>
+// Opens at the end edge; `--start` and `--bottom` move it. The form closes it
+// without script, `closedby="any"` adds a click on the backdrop, and Esc is
+// native. `command` opens it without script in current browsers; for older
+// ones call `dialog.showModal()`.
+// The slide in and out needs @starting-style and allow-discrete. Without them
+// the drawer appears and disappears at once.
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-drawer {
+    --drawer-accent: var(--color-accent);
+    --drawer-size: 26rem;
+    --drawer-cut: #{kit.cut(1.5rem)};
+
+    // 1: right edge of the screen, -1: left edge. Drives slide and shape.
+    --drawer-side: 1;
+    --drawer-away: calc(100% * var(--drawer-side)) 0;
+    --modal-accent: var(--drawer-accent);
+
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    width: min(var(--drawer-size), 100vw - var(--space-lg));
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    color: var(--color-text-secondary);
+    background: none;
+    transition:
+      translate var(--duration-normal) var(--ease-out-expo),
+      display var(--duration-normal) allow-discrete,
+      overlay var(--duration-normal) allow-discrete;
+    filter: drop-shadow(0 0 1.25rem color-mix(in srgb, var(--drawer-accent) 28%, transparent));
+    inset: 0;
+    inset-inline-start: auto;
+    isolation: isolate;
+    padding-inline-start: 0.5rem;
+    translate: var(--drawer-away);
+
+    &:not([open]) {
+      display: none;
+    }
+
+    &[open] {
+      translate: none;
+
+      @starting-style {
+        translate: var(--drawer-away);
+      }
+    }
+
+    &:dir(rtl) {
+      --drawer-side: -1;
+    }
+
+    // Plate with both inner corners cut: accent sheet below, surface on top,
+    // shifted so the accent shows as one stroke along the inner edge
+    &::before,
+    &::after {
+      --drawer-edge: 0%;
+
+      content: "";
+      position: absolute;
+      z-index: -1;
+      background: var(--drawer-accent);
+      pointer-events: none;
+      clip-path: polygon(
+        var(--drawer-edge) var(--drawer-cut),
+        calc(var(--drawer-edge) + var(--drawer-cut)) 0,
+        100% 0,
+        100% 100%,
+        calc(var(--drawer-edge) + var(--drawer-cut)) 100%,
+        var(--drawer-edge) calc(100% - var(--drawer-cut))
+      );
+      inset: 0;
+      scale: var(--drawer-side) 1;
+    }
+
+    // Ruler ticks run beside the stroke
+    &::after {
+      --drawer-edge: 2px;
+
+      background:
+        repeating-linear-gradient(
+            var(--drawer-angle, 0deg),
+            color-mix(in srgb, var(--drawer-accent) 60%, transparent) 0 1px,
+            transparent 1px 0.5rem
+          )
+          var(--drawer-ruler, 2px 0 / 0.375rem 100%) no-repeat,
+        var(--color-bg-secondary);
+    }
+
+    &::backdrop {
+      background: color-mix(in srgb, var(--cyber-void-700) 78%, transparent);
+      opacity: 0%;
+      transition:
+        opacity var(--duration-normal) ease,
+        display var(--duration-normal) allow-discrete,
+        overlay var(--duration-normal) allow-discrete;
+    }
+
+    &[open]::backdrop {
+      opacity: 100%;
+
+      @starting-style {
+        opacity: 0%;
+      }
+    }
+
+    // --------------------------------------------------------
+    // Edges
+    // --------------------------------------------------------
+
+    &--start {
+      --drawer-side: -1;
+
+      inset-inline: 0 auto;
+      padding-inline: 0 0.5rem;
+
+      &:dir(rtl) {
+        --drawer-side: 1;
+      }
+    }
+
+    &--bottom {
+      --drawer-away: 0 100%;
+      --drawer-side: 1;
+      --drawer-angle: 90deg;
+      --drawer-ruler: 0 2px / 100% 0.375rem;
+
+      width: 100%;
+      height: auto;
+      max-height: 85dvh;
+      padding: 0.5rem 0 0;
+      inset: auto 0 0;
+
+      &::before,
+      &::after {
+        clip-path: polygon(
+          0 calc(var(--drawer-edge) + var(--drawer-cut)),
+          var(--drawer-cut) var(--drawer-edge),
+          calc(100% - var(--drawer-cut)) var(--drawer-edge),
+          100% calc(var(--drawer-edge) + var(--drawer-cut)),
+          100% 100%,
+          0 100%
+        );
+      }
+    }
+  }
+
+  // Forced colours flatten both plates into one: draw a plain edge instead
+  @media (forced-colors: active) {
+    .cyber-drawer {
+      border: 2px solid CanvasText;
+      background: Canvas;
+      filter: none;
+    }
+  }
+}

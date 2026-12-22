@@ -10,11 +10,12 @@
 // </section>
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
 
 @layer components {
   .cyber-hud {
-    --hud-color: var(--color-accent, var(--cyber-cyan-500));
+    --hud-color: var(--color-accent);
     --hud-bracket: 18px;
     --hud-bg: color-mix(in srgb, var(--hud-color) 4%, transparent);
 
@@ -105,7 +106,6 @@
         var(--hud-bg);
     }
 
-    // A scan bar sweeps down the frame
     // A scan bar sweeps down the frame. Add the decorative element:
     // <span class="cyber-hud__scan" aria-hidden="true"></span>
     &__scan {
@@ -120,12 +120,9 @@
         color-mix(in srgb, var(--hud-color) 55%, transparent)
       );
       opacity: 0%;
+      animation: cyber-hud-scan 4s linear infinite;
       pointer-events: none;
       inset-inline: 0;
-
-      @include kit.motion-safe {
-        animation: cyber-hud-scan 4s linear infinite;
-      }
     }
 
     &--magenta {
@@ -146,7 +143,7 @@
   // --------------------------------------------------------
 
   .cyber-stat {
-    --stat-color: var(--color-accent, var(--cyber-cyan-500));
+    --stat-color: var(--color-accent);
 
     display: flex;
     flex-direction: column;
@@ -154,7 +151,7 @@
     text-align: center;
 
     &__value {
-      font-family: Orbitron, var(--font-display);
+      font-family: var(--font-orbitron);
       font-size: var(--text-3xl);
       font-weight: 700;
       line-height: 1;
@@ -215,7 +212,7 @@
   // --------------------------------------------------------
 
   .cyber-divider {
-    --divider-color: var(--color-accent, var(--cyber-cyan-500));
+    --divider-color: var(--color-accent);
 
     position: relative;
     height: 1px;
@@ -279,12 +276,14 @@
   }
 
   // The scan bar is decoration only: gone when motion is reduced
-  [data-motion="reduce"] .cyber-hud__scan {
-    animation: none;
+  .cyber-hud__scan {
+    @include cyber.when-reduced-motion {
+      animation: none;
+    }
   }
 
-  @media (prefers-contrast: more) {
-    .cyber-hud {
+  .cyber-hud {
+    @include cyber.when-more-contrast {
       border-color: var(--hud-color);
     }
   }

@@ -2,39 +2,28 @@
  * CYBERCORE CSS - Type Definitions
  *
  * This is a pure CSS framework. These type definitions are provided
- * for TypeScript projects that import the CSS.
+ * for TypeScript projects that import the CSS. Class and token names as string unions:
+ * `cybercore-css/classes` and `cybercore-css/tokens`.
  *
  * @packageDocumentation
  */
 
 /**
- * Import the CSS framework.
+ * What a CSS import gives you: every `cybercore-css/dist/*.css` path resolves here too.
  *
  * @example
  * ```typescript
  * import 'cybercore-css';
  * // or
- * import 'cybercore-css/dist/cybercore.css';
+ * import 'cybercore-css/dist/cybercore.min.css';
  * ```
  */
-declare module 'cybercore-css' {
-  const styles: string;
-  export default styles;
-}
-
-declare module 'cybercore-css/dist/cybercore.css' {
-  const styles: string;
-  export default styles;
-}
-
-declare module 'cybercore-css/dist/cybercore.min.css' {
-  const styles: string;
-  export default styles;
-}
+declare const styles: string;
+export default styles;
 
 /**
  * The design tokens: every CSS custom property `core/variables` defines on `:root`
- * (tests/variables.test.ts keeps this list in step with the build). Override any of
+ * (`bun run docs:llms` writes this list from the build). Override any of
  * them in your own CSS, or set them from script.
  *
  * @example
@@ -44,7 +33,7 @@ declare module 'cybercore-css/dist/cybercore.min.css' {
  * ```
  */
 export interface CybercoreVariables {
-  // Palette: neon hues (100-900; anchors hand-tuned, the rest mixed from the 500)
+  // Palette step. 500 is the hue, lower steps are lighter, higher steps darker.
   '--cyber-cyan-100': string;
   '--cyber-cyan-200': string;
   '--cyber-cyan-300': string;
@@ -109,7 +98,7 @@ export interface CybercoreVariables {
   '--cyber-violet-800': string;
   '--cyber-violet-900': string;
 
-  // Palette: neutrals (void = surfaces, chrome = text and borders)
+  // Dark neutral for surfaces, 100 lightest.
   '--cyber-void-100': string;
   '--cyber-void-200': string;
   '--cyber-void-300': string;
@@ -120,6 +109,8 @@ export interface CybercoreVariables {
   '--cyber-void-800': string;
   '--cyber-void-900': string;
   '--cyber-void-950': string;
+
+  // Neutral for text and borders, 100 lightest.
   '--cyber-chrome-100': string;
   '--cyber-chrome-200': string;
   '--cyber-chrome-300': string;
@@ -130,7 +121,7 @@ export interface CybercoreVariables {
   '--cyber-chrome-800': string;
   '--cyber-chrome-900': string;
 
-  // Semantic colours: surfaces, text, borders, status, accent
+  // Surface colour.
   '--color-bg-primary': string;
   '--color-bg-secondary': string;
   '--color-bg-tertiary': string;
@@ -138,15 +129,21 @@ export interface CybercoreVariables {
   '--color-bg-default': string;
   '--color-bg-inset': string;
   '--color-bg-overlay': string;
+
+  // Text colour.
   '--color-text-primary': string;
   '--color-text-secondary': string;
   '--color-text-muted': string;
   '--color-text-placeholder': string;
   '--color-text-disabled': string;
   '--color-text-on-accent': string;
+
+  // Border colour.
   '--color-border-default': string;
   '--color-border-subtle': string;
   '--color-border-strong': string;
+
+  // Semantic colour. Prefer it to a palette step.
   '--color-success': string;
   '--color-warning': string;
   '--color-danger': string;
@@ -155,22 +152,22 @@ export interface CybercoreVariables {
   '--color-warning-soft': string;
   '--color-danger-soft': string;
   '--color-info-soft': string;
+
+  // Accent colour or a tint of it. `data-theme` swaps it.
   '--color-accent': string;
   '--color-accent-light': string;
   '--color-accent-dark': string;
-  '--color-secondary': string;
-  '--color-accent-soft': string;
-  '--color-accent-muted': string;
-  '--color-border-accent': string;
-  '--color-link': string;
-  '--color-link-hover': string;
-  '--color-selection-bg': string;
 
-  // Typography
+  // Semantic colour. Prefer it to a palette step.
+  '--color-secondary': string;
+
+  // Font stack. The fonts are not bundled.
   '--font-display': string;
   '--font-orbitron': string;
   '--font-body': string;
   '--font-mono': string;
+
+  // Font size.
   '--text-xs': string;
   '--text-sm': string;
   '--text-base': string;
@@ -180,24 +177,30 @@ export interface CybercoreVariables {
   '--text-3xl': string;
   '--text-4xl': string;
   '--text-5xl': string;
+
+  // Font weight.
   '--font-weight-light': string;
   '--font-weight-normal': string;
   '--font-weight-medium': string;
   '--font-weight-semibold': string;
   '--font-weight-bold': string;
   '--font-weight-black': string;
+
+  // Line height.
   '--leading-none': string;
   '--leading-tight': string;
   '--leading-snug': string;
   '--leading-normal': string;
   '--leading-relaxed': string;
+
+  // Letter spacing.
   '--tracking-tight': string;
   '--tracking-normal': string;
   '--tracking-wide': string;
   '--tracking-wider': string;
   '--tracking-widest': string;
 
-  // Spacing, shape, sizing
+  // Spacing.
   '--space-3xs': string;
   '--space-2xs': string;
   '--space-xs': string;
@@ -207,6 +210,8 @@ export interface CybercoreVariables {
   '--space-xl': string;
   '--space-2xl': string;
   '--space-3xl': string;
+
+  // Corner radius.
   '--radius-none': string;
   '--radius-sm': string;
   '--radius-md': string;
@@ -215,22 +220,32 @@ export interface CybercoreVariables {
   '--radius-2xl': string;
   '--radius-full': string;
   '--radius-cyber': string;
+
+  // Scale of every cut corner: 0 is square, 1 the default.
+  '--cut-scale': string;
+
+  // Cut-corner size.
   '--clip-xs': string;
   '--clip-sm': string;
   '--clip-md': string;
   '--clip-lg': string;
   '--clip-xl': string;
+
+  // Border width.
   '--border-thin': string;
   '--border-medium': string;
   '--border-thick': string;
+
+  // Height of buttons, inputs and other controls.
   '--control-height-sm': string;
   '--control-height-md': string;
   '--control-height-lg': string;
+
+  // Focus ring.
   '--focus-ring-width': string;
   '--focus-ring-offset': string;
-  '--focus-ring-color': string;
 
-  // Stacking
+  // Stacking order.
   '--z-base': string;
   '--z-raised': string;
   '--z-dropdown': string;
@@ -243,12 +258,14 @@ export interface CybercoreVariables {
   '--z-toast': string;
   '--z-tooltip': string;
 
-  // Motion (durations become 0ms under reduced motion)
+  // Duration. 0ms under reduced motion.
   '--duration-instant': string;
   '--duration-fast': string;
   '--duration-normal': string;
   '--duration-slow': string;
   '--duration-slower': string;
+
+  // Easing curve.
   '--ease-linear': string;
   '--ease-in': string;
   '--ease-out': string;
@@ -257,23 +274,50 @@ export interface CybercoreVariables {
   '--ease-cyber': string;
   '--ease-bounce': string;
   '--ease-out-expo': string;
-  '--duration-base': string;
-  '--transition-fast': string;
-  '--transition-base': string;
-  '--transition-slow': string;
 
-  // Effects (glows scale with --glow-intensity)
+  // Scale of every glow: 0 is off, 1 the default.
   '--glow-intensity': string;
+
+  // Noise overlay.
   '--noise-opacity': string;
+
+  // Scanline overlay.
   '--scanline-opacity': string;
+
+  // Accent colour or a tint of it. `data-theme` swaps it.
+  '--color-accent-soft': string;
+  '--color-accent-muted': string;
+
+  // Border colour.
+  '--color-border-accent': string;
+
+  // Semantic colour. Prefer it to a palette step.
+  '--color-link': string;
+  '--color-link-hover': string;
+  '--color-selection-bg': string;
+
+  // Focus ring.
+  '--focus-ring-color': string;
+
+  // Box glow, for `box-shadow`. Its blur scales with `--glow-intensity`.
   '--glow-cyan': string;
   '--glow-magenta': string;
   '--glow-yellow': string;
   '--glow-green': string;
   '--glow-accent': string;
+
+  // Text glow, for `text-shadow`. Its blur scales with `--glow-intensity`.
   '--glow-text-cyan': string;
   '--glow-text-magenta': string;
   '--glow-text-yellow': string;
   '--glow-text-green': string;
   '--glow-text-accent': string;
+
+  // Duration. 0ms under reduced motion.
+  '--duration-base': string;
+
+  // Duration and easing, for `transition`.
+  '--transition-fast': string;
+  '--transition-base': string;
+  '--transition-slow': string;
 }

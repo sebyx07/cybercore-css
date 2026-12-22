@@ -2,6 +2,8 @@
 // Icon Utilities
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+
 @layer utilities {
   // --------------------------------------------------------
   // Keyframes
@@ -160,10 +162,10 @@
   // Reduced Motion Support
   // --------------------------------------------------------
 
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-icon--spin,
-    .cyber-icon--pulse,
-    .cyber-icon--glitch {
+  .cyber-icon--spin,
+  .cyber-icon--pulse,
+  .cyber-icon--glitch {
+    @include cyber.when-reduced-motion {
       animation: none;
     }
   }

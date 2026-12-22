@@ -1,0 +1,24 @@
+// ============================================================
+// Kbd Component
+// <kbd class="cyber-kbd">Ctrl</kbd> + <kbd class="cyber-kbd">K</kbd>
+// A backlit key cap for shortcuts.
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-kbd {
+    display: inline-block;
+    min-width: 1.75em;
+    padding: 0.1em 0.5em;
+    border: 1px solid var(--cyber-chrome-500);
+    font-family: var(--font-mono);
+    font-size: max(0.85em, #{kit.$text-xs});
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--color-text-primary);
+    background: var(--color-bg-elevated);
+    border-block-end: 3px solid var(--color-accent);
+  }
+}

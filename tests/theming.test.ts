@@ -1,0 +1,135 @@
+// One override has to reach everything it is documented to reach: an accent theme every accent
+// colour, a font token every use of the font, an effect token the effect, --cut-scale every corner.
+import { join } from 'node:path';
+
+import postcss from 'postcss';
+import * as sass from 'sass';
+import { describe, expect, it } from 'vitest';
+
+import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
+import { tokensFor } from './css-color';
+
+const { modules: MODULES } = readManifest();
+const PAINTED = MODULES.filter((name) => !name.startsWith('utilities/'));
+const compile = (module: string) =>
+  postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
+const core = sass.compileString('@use "core";', { loadPaths: [SCSS] }).css;
+
+/** The raw colours a value ends in, with every custom property followed to its definition. */
+function leaves(value: string, tokens: Map<string, string>): string[] {
+  const names = [...value.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1] ?? '');
+  const raw = value.match(/#[\da-f]{3,8}\b/gi) ?? [];
+  // A literal behind a token that exists is never used
+  const used = names.length > 0 ? raw.filter((hex) => !value.includes(`, ${hex})`)) : raw;
+  return [...used, ...names.flatMap((name) => leaves(tokens.get(name) ?? '', tokens))];
+}
+
+describe('accent themes', () => {
+  const tokens = tokensFor(core, [':root', '[data-theme=scarlet]']);
+  const cyan = new Set(
+    [...tokens].filter(([name]) => name.startsWith('--cyber-cyan-')).map(([, value]) => value)
+  );
+  /** Cyan by name, by meaning or by design. Everything else that is cyan follows the accent. */
+  const CYAN_ON_PURPOSE = [
+    /--cyan(?![\w-])/, // colour modifiers
+    /spinner--(magenta|yellow|green)/, // the second ring, in contrast to the named hue
+    /alert--info|terminal__line--info/, // information, whatever the theme
+    /\.syntax-/, // a syntax palette
+    /neon-border|card--holo/, // rainbows of every hue
+    /^\.cyber-glitch$/, // a colour split: always cyan against magenta
+  ];
+
+  it.each(PAINTED)('reach every accent colour of %s', (module) => {
+    const stuck: string[] = [];
+    compile(module).walkDecls((decl) => {
+      const rule = decl.parent as postcss.Rule;
+      const where = rule.type === 'rule' ? rule.selector : '';
+      if (CYAN_ON_PURPOSE.some((pattern) => pattern.test(where))) return;
+      if (leaves(decl.value, tokens).some((colour) => cyan.has(colour))) {
+        stuck.push(`${where} { ${decl.prop}: ${decl.value} }`);
+      }
+    });
+    expect(stuck).toEqual([]);
+  });
+});
+
+describe('fonts', () => {
+  it.each(MODULES)('%s names no font itself, so a font token reaches it', (module) => {
+    compile(module).walkDecls('font-family', ({ value, parent }) => {
+      expect(value, parent?.toString().split('{')[0]).toMatch(
+        /^(inherit|var\(--font-(display|orbitron|body|mono)\))$/
+      );
+    });
+  });
+});
+
+describe('effect tokens', () => {
+  const tokens = tokensFor(core, [':root']);
+  const opacity = (module: string, selector: string, setting?: string) => {
+    let value = '';
+    compile(module).walkRules(selector, (rule) => {
+      rule.walkDecls('opacity', (decl) => void (value = decl.value));
+    });
+    const [, name = '', factor = ''] =
+      /^calc\(var\((--[\w-]+), [\d.]+\) \* ([\d.]+)\)$/.exec(value) ?? [];
+    return Number(setting ?? tokens.get(name)) * Number(factor);
+  };
+
+  it.each([
+    ['--scanline-opacity', 'effects/scanlines', '.cyber-scanlines::after', 1],
+    ['--noise-opacity', 'effects/noise', '.cyber-noise::before', 0.15],
+  ])(
+    '%s sets how strong the overlay is, and its default changes nothing',
+    (_, module, selector, look) => {
+      expect(opacity(module, selector)).toBeCloseTo(look, 5);
+      expect(opacity(module, selector, '0')).toBe(0); // high contrast sets both to 0
+    }
+  );
+
+  it('the flicker trembles around the strength that is set, it does not blank the lines', () => {
+    const steps: number[] = [];
+    compile('effects/scanlines').walkAtRules('keyframes', (frames) => {
+      if (!frames.params.includes('flicker')) return;
+      frames.walkDecls('opacity', ({ value }) => {
+        steps.push(
+          Number(/\* ([\d.]+)\)$/.exec(value)?.[1]) * Number(tokens.get('--scanline-opacity'))
+        );
+      });
+    });
+    expect(steps.length).toBeGreaterThan(0);
+    for (const step of steps) expect(step).toBeGreaterThan(0.8);
+  });
+});
+
+describe('--cut-scale', () => {
+  it('is 1, and scales every --clip-* token', () => {
+    const tokens = tokensFor(core, [':root']);
+    expect(tokens.get('--cut-scale')).toBe('1');
+    const clips = [...tokens].filter(([name]) => name.startsWith('--clip-'));
+    expect(clips).toHaveLength(5);
+    for (const [name, value] of clips) {
+      expect(value, name).toMatch(/^calc\(\d+px \* var\(--cut-scale\)\)$/);
+    }
+  });
+
+  it('scales the default cut of every component, and leaves a cut a page sets alone', () => {
+    const cuts: string[] = [];
+    for (const module of PAINTED) {
+      compile(module).walkDecls(/^--[\w-]+-cut$/, ({ prop, value }) => {
+        // Square on purpose, or another variable's cut
+        if (value === '0' || value.startsWith('var(')) return;
+        cuts.push(`${module} ${prop}`);
+        expect(value, `${module} ${prop}`).toMatch(
+          /^calc\([\d.]+(px|rem) \* var\(--cut-scale, 1\)\)$/
+        );
+      });
+    }
+    expect(cuts.length).toBeGreaterThan(10);
+    // Scaled inside the frame, a page's own `--btn-cut: 4px` would change as well, and a plain 0
+    // would be no length
+    const { css } = sass.compileString('@use "components/kit"; .x { @include kit.cut-frame; }', {
+      loadPaths: [SCSS],
+    });
+    expect(css).not.toContain('--cut-scale');
+  });
+});

@@ -1,0 +1,83 @@
+// ============================================================
+// Rating Component
+// <fieldset class="cyber-rating">
+//   <legend class="cyber-rating__legend">Rate this ripperdoc</legend>
+//   <label class="cyber-rating__item"><input type="radio" name="doc" value="1"
+//     aria-label="1 of 5"></label>
+//   …
+// </fieldset>
+// Radio buttons in reading order: arrow keys, forms and `required` work, and
+// `:has()` lights every marker up to the checked one.
+// Read-only: the same markers without inputs, and one name for all of them.
+// <span class="cyber-rating" role="img" aria-label="Rated 3 of 5">
+//   <span class="cyber-rating__item cyber-rating__item--on"></span> …
+// </span>
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-rating {
+    --rating-color: var(--color-accent);
+
+    display: flex;
+    border: 0;
+
+    &__legend {
+      @include kit.label-text(kit.$text-xs, 0.1em);
+
+      margin-bottom: var(--space-3xs);
+      color: var(--color-text-secondary);
+    }
+
+    &__item {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+
+      &::before {
+        content: "";
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid var(--rating-color);
+        transform: rotate(45deg);
+      }
+
+      // Native radio covers the marker, invisible, keeps focus + semantics
+      input {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        opacity: 0%;
+        cursor: pointer;
+        inset: 0;
+
+        &:disabled {
+          pointer-events: none;
+        }
+      }
+
+      // Preview up to the hovered radio
+      &:has(:hover, ~ & :hover)::before {
+        background: color-mix(in srgb, var(--rating-color) 40%, transparent);
+      }
+
+      // Filled with border, not background, so forced colours keep it filled
+      &--on::before,
+      &:has(:checked, ~ & :checked)::before {
+        border-width: 0.5rem;
+        box-shadow: 0 0 0.6rem color-mix(in srgb, var(--rating-color) 60%, transparent);
+      }
+
+      &:has(:focus-visible) {
+        @include kit.focus-ring($offset: 0);
+      }
+    }
+
+    &:disabled {
+      opacity: 50%;
+    }
+  }
+}

@@ -10,6 +10,7 @@ import {
 } from '../site';
 
 import { GROUP_LABEL } from './entries';
+import { TEMPLATE_LIST } from './template-list';
 
 import type { ModuleEntry, ModuleGroup } from './types';
 import type { CybercoreMeta } from '../lib/meta-types';
@@ -63,9 +64,16 @@ Sass CLI: \`sass --pkg-importer=node\` with \`@use "pkg:cybercore-css";\`
 - [Getting started](${SITE_URL}/docs/)
 - [Theming and tokens](${SITE_URL}/docs/theming/): ${meta.tokens.length} custom properties
 - [Icons](${SITE_URL}/icons/): \`import { renderIcon } from 'cybercore-css/icons'\`
+- [Theme builder](${SITE_URL}/theme-builder/): writes a theme as CSS custom properties, with WCAG contrast checks
 - [Changelog](${CHANGELOG_URL})
 - [Source](${REPO_URL})
 - [cybercore-charts](${CHARTS_URL}): SVG charts in the same palette
+
+## Templates
+
+Complete pages, HTML plus the stylesheet link, no script and no extra CSS. The HTML of each is at \`<url>page.html\`.
+
+${TEMPLATE_LIST.map((template) => `- [${template.name}](${SITE_URL}/templates/${template.slug}/): ${template.summary}`).join('\n')}
 
 ${GROUPS.map((group) => section(group, entries)).join('\n\n')}
 `;

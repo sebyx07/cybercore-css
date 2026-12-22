@@ -1,12 +1,14 @@
-// Proves the npm package works as a user installs it. Run after `npm run build:css`.
+// Proves the npm package works as a user installs it. Run after `bun run build:css`.
 //
-//   npm run check:package
+//   bun run check:package
 //
-// 1. `npm pack`, then checks the tarball: every required file and every `exports` target is
-//    in it, and nothing outside the published allowlist (demo, tests, configs) leaked in.
+// 1. `npm pack`, then checks the tarball: every required file, every module's stylesheet and
+//    every `exports` target is in it, and nothing outside the published allowlist (demo, tests,
+//    configs) leaked in.
 // 2. Installs the tarball into an empty temporary project and uses it from there:
-//    `@use "pkg:cybercore-css"` through Sass, the CSS entry points through Node resolution,
-//    and `cybercore-css/icons` as a bundler would load it (TypeScript source, via tsx).
+//    `@use "pkg:cybercore-css"` through Sass, the CSS and SVG entry points through Node
+//    resolution, `cybercore-css/icons` as a bundler would load it (TypeScript source, via tsx),
+//    and the CSS imports and type unions through the TypeScript compiler.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,6 +17,8 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import * as sass from 'sass';
+
+import { readManifest } from './artifacts/sources.ts';
 
 interface PackResult {
   filename: string;
@@ -31,6 +35,12 @@ const REQUIRED = [
   'LICENSE',
   'dist/cybercore.css',
   'dist/cybercore.min.css',
+  'dist/cybercore.full.min.css',
+  'dist/modules/core.min.css',
+  ...readManifest().modules.map((path) => `dist/modules/${path}.min.css`),
+  'dist/tokens.json',
+  'dist/vscode/css-custom-data.json',
+  'dist/vscode/html-custom-data.json',
   'src/scss/cybercore.scss',
   'src/cybercore.d.ts',
   'src/icons/index.ts',
@@ -44,6 +54,22 @@ const ALLOWED = [
   /^src\/icons\//,
   /^src\/cybercore\.d\.ts$/,
 ];
+// What a TypeScript user writes. `@ts-expect-error` makes an unknown name that passes an error too.
+const TYPES_PROBE = `import 'cybercore-css';
+import 'cybercore-css/dist/cybercore.min.css';
+import 'cybercore-css/dist/modules/core.min.css';
+import type { CybercoreVariables } from 'cybercore-css';
+import type { CyberClass } from 'cybercore-css/classes';
+import type { CyberToken } from 'cybercore-css/tokens';
+
+export const names: CyberClass[] = ['cyber-btn', 'cyber-btn--magenta'];
+export const token: CyberToken = '--color-accent';
+export const variable: keyof CybercoreVariables = token;
+// @ts-expect-error not a class
+export const typo: CyberClass = 'cyber-buton';
+// @ts-expect-error not a token
+export const missing: CyberToken = '--color-acent';
+`;
 const FORBIDDEN = [/\.test\.tsx?$/, /\.spec\.tsx?$/, /(^|\/)node_modules\//, /(^|\/)\.DS_Store$/];
 
 const errors: string[] = [];
@@ -54,7 +80,7 @@ function run(command: string, args: string[], cwd: string): string {
 }
 
 if (!existsSync(join(ROOT, 'dist/cybercore.min.css'))) {
-  console.error('✗ dist/ is not built. Build it first: npm run build:css');
+  console.error('✗ dist/ is not built. Build it first: bun run build:css');
   process.exit(1);
 }
 
@@ -121,7 +147,13 @@ try {
   }
 
   const require = createRequire(join(app, 'index.js'));
-  for (const specifier of [pkg.name, `${pkg.name}/dist/cybercore.min.css`]) {
+  for (const specifier of [
+    pkg.name,
+    `${pkg.name}/dist/cybercore.min.css`,
+    `${pkg.name}/dist/modules/core.min.css`,
+    `${pkg.name}/tailwind.css`,
+    `${pkg.name}/icons.svg`,
+  ]) {
     try {
       console.log(
         `✓ ${specifier} resolves to ${require.resolve(specifier).replace(app + '/', '')}`
@@ -144,6 +176,18 @@ try {
     errors.push(
       `cybercore-css/icons does not load: ${(error as { stderr?: string }).stderr ?? String(error)}`
     );
+  }
+
+  writeFileSync(join(app, 'probe.ts'), TYPES_PROBE);
+  const tsc = join(ROOT, 'node_modules/typescript/bin/tsc');
+  const compilerOptions =
+    '--noEmit --strict --skipLibCheck false --noUncheckedSideEffectImports ' +
+    '--target es2022 --module esnext --moduleResolution bundler';
+  try {
+    run(process.execPath, [tsc, ...compilerOptions.split(' '), 'probe.ts'], app);
+    console.log('✓ CSS imports, cybercore-css/classes and cybercore-css/tokens type-check');
+  } catch (error) {
+    errors.push(`the types do not work for a user:\n${(error as { stdout?: string }).stdout}`);
   }
 } finally {
   rmSync(work, { recursive: true, force: true });

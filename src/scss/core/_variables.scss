@@ -106,10 +106,13 @@ $glow-text: (10px 100%, 20px 60%);
     --color-warning: var(--cyber-yellow-500);
     --color-danger: var(--cyber-magenta-500);
     --color-info: var(--cyber-cyan-500);
-    --color-success-soft: color-mix(in srgb, var(--color-success) 15%, transparent);
-    --color-warning-soft: color-mix(in srgb, var(--color-warning) 15%, transparent);
-    --color-danger-soft: color-mix(in srgb, var(--color-danger) 15%, transparent);
-    --color-info-soft: color-mix(in srgb, var(--color-info) 15%, transparent);
+
+    // Soft fills for text of the same hue: 13% is the most that keeps magenta at
+    // 4.5:1 inside a card
+    --color-success-soft: color-mix(in srgb, var(--color-success) 13%, transparent);
+    --color-warning-soft: color-mix(in srgb, var(--color-warning) 13%, transparent);
+    --color-danger-soft: color-mix(in srgb, var(--color-danger) 13%, transparent);
+    --color-info-soft: color-mix(in srgb, var(--color-info) 13%, transparent);
 
     // Accent anchors. data-theme swaps these three; everything accent-ish
     // (tints, glows, focus ring, links, selection) derives from them.
@@ -160,8 +163,11 @@ $glow-text: (10px 100%, 20px 60%);
 
     --radius-cyber: 0 12px 0 12px;
 
+    // Size of every cut corner: 0 is square, 0.5 finer, 1.5 bolder
+    --cut-scale: 1;
+
     @each $name, $value in tokens.$clip-sizes {
-      --clip-#{$name}: #{$value};
+      --clip-#{$name}: calc(#{$value} * var(--cut-scale));
     }
 
     --border-thin: 1px;
@@ -206,7 +212,7 @@ $glow-text: (10px 100%, 20px 60%);
 
   #{$derived-scope} {
     // Accent tints
-    --color-accent-soft: color-mix(in srgb, var(--color-accent) 15%, transparent);
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 13%, transparent);
     --color-accent-muted: color-mix(in srgb, var(--color-accent) 35%, transparent);
     --color-border-accent: var(--color-accent);
     --color-link: var(--color-accent);

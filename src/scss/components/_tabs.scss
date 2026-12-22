@@ -11,20 +11,9 @@
 // tabindex), panels not shown carry the `hidden` attribute.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-tab,
-  .cyber-tab::after {
-    transition: none;
-  }
-
-  .cyber-tabs__panel--active,
-  .cyber-tabs__panel[role="tabpanel"] {
-    animation: none;
-  }
-}
 
 @layer components {
   .cyber-tabs {
@@ -127,11 +116,11 @@
       }
 
       .cyber-tab {
-        --frame-cut: 8px;
-        --frame-border-color: var(--color-border-strong, var(--cyber-chrome-600));
+        --frame-cut: #{kit.cut(8px)};
+        --frame-border-color: var(--color-border-strong);
         --frame-bg: var(--color-bg-secondary);
 
-        @include kit.cut-frame;
+        @extend %cut-frame;
 
         background: transparent;
 
@@ -148,7 +137,7 @@
         &--active,
         &[aria-selected="true"] {
           --frame-border-color: var(--tab-color);
-          --frame-bg: color-mix(in srgb, var(--tab-color) 14%, var(--color-bg-secondary));
+          --frame-bg: color-mix(in srgb, var(--tab-color) 12%, var(--color-bg-secondary));
 
           background: transparent;
         }
@@ -171,7 +160,7 @@
   // --------------------------------------------------------
 
   .cyber-tab {
-    --tab-color: var(--color-accent, var(--cyber-cyan-500));
+    --tab-color: var(--color-accent);
 
     @include kit.label-text(var(--text-sm), 0.06em);
 
@@ -256,7 +245,7 @@
       letter-spacing: 0;
       text-align: center;
       color: var(--tab-color);
-      background: color-mix(in srgb, var(--tab-color) 14%, transparent);
+      background: kit.tint(var(--tab-color), 14%);
     }
 
     &--magenta {
@@ -279,21 +268,12 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-tabs {
-      border-color: var(--cyber-chrome-400);
-    }
-
-    .cyber-tab {
-      color: var(--color-text-primary);
+  .cyber-tabs__panel {
+    &--active,
+    &[role="tabpanel"] {
+      @include cyber.when-reduced-motion {
+        animation: none;
+      }
     }
   }
 

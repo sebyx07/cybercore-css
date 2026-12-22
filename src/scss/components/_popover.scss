@@ -1,0 +1,119 @@
+// ============================================================
+// Popover Component
+// .cyber-popover — a small panel on the native `popover` attribute: opens
+// from a button without script, closes on Esc or a click outside.
+// <button popovertarget="relay">Relay 04</button>
+// <div class="cyber-popover" id="relay" popover>
+//   <h3 class="cyber-popover__title">Relay 04</h3>
+//   …
+// </div>
+// Sits under its button, or `--top`, `--start`, `--end`, and flips when there
+// is no room (CSS anchor positioning). Without anchor positioning it opens
+// centred; without `popover` it is a static panel in the page.
+// `--menu` drops the padding and takes `cyber-dropdown__item` rows.
+// ============================================================
+
+@use "../shared/surfaces";
+@use "kit";
+
+@layer components {
+  .cyber-popover {
+    --popover-accent: var(--color-accent);
+    --popover-gap: 0.5rem;
+    --dropdown-accent: var(--popover-accent);
+
+    // Frame wiring
+    --frame-cut: #{kit.cut(12px)};
+    --frame-border-color: color-mix(
+      in srgb,
+      var(--popover-accent) 45%,
+      var(--color-border-default)
+    );
+    --frame-bg: var(--color-bg-secondary);
+
+    @extend %cut-frame;
+
+    width: max-content;
+    max-width: min(22rem, 100vw - var(--space-lg));
+    padding: var(--space-sm);
+    border: 0;
+    overflow: visible;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    background: none;
+    transition:
+      opacity var(--duration-fast) ease,
+      translate var(--duration-fast) var(--ease-out-expo),
+      display var(--duration-fast) allow-discrete,
+      overlay var(--duration-fast) allow-discrete;
+    filter: drop-shadow(0 0.75rem 1rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent));
+
+    // Corner brackets on the two square corners
+    &::after {
+      @include kit.corner-brackets(var(--popover-accent), 16px, 2px);
+
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      inset: 0;
+    }
+
+    &__title {
+      @include kit.label-text(var(--text-sm), 0.08em);
+
+      margin: 0 0 var(--space-2xs);
+      color: var(--popover-accent);
+    }
+
+    &--menu {
+      min-width: 12rem;
+      padding: var(--space-3xs) 0;
+    }
+  }
+
+  // Browsers without popover drop these rules and show a static panel
+  .cyber-popover[popover]:not(:popover-open) {
+    opacity: 0%;
+    translate: 0 -0.375rem;
+  }
+
+  // The frame mixin sets position: relative, which would unpin an open popover
+  .cyber-popover:popover-open {
+    position: fixed;
+    margin: auto;
+    opacity: 100%;
+    translate: none;
+
+    @starting-style {
+      opacity: 0%;
+      translate: 0 -0.375rem;
+    }
+  }
+
+  // Tied to the button that opened it (its implicit anchor)
+  @supports (position-area: block-end) {
+    .cyber-popover[popover] {
+      margin: var(--popover-gap) 0;
+      inset: auto;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+    }
+
+    .cyber-popover--top[popover] {
+      position-area: block-start span-inline-end;
+    }
+
+    .cyber-popover--start[popover],
+    .cyber-popover--end[popover] {
+      margin: 0 var(--popover-gap);
+      position-area: inline-end span-block-end;
+    }
+
+    .cyber-popover--start[popover] {
+      position-area: inline-start span-block-end;
+    }
+  }
+}

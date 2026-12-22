@@ -3,7 +3,10 @@
 // Follows `prefers-reduced-motion: reduce`, or force it per subtree with
 // data-motion="reduce". Every duration token collapses to 0ms, so anything
 // timed with tokens (transitions, token-driven animations) becomes instant.
-// Components still guard their own decorative keyframes.
+// A page that sets the tokens itself, outside our layers, undoes that: the
+// rule in `utilities` keeps every transition instant all the same.
+// Components still guard their own keyframes, and movement that needs no time
+// (a hover lift).
 // ============================================================
 
 @use "../abstracts/tokens";
@@ -23,5 +26,26 @@
 
   [data-motion="reduce"] {
     @include reduced-motion;
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after,
+    *::backdrop {
+      transition-duration: 0s;
+    }
+  }
+
+  [data-motion="reduce"] {
+    &,
+    *,
+    *::before,
+    *::after,
+    *::backdrop {
+      transition-duration: 0s;
+    }
   }
 }

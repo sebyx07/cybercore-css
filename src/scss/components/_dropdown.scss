@@ -10,24 +10,12 @@
 // Esc must close the menu and return focus to the trigger.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-dropdown__menu,
-  .cyber-dropdown__trigger::after {
-    transition-duration: 0.01ms;
-  }
-
-  .cyber-dropdown__menu,
-  .cyber-dropdown--up .cyber-dropdown__menu {
-    transform: none;
-  }
-}
 
 @layer components {
   .cyber-dropdown {
-    --dropdown-accent: var(--color-accent, var(--cyber-cyan-500));
+    --dropdown-accent: var(--color-accent);
 
     position: relative;
     display: inline-block;
@@ -41,7 +29,7 @@
       align-items: center;
       min-height: var(--control-height-md, 2.75rem);
       padding: var(--space-3xs) var(--space-sm);
-      border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+      border: 1px solid var(--color-border-strong);
       font-weight: 600;
       color: var(--color-text-primary);
       background: var(--color-bg-tertiary);
@@ -91,7 +79,7 @@
       max-width: min(20rem, 90vw);
       margin: var(--space-3xs) 0 0;
       padding: var(--space-3xs) 0;
-      border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+      border: 1px solid var(--color-border-strong);
       background: var(--color-bg-secondary);
       box-shadow:
         0 0.75rem 1.5rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
@@ -155,7 +143,7 @@
         @include kit.focus-ring(var(--dropdown-accent), -2px);
 
         color: var(--dropdown-accent);
-        background: color-mix(in srgb, var(--dropdown-accent) 14%, transparent);
+        background: color-mix(in srgb, var(--dropdown-accent) 12%, transparent);
       }
 
       &--active,
@@ -249,22 +237,10 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-dropdown__trigger,
-    .cyber-dropdown__menu {
-      border-color: var(--cyber-chrome-300);
-    }
-
-    .cyber-dropdown__item {
-      color: var(--color-text-primary);
+  .cyber-dropdown__menu,
+  .cyber-dropdown--up .cyber-dropdown__menu {
+    @include cyber.when-reduced-motion {
+      transform: none;
     }
   }
 }

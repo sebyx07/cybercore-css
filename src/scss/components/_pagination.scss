@@ -12,16 +12,9 @@
 
 @use "kit";
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-pagination__link {
-    transition: none;
-  }
-}
-
 @layer components {
   .cyber-pagination {
-    --pagination-accent: var(--color-accent, var(--cyber-cyan-500));
+    --pagination-accent: var(--color-accent);
     --pagination-size: 2.5rem;
 
     &__list {
@@ -54,7 +47,7 @@
     }
 
     &__link {
-      border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+      border: 1px solid var(--color-border-strong);
       text-decoration: none;
       color: var(--color-text-secondary);
       background: var(--color-bg-secondary);
@@ -82,7 +75,7 @@
       &[aria-current="page"],
       &[aria-current="page"]:hover {
         border-color: var(--pagination-accent);
-        color: var(--color-text-on-accent, var(--cyber-void-500));
+        color: var(--color-text-on-accent);
         background: var(--pagination-accent);
         box-shadow: 0 0 0.75rem color-mix(in srgb, var(--pagination-accent) 50%, transparent);
       }
@@ -115,21 +108,6 @@
 
     &--green {
       --pagination-accent: var(--cyber-green-500);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-pagination__link {
-      border-color: var(--cyber-chrome-300);
-      color: var(--color-text-primary);
     }
   }
 

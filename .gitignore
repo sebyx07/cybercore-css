@@ -42,8 +42,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Test coverage
+# Test coverage and reports
 coverage/
+.vitest/
 .nyc_output/
 
 # Cache directories

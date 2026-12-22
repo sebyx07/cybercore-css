@@ -46,7 +46,9 @@ const TARGETS = new Map<string, () => Promise<void>>([
   [
     'minified',
     async () => {
-      await run('sass', [`${ENTRY}:${min}`, '--style=compressed', '--no-source-map', ...SASS]);
+      // --no-charset: no byte order mark. postcss.config.js writes the few symbols as escapes.
+      const flags = ['--style=compressed', '--no-source-map', '--no-charset', ...SASS];
+      await run('sass', [`${ENTRY}:${min}`, ...flags]);
       await optimize();
     },
   ],

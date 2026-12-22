@@ -1,12 +1,7 @@
-import { meta, titleCase } from '../lib/meta';
+import { titleCase } from '../lib/format';
 import { DEFAULT_THEME, THEMES, useTheme } from '../lib/theme';
 
 import CodeBlock from './CodeBlock';
-
-// The accents and surfaces a theme is most likely to move.
-const SWATCH_PATTERN =
-  /^--(cyber-(cyan|magenta|yellow|green)-500|color-(bg|text)-(primary|secondary))$/;
-const SWATCHES = meta.tokens.filter((token) => SWATCH_PATTERN.test(token.name));
 
 function themeSnippet(theme: string): string {
   if (theme === DEFAULT_THEME) {
@@ -22,8 +17,8 @@ const OVERRIDE_SNIPPET = `/* Your stylesheet, loaded after Cybercore */
   --font-display: "Orbitron", system-ui, sans-serif;
 }`;
 
-/** Theme picker with live swatches. Falls back to token overrides when one theme ships. */
-function ThemeShowcase() {
+/** Theme picker with live swatches of the named tokens. Falls back to token overrides when one theme ships. */
+function ThemeShowcase({ swatches }: { swatches: string[] }) {
   const [theme, setTheme] = useTheme();
   const hasThemes = THEMES.length > 1;
 
@@ -46,10 +41,10 @@ function ThemeShowcase() {
           </div>
         )}
         <ul className="site-swatches">
-          {SWATCHES.map((token) => (
-            <li key={token.name} className="site-swatch">
-              <span className="site-swatch__chip" style={{ background: `var(${token.name})` }} />
-              <code>{token.name}</code>
+          {swatches.map((name) => (
+            <li key={name} className="site-swatch">
+              <span className="site-swatch__chip" style={{ background: `var(${name})` }} />
+              <code>{name}</code>
             </li>
           ))}
         </ul>

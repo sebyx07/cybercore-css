@@ -10,22 +10,12 @@
 // Give sibling <details> the same `name` to allow only one open at a time.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-accordion__trigger::after {
-    transition: none;
-  }
-
-  .cyber-accordion__item[open] > .cyber-accordion__content {
-    animation: none;
-  }
-}
 
 @layer components {
   .cyber-accordion {
-    --accordion-accent: var(--color-accent, var(--cyber-cyan-500));
+    --accordion-accent: var(--color-accent);
 
     display: flex;
     flex-direction: column;
@@ -148,18 +138,9 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-accordion,
-    .cyber-accordion__item + .cyber-accordion__item {
-      border-color: var(--cyber-chrome-400);
+  .cyber-accordion__item[open] > .cyber-accordion__content {
+    @include cyber.when-reduced-motion {
+      animation: none;
     }
   }
 

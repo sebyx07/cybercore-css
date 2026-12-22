@@ -6,38 +6,25 @@
 // Set the fill with `--card-bg`, not `background`.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-card--holo::before {
-    animation: none;
-  }
-
-  .cyber-card--interactive {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
-  }
-}
 
 @layer components {
   .cyber-card {
     // Public theming API
-    --card-accent: var(--color-accent, var(--cyber-cyan-500));
+    --card-accent: var(--color-accent);
     --card-bg: var(--color-bg-secondary);
     --card-border: var(--color-border-default);
     --card-padding: var(--space-md);
-    --card-cut: 20px;
+    --card-cut: #{kit.cut(20px)};
 
     // Frame wiring
     --frame-cut: var(--card-cut);
     --frame-border-color: var(--card-border);
     --frame-bg: var(--card-bg);
 
-    @include kit.cut-frame;
+    @extend %cut-frame;
 
     display: flow-root;
     padding: var(--card-padding);
@@ -106,7 +93,7 @@
       font-size: kit.$text-xs;
       font-weight: 700;
       line-height: 1.4;
-      color: var(--color-text-on-accent, var(--cyber-void-500));
+      color: var(--color-text-on-accent);
       background: var(--card-accent);
       margin-inline-start: auto;
     }
@@ -192,7 +179,7 @@
       --frame-bg-size: 400% 400%;
 
       &::before {
-        animation: cyber-card-holo 8s ease infinite;
+        animation: cyber-card-holo 8s steps(30) infinite; // 15 repaints a second look the same as 60
       }
     }
 
@@ -208,7 +195,7 @@
 
     &--compact {
       --card-padding: var(--space-sm);
-      --card-cut: 12px;
+      --card-cut: #{kit.cut(12px)};
     }
 
     // Square corners, for dense layouts
@@ -266,17 +253,21 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
+  .cyber-card {
+    &--holo {
+      @include cyber.when-reduced-motion {
+        &::before {
+          animation: none;
+        }
+      }
+    }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-card {
-      --card-border: var(--cyber-chrome-400);
+    &--interactive {
+      @include cyber.when-reduced-motion {
+        &:hover {
+          transform: none;
+        }
+      }
     }
   }
 }

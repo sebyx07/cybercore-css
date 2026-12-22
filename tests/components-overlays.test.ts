@@ -1,0 +1,292 @@
+// Overlays, navigation and app structure: drawer, popover, command, stepper, sidebar, toolbar,
+// segmented, app. Each partial is compiled on its own and its rules are read back with the at-rules
+// around them, so a state that loses its selector, its fallback or its preference override fails.
+import { join } from 'node:path';
+
+import postcss from 'postcss';
+import * as sass from 'sass';
+import { describe, expect, it } from 'vitest';
+
+import { contrast, tokensFor } from './css-color';
+
+const SCSS = join(__dirname, '../src/scss');
+const FORCED = '@media (forced-colors: active)';
+const MODULES = [
+  'drawer',
+  'popover',
+  'command',
+  'stepper',
+  'sidebar',
+  'toolbar',
+  'segmented',
+  'app',
+] as const;
+
+type ModuleName = (typeof MODULES)[number];
+
+interface Rule {
+  selectors: string[];
+  /** Enclosing at-rules, outermost first: `@layer components`, `@media (…)`. */
+  context: string[];
+  declarations: Map<string, string>;
+}
+
+function rulesOf(css: string): Rule[] {
+  const rules: Rule[] = [];
+  postcss.parse(css).walkRules((rule) => {
+    const context: string[] = [];
+    let node = rule.parent as postcss.Node | undefined;
+    for (; node && node.type !== 'root'; node = node.parent) {
+      const { name, params } = node as postcss.AtRule;
+      context.unshift(`@${name} ${params}`.trim());
+    }
+    const declarations = new Map<string, string>();
+    rule.walkDecls((decl) => void declarations.set(decl.prop, decl.value));
+    rules.push({ selectors: rule.selectors, context, declarations });
+  });
+  return rules;
+}
+
+const modules = Object.fromEntries(
+  MODULES.map((name) => [name, rulesOf(sass.compile(join(SCSS, `components/_${name}.scss`)).css)])
+) as Record<ModuleName, Rule[]>;
+
+/** What `selector` gets inside exactly these at-rules (the layer is implied). */
+function style(module: ModuleName, selector: string, ...context: string[]): Map<string, string> {
+  const wanted = ['@layer components', ...context].join(' ');
+  const found = modules[module].filter(
+    (rule) => rule.selectors.includes(selector) && rule.context.join(' ') === wanted
+  );
+  expect(found.length, `${selector} in ${wanted}`).toBeGreaterThan(0);
+  return new Map(found.flatMap((rule) => [...rule.declarations]));
+}
+
+/** Classes, attributes and pseudo-classes in a selector: the middle digit of its specificity. */
+function weight(selector: string): number {
+  const counted = selector
+    .replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '') // counts nothing
+    .replace(/:not\(([^(),]*),[^()]*\)/g, ':not($1)') // a list counts as its heaviest entry
+    .replace(/:(not|has|dir)(?=\()/g, ''); // counts as its argument
+  return (counted.match(/\.[\w-]+|\[[^\]]+\]|(?<!:):(?!:)[\w-]+/g) ?? []).length;
+}
+
+describe.each(MODULES)('%s', (name) => {
+  it('keeps every rule in the components layer, light enough to override', () => {
+    for (const rule of modules[name]) {
+      expect(rule.context[0], rule.selectors.join()).toBe('@layer components');
+      for (const selector of rule.selectors) {
+        expect(selector).not.toMatch(/#/);
+        expect(weight(selector), selector).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
+  it('starts from the theme accent', () => {
+    const accents = style(name, `.cyber-${name}`);
+    expect(accents.get(`--${name}-accent`)).toBe('var(--color-accent)');
+  });
+
+  it('gives :popover-open a rule of its own, so older browsers keep the rest', () => {
+    for (const { selectors } of modules[name]) {
+      const newer = selectors.filter((selector) => selector.includes(':popover-open'));
+      expect([0, selectors.length], selectors.join()).toContain(newer.length);
+    }
+  });
+});
+
+describe('keyboard focus', () => {
+  it.each([
+    ['sidebar', '.cyber-sidebar__link:focus-visible'],
+    ['toolbar', '.cyber-toolbar__button:focus-visible'],
+    ['segmented', '.cyber-segmented__option:focus-visible'],
+    ['segmented', '.cyber-segmented__option:has(:focus-visible)'],
+    ['app', '.cyber-app__toggle:focus-visible'],
+  ] as const)('%s: %s draws the ring', (module, selector) => {
+    expect(style(module, selector).get('outline')).toMatch(/^var\(--focus-ring-width, 2px\) solid/);
+  });
+
+  it('command: the search row lights up, and forced colours still get an outline', () => {
+    expect(style('command', '.cyber-command__search:focus-within').get('box-shadow')).toContain(
+      'var(--command-accent)'
+    );
+    expect(style('command', '.cyber-command__input').get('outline')).toBe('2px solid transparent');
+  });
+});
+
+describe('forced colours keep the state', () => {
+  it.each([
+    ['command', '.cyber-command__item[aria-selected=true]', 'border-color'],
+    ['stepper', '.cyber-stepper__step[aria-current=step]::before', 'background'],
+    ['sidebar', '.cyber-sidebar__link[aria-current=page]', 'border-inline-start'],
+    ['toolbar', '.cyber-toolbar__button[aria-pressed=true]', 'border-bottom'],
+    ['segmented', '.cyber-segmented__option:has(:checked)', '--segmented-accent'],
+    ['segmented', '.cyber-segmented__option[aria-pressed=true]', '--segmented-accent'],
+  ] as const)('%s: %s', (module, selector, property) => {
+    expect(style(module, selector, FORCED).get(property)).toContain('Highlight');
+  });
+
+  it('drawer: a plain edge replaces the painted one', () => {
+    expect(style('drawer', '.cyber-drawer', FORCED).get('border')).toContain('CanvasText');
+  });
+});
+
+describe('drawer', () => {
+  it('hides a closed dialog, which its display would otherwise reveal', () => {
+    expect(style('drawer', '.cyber-drawer').get('display')).toBe('flex');
+    expect(style('drawer', '.cyber-drawer:not([open])').get('display')).toBe('none');
+  });
+
+  it('slides from the edge it sits on, mirrored in right-to-left', () => {
+    const side = (selector: string) => style('drawer', selector).get('--drawer-side');
+    expect(side('.cyber-drawer')).toBe('1');
+    expect(side('.cyber-drawer:dir(rtl)')).toBe('-1');
+    expect(side('.cyber-drawer--start')).toBe('-1');
+    expect(side('.cyber-drawer--start:dir(rtl)')).toBe('1');
+    expect(style('drawer', '.cyber-drawer--bottom').get('--drawer-away')).toBe('0 100%');
+  });
+});
+
+describe('popover', () => {
+  it('is hidden only by rules a browser without popover drops', () => {
+    const hiding = modules.popover.filter((rule) =>
+      ['0', '0%'].includes(rule.declarations.get('opacity') ?? '')
+    );
+    expect(hiding.length).toBeGreaterThan(0);
+    for (const { selectors } of hiding) {
+      for (const selector of selectors) expect(selector).toContain(':popover-open');
+    }
+  });
+
+  it('opens centred, and anchors only where the browser can', () => {
+    const open = style('popover', '.cyber-popover:popover-open');
+    expect([open.get('position'), open.get('margin')]).toEqual(['fixed', 'auto']);
+    const anchored = modules.popover.filter((rule) => rule.declarations.has('position-area'));
+    expect(anchored.length).toBe(4);
+    for (const { context } of anchored) {
+      expect(context).toContain('@supports (position-area: block-end)');
+    }
+  });
+});
+
+describe('command', () => {
+  it('outranks the dialog surface it sits on, whichever stylesheet loads first', () => {
+    // modules/*.min.css can be linked in any order: `.cyber-command` alone would tie `.cyber-dialog`
+    const placed = modules.command.filter((rule) => rule.declarations.has('margin-block-start'));
+    expect(placed.map((rule) => rule.selectors)).toEqual([['.cyber-command:is(dialog)']]);
+  });
+
+  it('hides a group with no visible item and shows the empty state, without script', () => {
+    const item = '.cyber-command__item:not([hidden])';
+    const display = (selector: string) => style('command', selector).get('display');
+    expect(display(`.cyber-command__group:not(:has(> ${item}))`)).toBe('none');
+    expect(display('.cyber-command__empty')).toBe('none');
+    expect(display(`.cyber-command__list:not(:has(${item})) + .cyber-command__empty`)).toBe(
+      'block'
+    );
+  });
+});
+
+describe('stepper', () => {
+  it('draws the steps before the current one as done, with a glyph per state', () => {
+    const passed = '.cyber-stepper__step:has(~ [aria-current=step])';
+    const glyph = (selector: string) => style('stepper', selector).get('--step-glyph');
+    expect(glyph(passed)).toMatch(/^url\(/);
+    expect(glyph(passed)).toBe(glyph('.cyber-stepper__step--done'));
+    expect(glyph('.cyber-stepper__step--error')).toMatch(/^url\(/);
+    expect(glyph('.cyber-stepper__step--error')).not.toBe(glyph(passed));
+    for (const selector of [passed, '.cyber-stepper__step--done', '.cyber-stepper__step--error']) {
+      expect(style('stepper', `${selector}::before`).get('mask')).toContain('var(--step-glyph)');
+    }
+    expect(style('stepper', `${passed}::after`).get('border-style')).toBe('solid');
+  });
+
+  it('caps --vertical below the width where the list stops stacking', () => {
+    const stacks = modules.stepper.flatMap((rule) => rule.context).find((c) => /container/.test(c));
+    const limit = Number(/width < ([\d.]+)rem/.exec(stacks ?? '')?.[1]);
+    const cap = Number.parseFloat(
+      style('stepper', '.cyber-stepper--vertical').get('max-width') ?? ''
+    );
+    expect(cap).toBeLessThan(limit);
+  });
+});
+
+describe('sidebar', () => {
+  it('compact: clips the label instead of removing it from the accessible name', () => {
+    const labels = modules.sidebar.filter((rule) =>
+      rule.selectors.some((s) => s.includes('--compact') && s.includes('__label'))
+    );
+    expect(labels.some((rule) => rule.declarations.get('clip-path') === 'inset(50%)')).toBe(true);
+    for (const { declarations } of labels) {
+      expect(declarations.get('display')).not.toBe('none');
+      expect(declarations.get('visibility')).not.toBe('hidden');
+    }
+  });
+});
+
+describe('app', () => {
+  const wide = '@container cyber-app (width >= 48rem)';
+
+  it('shows the toggle only where it can open something', () => {
+    expect(style('app', '.cyber-app__toggle').get('display')).toBe('none');
+    const shown = style(
+      'app',
+      '.cyber-app__toggle',
+      '@supports selector(:popover-open)',
+      '@container cyber-app (width < 48rem)'
+    );
+    expect(shown.get('display')).toBe('grid');
+  });
+
+  it('puts the popover sidebar back into the page from 48rem', () => {
+    const sidebar = style('app', '.cyber-app__sidebar', wide);
+    expect([sidebar.get('display'), sidebar.get('position')]).toEqual(['block', 'sticky']);
+  });
+
+  it('lets the labels of an icon rail out of the scrolling column', () => {
+    const selector = '.cyber-app__sidebar:has(.cyber-sidebar--compact)';
+    expect(style('app', selector).get('overflow')).toBe('visible');
+  });
+});
+
+describe('contrast in every theme', () => {
+  const css = sass.compile(join(SCSS, 'cybercore.scss')).css;
+  const themes = [
+    ...new Set([...css.matchAll(/^\s*\[data-theme=([\w-]+)\] \{$/gm)].map((m) => m[1] ?? '')),
+  ];
+  const tokens = (theme: string, module: ModuleName) =>
+    tokensFor(css, [':root', `[data-theme=${theme}]`, `.cyber-${module}`]);
+  /** The translucent layer of a `linear-gradient(90deg, bar, tint 0)` or a plain background. */
+  const tint = (value = '') => /color-mix\((?:[^()]|\([^()]*\))*\)/.exec(value)?.[0] ?? value;
+
+  it.each(themes)('%s: selected and current text reads on its own tint', (theme) => {
+    const pressed = style('toolbar', '.cyber-toolbar__button[aria-pressed=true]');
+    const current = style('sidebar', '.cyber-sidebar__link[aria-current=page]::before');
+    const secondary = 'var(--color-bg-secondary)';
+    expect(
+      contrast(
+        pressed.get('color') ?? '',
+        [secondary, tint(pressed.get('background'))],
+        tokens(theme, 'toolbar')
+      )
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        'var(--sidebar-accent)',
+        [secondary, tint(current.get('background'))],
+        tokens(theme, 'sidebar')
+      )
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(themes)('%s: plates stand out and their ink reads', (theme) => {
+    const done = style('stepper', '.cyber-stepper__step--done').get('--step-plate') ?? '';
+    const chosen = style('segmented', '.cyber-segmented__option:has(:checked)').get('color') ?? '';
+    // The tick is a hole in the plate: it is as visible as the plate is against the page
+    expect(
+      contrast(done, ['var(--color-bg-primary)'], tokens(theme, 'stepper'))
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrast(chosen, ['var(--segmented-accent)'], tokens(theme, 'segmented'))
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});

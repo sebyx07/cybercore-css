@@ -1,0 +1,161 @@
+// Promises the demo site makes: templates that need nothing but the default bundle, a search that
+// finds things by class name, links that exist, and a preview frame that cannot reach the page.
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { buildEntries, buildRoutes, DOCS_BUNDLE, searchIndex } from '../demo/src/data/build';
+import { heroData } from '../demo/src/data/site-data';
+import { TEMPLATE_LIST } from '../demo/src/data/template-list';
+import { TEMPLATES, templateSource } from '../demo/src/data/templates';
+import { WHATS_NEW } from '../demo/src/data/whats-new';
+import {
+  FRAME_SANDBOX,
+  parseFrameMessage,
+  previewDocument,
+} from '../demo/src/lib/preview-document';
+import { search } from '../demo/src/lib/search';
+import { FONTS_SNIPPET } from '../demo/src/site';
+import { readCybercoreMeta } from '../demo/vite/cybercore-meta';
+
+const meta = readCybercoreMeta(resolve(import.meta.dirname, '..'), () => {});
+const { docs } = DOCS_BUNDLE;
+const entries = [
+  ...buildEntries('components', docs.components, meta.modules),
+  ...buildEntries('effects', docs.effects, meta.modules),
+  ...buildEntries('utilities', docs.utilities, meta.modules),
+];
+const routes = buildRoutes(entries);
+const paths = new Set(routes.map((route) => route.path));
+const pathOf = (to: string) => to.replace(/[?#].*$/, '');
+
+const bundle = new Set(meta.bundleClasses);
+const classesOf = (html: string) =>
+  [...html.matchAll(/class="([^"]*)"/g)].flatMap((match) => (match[1] ?? '').split(/\s+/));
+const valuesOf = (html: string, attribute: string) =>
+  [...html.matchAll(new RegExp(`\\s${attribute}="([^"]*)"`, 'g'))].map((match) => match[1] ?? '');
+
+describe('templates', () => {
+  it('has a route for every one', () => {
+    for (const { slug } of TEMPLATE_LIST) expect(paths).toContain(`/templates/${slug}`);
+  });
+
+  describe.each(TEMPLATE_LIST)('$slug', ({ slug }) => {
+    const html = templateSource(slug);
+
+    it('is framework-only: no script, no stylesheet of its own, no class outside the bundle', () => {
+      expect(html).not.toMatch(/<script|<style|\son\w+=/i);
+      const foreign = classesOf(html).filter(
+        // `cell-status` is the table component's own API.
+        (name) => !bundle.has(name) && !name.startsWith('cell-')
+      );
+      expect(foreign).toEqual([]);
+    });
+
+    it('is a complete page with one h1, one main and the fonts the guide documents', () => {
+      expect(html).toMatch(/^<!doctype html>\n<html lang="en"/);
+      expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+      expect(html.match(/<main[\s>]/g)).toHaveLength(1);
+      for (const line of FONTS_SNIPPET.split('\n')) expect(html).toContain(line);
+    });
+
+    it('points every id reference at an element', () => {
+      const ids = valuesOf(html, 'id');
+      expect(new Set(ids).size, 'duplicate id').toBe(ids.length);
+      const references = [
+        ...['for', 'popovertarget', 'commandfor', 'aria-labelledby', 'aria-describedby'].flatMap(
+          (attribute) => valuesOf(html, attribute).flatMap((value) => value.split(/\s+/))
+        ),
+        ...valuesOf(html, 'href').flatMap((href) => (/^#./.test(href) ? [href.slice(1)] : [])),
+      ];
+      expect(references.filter((id) => !ids.includes(id))).toEqual([]);
+    });
+  });
+
+  it('hands out the CDN build, not the local path', () => {
+    for (const { html } of TEMPLATES) {
+      expect(html).toContain('https://cdn.jsdelivr.net/npm/cybercore-css@');
+      expect(html).not.toContain('dist/cybercore.css"');
+    }
+  });
+});
+
+describe('home page hero', () => {
+  it('counts only modules that the one <link> tag loads', () => {
+    const { counts } = heroData(entries, meta);
+    const bundled = (group: string) =>
+      meta.modules.filter((module) => module.group === group && module.inBundle).length;
+    expect(counts.components).toBe(bundled('components'));
+    expect(counts.effects).toBe(bundled('effects'));
+    expect(counts.effects).toBeLessThan(meta.modules.filter((m) => m.group === 'effects').length);
+  });
+});
+
+describe('home page news', () => {
+  it('links to pages that exist and previews only the default bundle', () => {
+    for (const item of WHATS_NEW) {
+      for (const link of item.links) expect(paths, link.to).toContain(pathOf(link.to));
+      const html = 'html' in item.preview ? item.preview.html : '';
+      expect(classesOf(html).filter((name) => !bundle.has(name))).toEqual([]);
+    }
+  });
+});
+
+describe('search', () => {
+  const items = searchIndex(entries, meta);
+  const first = (query: string) => search(items, query)[0]?.hits[0];
+
+  it('only leads to pages that exist', () => {
+    expect(items.filter((item) => !paths.has(pathOf(item.to))).map((item) => item.to)).toEqual([]);
+  });
+
+  it.each([
+    ['buttons', '/components/buttons'],
+    ['.cyber-btn--filled', '/components/buttons'],
+    ['glitch', '/effects/glitch'],
+    ['--color-accent', '/docs/theming#token-color-accent'],
+    ['shield-check', '/icons?q=shield-check'],
+    ['install', '/docs#install'],
+    ['sign in', '/templates/sign-in'],
+  ])('puts the right hit first for "%s"', (query, to) => {
+    expect(first(query)?.to).toBe(to);
+  });
+
+  it('says which class matched', () => {
+    expect(first('.cyber-btn--filled')?.via).toBe('cyber-btn--filled');
+  });
+
+  it('needs every word to match', () => {
+    expect(search(items, 'button zzzz')).toEqual([]);
+  });
+
+  it('shows pages before anything is typed', () => {
+    expect(search(items, '  ')[0]?.kind).toBe('page');
+  });
+});
+
+describe('preview frame', () => {
+  it('runs in an opaque origin with the network closed', () => {
+    expect(FRAME_SANDBOX).not.toContain('allow-same-origin');
+    const html = previewDocument('/a.css', 'https://fonts.example/css?a&b', 'https://site.example');
+    const policy = /Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1] ?? '';
+    expect(policy).toContain("default-src 'none'");
+    expect(policy).toContain("form-action 'none'");
+    expect(html).toContain('href="https://site.example/a.css"');
+  });
+
+  it('believes nothing the frame says that is not one of its messages', () => {
+    expect(parseFrameMessage({ type: 'ready' })).toEqual({ type: 'ready' });
+    expect(parseFrameMessage({ type: 'size', height: 120 })).toEqual({ type: 'size', height: 120 });
+    for (const junk of [
+      null,
+      'ready',
+      {},
+      { type: 'size', height: '9' },
+      { type: 'size', height: NaN },
+      { type: 'eval' },
+    ]) {
+      expect(parseFrameMessage(junk)).toBeNull();
+    }
+  });
+});

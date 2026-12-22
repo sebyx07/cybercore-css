@@ -14,19 +14,12 @@
 // Near a viewport edge add `--align-start` / `--align-end`.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-tooltip[data-tooltip]::after,
-  .cyber-tooltip__content {
-    transition-duration: 0.01ms;
-  }
-}
 
 @layer components {
   .cyber-tooltip {
-    --tooltip-color: var(--color-accent, var(--cyber-cyan-500));
+    --tooltip-color: var(--color-accent);
     --tooltip-gap: 0.5rem;
 
     position: relative;
@@ -82,10 +75,8 @@
     }
 
     // Short delay on the way in stops flicker when the pointer just passes over
-    &:hover::after,
-    &:hover > &__content,
-    &:focus-visible::after,
-    &:focus-within > &__content {
+    &:is(:hover, :focus-visible)::after,
+    &:is(:hover, :focus-within) > &__content {
       display: block;
       opacity: 100%;
       transform: translate(var(--tooltip-shift-x, -50%), 0);
@@ -137,14 +128,10 @@
       inset-inline-start: calc(100% + var(--tooltip-gap));
     }
 
-    &--start:hover::after,
-    &--start:hover > &__content,
-    &--start:focus-visible::after,
-    &--start:focus-within > &__content,
-    &--end:hover::after,
-    &--end:hover > &__content,
-    &--end:focus-visible::after,
-    &--end:focus-within > &__content {
+    &--start:is(:hover, :focus-visible)::after,
+    &--start:is(:hover, :focus-within) > &__content,
+    &--end:is(:hover, :focus-visible)::after,
+    &--end:is(:hover, :focus-within) > &__content {
       transform: translate(0, -50%);
     }
 
@@ -184,19 +171,13 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-tooltip[data-tooltip]::after,
-    .cyber-tooltip__content {
-      border-width: 2px;
-      background: var(--cyber-void-900);
+  .cyber-tooltip {
+    @include cyber.when-more-contrast {
+      &[data-tooltip]::after,
+      .cyber-tooltip__content {
+        border-width: 2px;
+        background: var(--cyber-void-900);
+      }
     }
   }
 }

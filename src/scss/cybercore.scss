@@ -11,10 +11,11 @@
 @use "core/layers";
 @use "core/variables";
 
-// Themes: data-theme accents, high contrast, reduced motion
+// Themes: data-theme accents, high contrast, reduced motion, print
 @use "themes/accents";
 @use "themes/contrast";
 @use "themes/motion";
+@use "themes/print";
 
 // Element defaults
 @use "core/reset";
@@ -39,10 +40,30 @@
 @use "components/modal";
 @use "components/dropdown";
 @use "components/tooltip";
+@use "components/drawer";
+@use "components/popover";
+@use "components/command";
+@use "components/stepper";
+@use "components/sidebar";
+@use "components/toolbar";
+@use "components/segmented";
+@use "components/app";
 @use "components/terminal";
 @use "components/hud";
 @use "components/spinner";
 @use "components/skeleton";
+@use "components/avatar";
+@use "components/chip";
+@use "components/kbd";
+@use "components/list";
+@use "components/dl";
+@use "components/timeline";
+@use "components/code";
+@use "components/meter";
+@use "components/rating";
+@use "components/file";
+@use "components/empty";
+@use "components/carousel";
 
 // Effects
 @use "effects/noise";
@@ -50,6 +71,9 @@
 @use "effects/glitch";
 @use "effects/neon-border";
 @use "effects/datastream";
+@use "effects/beam";
+@use "effects/reveal";
+@use "effects/marquee";
 
 // Utilities (the rest ship as Sass modules only, see the manifest)
 @use "utilities/display";

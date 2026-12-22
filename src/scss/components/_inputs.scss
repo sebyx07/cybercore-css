@@ -52,32 +52,14 @@
   }
 }
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-input,
-  .cyber-textarea,
-  .cyber-select,
-  .cyber-input-group,
-  .cyber-checkbox__box,
-  .cyber-checkbox__box::before,
-  .cyber-radio__dot,
-  .cyber-radio__dot::before {
-    transition: none;
-  }
-}
-
 @layer components {
-  // --------------------------------------------------------
-  // Preference + forced-colour handling
-  // --------------------------------------------------------
-
   // --------------------------------------------------------
   // Shared control surface
   // --------------------------------------------------------
 
   %cyber-control {
-    --input-accent: var(--color-accent, var(--cyber-cyan-500));
-    --input-border: var(--color-border-strong, var(--cyber-chrome-600));
+    --input-accent: var(--color-accent);
+    --input-border: var(--color-border-strong);
     --input-bg: var(--color-bg-tertiary);
     --input-height: var(--control-height-md, 2.75rem);
 
@@ -107,10 +89,8 @@
       --input-border: var(--cyber-chrome-400);
     }
 
-    // chrome-400 is the darkest grey that keeps 4.5:1 on the input fill
-    // (--color-text-placeholder resolves to chrome-500, 4.2:1)
     &::placeholder {
-      color: var(--cyber-chrome-400);
+      color: var(--color-text-placeholder);
       opacity: 100%;
     }
 
@@ -218,12 +198,12 @@
   // --------------------------------------------------------
 
   .cyber-input-group {
-    --input-accent: var(--color-accent, var(--cyber-cyan-500));
+    --input-accent: var(--color-accent);
 
     display: flex;
     align-items: stretch;
     width: 100%;
-    border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+    border: 1px solid var(--color-border-strong);
     background: var(--color-bg-tertiary);
     transition:
       border-color var(--duration-fast) ease,
@@ -255,7 +235,7 @@
       font-family: var(--font-mono);
       font-size: var(--text-sm);
       color: var(--input-accent);
-      background: color-mix(in srgb, var(--input-accent) 8%, transparent);
+      background: color-mix(in srgb, var(--input-accent) 7%, transparent);
       padding-inline: var(--space-xs);
 
       svg {
@@ -281,7 +261,7 @@
 
       &::before {
         content: "> ";
-        color: var(--cyber-cyan-500);
+        color: var(--color-accent);
       }
 
       &--required::after {
@@ -337,7 +317,7 @@
 
   .cyber-checkbox,
   .cyber-radio {
-    --check-color: var(--color-accent, var(--cyber-cyan-500));
+    --check-color: var(--color-accent);
 
     position: relative;
     display: inline-flex;
@@ -407,8 +387,7 @@
       color: var(--color-text-primary);
     }
 
-    input:checked ~ &__box,
-    input:checked ~ &__dot {
+    input:checked ~ :is(&__box, &__dot) {
       box-shadow: 0 0 0.6rem color-mix(in srgb, var(--check-color) 70%, transparent);
 
       &::before {
@@ -422,14 +401,11 @@
       transform: scale(1);
     }
 
-    input:focus-visible ~ &__box,
-    input:focus-visible ~ &__dot {
+    input:focus-visible ~ :is(&__box, &__dot) {
       @include kit.focus-ring(var(--check-color));
     }
 
-    input:disabled ~ &__box,
-    input:disabled ~ &__dot,
-    input:disabled ~ &__label {
+    input:disabled ~ :is(&__box, &__dot, &__label) {
       opacity: 50%;
     }
 
@@ -437,8 +413,7 @@
       cursor: not-allowed;
     }
 
-    input[aria-invalid="true"] ~ &__box,
-    input[aria-invalid="true"] ~ &__dot {
+    input[aria-invalid="true"] ~ :is(&__box, &__dot) {
       --check-color: var(--cyber-magenta-500);
     }
 
@@ -461,7 +436,7 @@
   // --------------------------------------------------------
 
   .cyber-range {
-    --range-color: var(--color-accent, var(--cyber-cyan-500));
+    --range-color: var(--color-accent);
     --range-value: 50%;
 
     display: block;
@@ -473,7 +448,7 @@
 
     &::-webkit-slider-runnable-track {
       height: 6px;
-      border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+      border: 1px solid var(--color-border-strong);
       background: linear-gradient(
         to right,
         var(--range-color) var(--range-value),
@@ -483,7 +458,7 @@
 
     &::-moz-range-track {
       height: 6px;
-      border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+      border: 1px solid var(--color-border-strong);
       background: var(--color-bg-tertiary);
     }
 
@@ -539,30 +514,6 @@
 
     &--green {
       --range-color: var(--cyber-green-500);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
-
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-input,
-    .cyber-textarea,
-    .cyber-select {
-      --input-border: var(--cyber-chrome-300);
-
-      &::placeholder {
-        color: var(--cyber-chrome-300);
-      }
-    }
-
-    .cyber-input-group {
-      border-color: var(--cyber-chrome-300);
     }
   }
 

@@ -1,0 +1,198 @@
+// ============================================================
+// Command Component
+// .cyber-command — a command palette on the dialog surface: search row,
+// grouped results, key hints. Needs components/modal for the surface.
+// <dialog class="cyber-dialog cyber-command" aria-label="Command palette">
+//   <div class="cyber-command__search">
+//     <input class="cyber-command__input" role="combobox" aria-expanded="true"
+//            aria-controls="list" aria-activedescendant="o1" aria-label="Search commands">
+//   </div>
+//   <div class="cyber-command__list" role="listbox" id="list" aria-label="Commands">
+//     <div class="cyber-command__group" role="group" aria-labelledby="g1">
+//       <div class="cyber-command__heading" id="g1" role="presentation">Relays</div>
+//       <div class="cyber-command__item" role="option" id="o1" aria-selected="true">
+//         Open relay 04 <span class="cyber-command__hint">Sector 7</span>
+//       </div>
+//     </div>
+//   </div>
+//   <p class="cyber-command__empty">No match</p>
+//   <div class="cyber-command__footer"><span><kbd>Esc</kbd> close</span></div>
+// </dialog>
+// The page's script filters by setting `hidden` on items and moves
+// `aria-selected` + `aria-activedescendant`. A group whose items are all hidden
+// disappears, and `__empty` shows when nothing is left: no script for those.
+// ============================================================
+
+@use "kit";
+
+@layer components {
+  .cyber-command {
+    --command-accent: var(--color-accent);
+    --modal-accent: var(--command-accent);
+    --modal-width: 40rem;
+
+    font-size: var(--text-sm);
+
+    // Opens high, so the list grows down without moving the search row.
+    // The element in the selector outranks `cyber-dialog` in any load order.
+    &:is(dialog) {
+      max-height: 70dvh;
+      margin-block-start: 12dvh;
+    }
+
+    &__search {
+      display: flex;
+      gap: var(--space-xs);
+      align-items: center;
+      padding: 0 var(--space-md);
+      border-bottom: 1px solid var(--color-border-strong);
+      font-family: var(--font-mono);
+      font-size: var(--text-base);
+
+      // Shell prompt
+      &::before {
+        content: ">_";
+        font-weight: 700;
+        color: var(--command-accent);
+      }
+
+      &:focus-within {
+        box-shadow: 0 1px 0 var(--command-accent);
+        border-bottom-color: var(--command-accent);
+      }
+    }
+
+    // The row's lit edge is the focus indicator; the transparent outline
+    // becomes a ring in forced-colors mode
+    &__input {
+      flex: 1;
+      min-width: 0;
+      height: 3.5rem;
+      border: 0;
+      font: inherit;
+      color: var(--color-text-primary);
+      background: none;
+      caret-color: var(--command-accent);
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+
+      &::placeholder {
+        color: var(--color-text-placeholder);
+        opacity: 100%;
+      }
+    }
+
+    &__list {
+      @include kit.scrollbar;
+
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-block: var(--space-2xs);
+    }
+
+    &__heading {
+      @include kit.label-text(kit.$text-xs, 0.14em);
+
+      padding: var(--space-2xs) var(--space-md) var(--space-3xs);
+      color: var(--color-text-secondary);
+
+      &::before {
+        content: "// ";
+        color: var(--command-accent);
+      }
+    }
+
+    &__item {
+      position: relative;
+      display: flex;
+      gap: var(--space-xs);
+      align-items: center;
+      min-height: 2.75rem;
+      padding: var(--space-3xs) var(--space-md);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      border-inline-start: 3px solid transparent;
+
+      @include kit.hover {
+        color: var(--color-text-primary);
+      }
+
+      // Active option: bar, tint and a chevron, so it never rests on colour
+      &[aria-selected="true"] {
+        color: var(--color-text-primary);
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--command-accent) 22%, transparent),
+          color-mix(in srgb, var(--command-accent) 6%, transparent)
+        );
+        border-inline-start-color: var(--command-accent);
+
+        &::after {
+          @include kit.mask-icon(kit.$icon-chevron, 0.75rem);
+
+          content: "";
+          position: absolute;
+          color: var(--command-accent);
+          inset-inline-end: var(--space-2xs);
+        }
+      }
+
+      &[aria-disabled="true"] {
+        opacity: 50%;
+        cursor: not-allowed;
+      }
+
+      svg {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        color: var(--command-accent);
+      }
+    }
+
+    &__item[hidden],
+    &__group:not(:has(> .cyber-command__item:not([hidden]))),
+    &__empty {
+      display: none;
+    }
+
+    // Where the command lives, or its shortcut
+    &__hint {
+      font-family: var(--font-mono);
+      font-size: kit.$text-xs;
+      color: var(--color-text-secondary);
+      margin-inline-start: auto;
+    }
+
+    &__list:not(:has(.cyber-command__item:not([hidden]))) {
+      display: none;
+
+      + .cyber-command__empty {
+        display: block;
+        margin: 0;
+        padding: var(--space-lg) var(--space-md);
+        text-align: center;
+      }
+    }
+
+    &__footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3xs) var(--space-sm);
+      align-items: center;
+      padding: var(--space-2xs) var(--space-md);
+      border-top: 1px solid var(--color-border-default);
+      font-family: var(--font-mono);
+      font-size: kit.$text-xs;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-command__item[aria-selected="true"] {
+      border-color: Highlight;
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
+  }
+}

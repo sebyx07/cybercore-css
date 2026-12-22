@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { auditSnippet } from '../lib/meta';
 
 import CodeBlock from './CodeBlock';
+import PageFallback from './PageFallback';
 import RichText from './RichText';
 
 import type { Example as ExampleData } from '../data/types';
+
+const Playground = lazy(() => import('./Playground'));
 
 interface ExampleProps {
   example: ExampleData;
@@ -19,6 +22,7 @@ interface ExampleProps {
  */
 function Example({ example, as: Heading = 'h3' }: ExampleProps) {
   const previewRef = useRef<HTMLDivElement>(null);
+  const [editing, setEditing] = useState(false);
   const { html, js } = example;
   const { optionalModules } = auditSnippet(html);
 
@@ -34,24 +38,41 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
     } catch (error) {
       console.error(`Example "${example.id}" script failed`, error);
     }
-  }, [html, js, example.id]);
+  }, [html, js, example.id, editing]);
 
   return (
     <section className="site-example" id={example.id} aria-labelledby={`${example.id}-title`}>
-      <Heading className="site-example__title" id={`${example.id}-title`}>
-        <a href={`#${example.id}`}>{example.title}</a>
-      </Heading>
+      <div className="site-example__head">
+        <Heading className="site-example__title" id={`${example.id}-title`}>
+          <a href={`#${example.id}`}>{example.title}</a>
+        </Heading>
+        <button
+          type="button"
+          className="cyber-btn cyber-btn--sm"
+          aria-pressed={editing}
+          aria-label={`Edit ${example.title}`}
+          onClick={() => setEditing(!editing)}
+        >
+          Edit
+        </button>
+      </div>
       {example.description && (
         <p className="site-example__text">
           <RichText text={example.description} />
         </p>
       )}
-      <div
-        ref={previewRef}
-        className="site-example__preview"
-        // Markup comes from the docs data files in this repo, never from users.
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      {editing ? (
+        <Suspense fallback={<PageFallback />}>
+          <Playground example={example} />
+        </Suspense>
+      ) : (
+        <div
+          ref={previewRef}
+          className="site-example__preview"
+          // Markup comes from the docs data files in this repo, never from users.
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      )}
       {optionalModules.length > 0 && (
         <p className="site-example__note">
           Not in the CDN bundle. Load{' '}
@@ -64,8 +85,8 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
           with Sass.
         </p>
       )}
-      <CodeBlock code={html} language="html" title="HTML" />
-      {js && <CodeBlock code={js} language="js" title="JavaScript" />}
+      {!editing && <CodeBlock code={html} language="html" title="HTML" />}
+      {!editing && js && <CodeBlock code={js} language="js" title="JavaScript" />}
     </section>
   );
 }

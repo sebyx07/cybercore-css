@@ -20,10 +20,19 @@
   ],
   "exports": {
     ".": {
+      "types": "./src/cybercore.d.ts",
       "style": "./dist/cybercore.css",
       "sass": "./src/scss/cybercore.scss",
       "default": "./dist/cybercore.css"
     },
+    "./classes": {
+      "types": "./dist/classes.d.ts"
+    },
+    "./tokens": {
+      "types": "./dist/tokens.d.ts"
+    },
+    "./tailwind.css": "./dist/tailwind.css",
+    "./icons.svg": "./dist/icons.svg",
     "./icons": {
       "types": "./src/icons/index.ts",
       "import": "./src/icons/index.ts",
@@ -94,6 +103,10 @@
       "import": "./src/icons/types.ts",
       "default": "./src/icons/types.ts"
     },
+    "./dist/*.css": {
+      "types": "./src/cybercore.d.ts",
+      "default": "./dist/*.css"
+    },
     "./dist/*": "./dist/*",
     "./scss/*": "./src/scss/*"
   },
@@ -106,10 +119,11 @@
     "dev:css": "sass --watch src/scss/cybercore.scss:dist/cybercore.css --style=expanded",
     "dev:demo": "vite --config demo/vite.config.ts",
     "build": "bun run build:css && bun run build:demo",
-    "build:css": "node scripts/build-css.ts",
+    "build:css": "node scripts/build-css.ts && node scripts/build-artifacts.ts",
     "build:css:expanded": "node scripts/build-css.ts expanded",
     "build:css:minified": "node scripts/build-css.ts minified",
     "build:css:optimize": "node scripts/build-css.ts optimize",
+    "build:artifacts": "node scripts/build-artifacts.ts",
     "build:demo": "vite build --config demo/vite.config.ts",
     "preview": "vite preview --config demo/vite.config.ts",
     "check": "bin/check",

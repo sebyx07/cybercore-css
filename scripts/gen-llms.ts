@@ -1,81 +1,53 @@
-// Regenerates the class and token lists in llms.txt from the compiled SCSS. The prose, the
-// snippets and the section order stay hand-written; only these lines are rewritten:
+// Regenerates, from the compiled SCSS, the lists people and tools read in committed files.
+//
+// llms.txt: the prose, the snippets and the section order stay hand-written; only these change:
 //   - the "- `cyber-…`" bullets under each `### <module>` heading (components, effects),
 //   - the "- **<module>**" bullets under "## Utilities" (bundle first, then Sass-only),
 //   - the "- `--…`" bullets and the "`--…`" component-property line under "## Tokens".
+// src/cybercore.d.ts: the members of `CybercoreVariables`.
 //
-//   npm run docs:llms                  rewrite llms.txt
-//   node scripts/gen-llms.ts --check   exit 1 when llms.txt is stale (bin/docs-check runs this)
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+//   bun run docs:llms                  rewrite both
+//   node scripts/gen-llms.ts --check   exit 1 when one is stale (bin/docs-check runs this)
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import postcss from 'postcss';
-import * as sass from 'sass';
+import {
+  classesOf,
+  compileModules,
+  componentPropertiesOf,
+  type Manifest,
+  readManifest,
+  ROOT,
+  sorted,
+  type Token,
+  tokensOf,
+} from './artifacts/sources.ts';
+import { describe } from './artifacts/tokens.ts';
 
-const ROOT = resolve(import.meta.dirname, '..');
-const SCSS = resolve(ROOT, 'src/scss');
-const LLMS = resolve(ROOT, 'llms.txt');
-const GROUPS = ['components', 'effects', 'utilities'] as const;
 const SASS_ONLY_PREVIEW = 14;
 
 interface Module {
-  group: (typeof GROUPS)[number];
+  group: string;
   slug: string;
   classes: string[];
   properties: string[];
   inBundle: boolean;
 }
 
-const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 const code = (names: string[]) => names.map((name) => `\`${name}\``).join(' ');
-const compile = (path: string) => sass.compile(path, { logger: sass.Logger.silent }).css;
 
-function classesOf(css: string): string[] {
-  const found: string[] = [];
-  postcss.parse(css).walkRules((rule) => {
-    for (const match of rule.selector.matchAll(/\.(cyber-[\w-]+)/g)) found.push(match[1] ?? '');
+function readModules({ modules, sassOnly }: Manifest): Module[] {
+  return modules.map((path) => {
+    const [group = '', slug = ''] = path.split('/');
+    const css = compileModules([path]);
+    return {
+      group,
+      slug,
+      classes: classesOf(css),
+      properties: componentPropertiesOf(css),
+      inBundle: !sassOnly.includes(path),
+    };
   });
-  return sorted(found);
-}
-
-/** True inside `@media`, `@supports` or `@container`: only `@layer` wraps an unconditional rule. */
-function conditional(node: postcss.Node): boolean {
-  for (let parent = node.parent; parent; parent = parent.parent) {
-    if (parent.type === 'atrule' && (parent as postcss.AtRule).name !== 'layer') return true;
-  }
-  return false;
-}
-
-/** Custom properties declared on `:root` (tokens) or on anything else (component properties). */
-function propertiesOf(css: string, root: boolean): string[] {
-  const found: string[] = [];
-  postcss.parse(css).walkDecls(/^--/, (decl) => {
-    const rule = decl.parent;
-    if (rule?.type !== 'rule' || conditional(rule)) return;
-    const selector = rule.selector;
-    const onRoot = /(^|,)\s*:root\s*(,|$)/.test(selector);
-    // The derived-token rule also matches `[data-theme]` and friends; theme rules alone do not count.
-    const component = !onRoot && !selector.includes('[data-');
-    if (root ? onRoot : component) found.push(decl.prop);
-  });
-  return sorted(found);
-}
-
-function readModules(bundleClasses: Set<string>): Module[] {
-  const modules: Module[] = [];
-  for (const group of GROUPS) {
-    for (const file of readdirSync(resolve(SCSS, group)).sort()) {
-      const slug = /^_([\w-]+)\.scss$/.exec(file)?.[1];
-      if (!slug || slug === 'index') continue;
-      const css = compile(resolve(SCSS, group, file));
-      const classes = classesOf(css);
-      if (classes.length === 0) continue; // mixin-only partials
-      // A module overlapping the bundle (shared delay classes) is in it only if all of it is.
-      const inBundle = classes.every((name) => bundleClasses.has(name));
-      modules.push({ group, slug, classes, properties: propertiesOf(css, false), inBundle });
-    }
-  }
-  return modules;
 }
 
 /** `- \`cyber-btn\` · modifiers: … · elements: …`, one line per block. */
@@ -138,12 +110,16 @@ function headingIndex(lines: string[], heading: string): number {
   return index;
 }
 
-function generate(text: string): string {
-  const bundle = compile(resolve(SCSS, 'cybercore.scss'));
-  const modules = readModules(new Set(classesOf(bundle)));
+function updateLlms(text: string, modules: Module[], tokens: string[]): string {
   const lines = text.split('\n');
+  const documented = modules.filter((module) => module.group !== 'utilities');
+  const missing = documented.filter((module) => !lines.includes(`### ${module.slug}`));
+  if (missing.length > 0) {
+    const names = missing.map((module) => module.slug).join(', ');
+    throw new Error(`llms.txt: no "### <module>" section with a "- \`cyber-" line for ${names}`);
+  }
 
-  for (const module of modules.filter((entry) => entry.group !== 'utilities')) {
+  for (const module of documented) {
     const heading = headingIndex(lines, `### ${module.slug}`);
     replaceRun(lines, heading, /^- `cyber-/, blockLines(module.classes));
   }
@@ -152,24 +128,60 @@ function generate(text: string): string {
   const afterBundle = replaceRun(lines, utilities, /^- \*\*/, utilityLines(modules, true));
   replaceRun(lines, afterBundle, /^- \*\*/, utilityLines(modules, false));
 
-  const tokens = headingIndex(lines, '## Tokens');
-  replaceRun(lines, tokens, /^- `--/, tokenLines(propertiesOf(bundle, true)));
+  const heading = headingIndex(lines, '## Tokens');
+  replaceRun(lines, heading, /^- `--/, tokenLines(sorted(tokens)));
   const properties = sorted(modules.flatMap((module) => module.properties));
-  replaceRun(lines, tokens, /^`--/, [code(properties)]);
+  replaceRun(lines, heading, /^`--/, [code(properties)]);
 
   return lines.join('\n');
 }
 
-const current = readFileSync(LLMS, 'utf8');
-const next = generate(current);
-if (process.argv.includes('--check')) {
-  if (next !== current) {
-    console.error('✗ llms.txt is stale: its class or token lists differ from the SCSS.');
-    console.error('  Regenerate it: npm run docs:llms');
-    process.exit(1);
+/** One member per token, in source order, with a comment where the description changes. */
+function updateTypes(text: string, tokens: Token[]): string {
+  const members: string[] = [];
+  let section: string | undefined;
+  for (const { name } of tokens) {
+    const description = describe(name) ?? 'Other tokens.';
+    if (description !== section) {
+      members.push(...(section === undefined ? [] : ['']), `  // ${description}`);
+      section = description;
+    }
+    members.push(`  '${name}': string;`);
   }
-  console.log('llms.txt: class and token lists match the SCSS');
-} else {
-  writeFileSync(LLMS, next);
-  console.log(next === current ? 'llms.txt: already up to date' : 'llms.txt: regenerated');
+  const body = /(?<=export interface CybercoreVariables \{\n)[^}]*(?=\n\})/;
+  if (!body.test(text)) {
+    throw new Error('src/cybercore.d.ts: no CybercoreVariables interface');
+  }
+  return text.replace(body, members.join('\n'));
+}
+
+const manifest = readManifest();
+const tokens = tokensOf(compileModules(manifest.core));
+const targets: [path: string, update: (text: string) => string][] = [
+  ['src/cybercore.d.ts', (text) => updateTypes(text, tokens)],
+  [
+    'llms.txt',
+    (text) =>
+      updateLlms(
+        text,
+        readModules(manifest),
+        tokens.map(({ name }) => name)
+      ),
+  ],
+];
+
+for (const [path, update] of targets) {
+  const file = resolve(ROOT, path);
+  const current = readFileSync(file, 'utf8');
+  const next = update(current);
+  if (!process.argv.includes('--check')) {
+    writeFileSync(file, next);
+    console.log(next === current ? `${path}: already up to date` : `${path}: regenerated`);
+  } else if (next === current) {
+    console.log(`${path}: class and token lists match the SCSS`);
+  } else {
+    console.error(`✗ ${path} is stale: its class or token lists differ from the SCSS.`);
+    console.error('  Regenerate it: bun run docs:llms');
+    process.exitCode = 1;
+  }
 }

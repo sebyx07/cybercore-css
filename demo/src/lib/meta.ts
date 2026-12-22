@@ -12,14 +12,6 @@ for (const module of meta.modules) {
   }
 }
 
-export function findModule(group: ModuleMeta['group'], slug: string): ModuleMeta | undefined {
-  return meta.modules.find((module) => module.group === group && module.slug === slug);
-}
-
-export function modulesIn(group: ModuleMeta['group']): ModuleMeta[] {
-  return meta.modules.filter((module) => module.group === group);
-}
-
 /** Every `cyber-*` class a snippet uses, in order of first appearance. */
 export function classesIn(html: string): string[] {
   const found = new Set<string>();
@@ -48,15 +40,4 @@ export function auditSnippet(html: string): SnippetAudit {
     else unknown.push(name);
   }
   return { unknown, optionalModules: [...optional] };
-}
-
-export function formatBytes(bytes: number): string {
-  return `${(bytes / 1024).toFixed(1)} kB`;
-}
-
-export function titleCase(slug: string): string {
-  return slug
-    .split(/[-_]/)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
 }

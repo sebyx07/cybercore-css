@@ -119,10 +119,18 @@ function GettingStarted() {
         </h2>
         <ul className="site-list">
           <li>
+            <Link to="/templates">Templates</Link>: five complete pages to start from.
+          </li>
+          <li>
+            <Link to="/theme-builder">Theme builder</Link>: tune a theme, check its contrast, copy
+            the CSS.
+          </li>
+          <li>
             <Link to="/docs/theming">Theming and tokens</Link>: change colours, type and spacing.
           </li>
           <li>
-            <Link to="/components">Components</Link>: markup, states and ARIA for each one.
+            <Link to="/components">Components</Link>: markup, states and ARIA for each one. Press
+            Edit on any example to try a change.
           </li>
           <li>
             <Link to="/icons">Icons</Link>: search the set and copy what you need.

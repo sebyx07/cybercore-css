@@ -8,6 +8,49 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 
 ## [Unreleased]
 
+### Added
+
+- **Application components:** app shell whose menu needs no script (`cyber-app`), sidebar with nested groups and an icon rail (`cyber-sidebar`), toolbar (`cyber-toolbar`), stepper (`cyber-stepper`), segmented control (`cyber-segmented`).
+- **Overlays:** drawer on native `<dialog>` (`cyber-drawer`), popover on the native `popover` attribute (`cyber-popover`), command palette (`cyber-command`).
+- **Content components:** `cyber-avatar`, `cyber-chip`, `cyber-kbd`, `cyber-list`, `cyber-dl`, `cyber-timeline`, `cyber-code`, `cyber-empty`, `cyber-carousel`.
+- **Form and data components:** `cyber-rating`, `cyber-file` with a drop area (`cyber-file-zone`), and `cyber-meter` on native `<meter>`.
+- **Effects:** `cyber-beam`, `cyber-reveal` and `cyber-marquee`; loaded on demand, outside the default stylesheet: `cyber-typing`, `cyber-hologram`, `cyber-grid-floor` and `cyber-crt`.
+- **Themes:** `violet`, `ice` and `scarlet` for `data-theme`.
+- **Print stylesheet:** printed pages use dark ink on white, without glows, overlays and animation.
+- `--cut-scale`: one token resizes every cut corner. 0 is square, 1 the default.
+- Sass mixins `when-reduced-motion` and `when-more-contrast`, for rules that follow both the system setting and the attribute.
+- `dist/cybercore.full.min.css`: one stylesheet with every component, effect and utility.
+- `dist/modules/`: one stylesheet per component, effect and utility family, for pages that load only what they use.
+- `cybercore-css/tailwind.css`: a Tailwind CSS v4 theme on the Cybercore tokens.
+- `cybercore-css/classes` and `cybercore-css/tokens`: the types `CyberClass` and `CyberToken`, so TypeScript reports a misspelt class or token.
+- `dist/vscode/`: VS Code custom data that completes token names and theme attributes.
+- `dist/tokens.json`: the design tokens in the Design Tokens Community Group format.
+- `dist/icons.svg` and `dist/icons/<name>.svg`: the icons as a sprite and as single files, for pages without JavaScript.
+- Demo: a [theme builder](https://sebyx07.github.io/cybercore-css/theme-builder/) with live contrast checks and shareable links, five [page templates](https://sebyx07.github.io/cybercore-css/templates/) (also in `examples/templates/`), site search with Ctrl/Cmd+K, and an editor on every example.
+- Documentation: [what each file in `dist/` is for](docs/DISTRIBUTION.md) and [how to move from 0.4 to 1.0](docs/MIGRATION.md).
+
+### Changed
+
+- The default stylesheet is larger, because the new components and three of the effects are in it: 28.6 KB gzipped, 22.1 KB before.
+- Neon border, holo card, scanlines and progress stripes take about half the painting work.
+- `--cyber-cyan-800` is lighter (`#007a88`). It was darker than `--cyber-cyan-900`.
+- Development uses bun (`bin/setup` installs it). Using the package is unchanged.
+
+### Fixed
+
+- `cyber-transition`, `cyber-transition-fast` and `cyber-transition-slow` never animated, because their duration was set to a value that is not a time.
+- `createSpriteSheet()` dropped each icon's stroke attributes, so sprite icons were drawn as black shapes.
+- `renderIcon()`, `renderIconDef()` and `renderIconRef()` escape `aria-label`, `className` and `color`, and `getIconDataUri()` its colour. Before, a quote in one of them could break out of the attribute.
+- `double-check` was missing from `ICON_LIST`, `getAllIconNames()` and the icon counts.
+- `import 'cybercore-css'` type-checks under TypeScript 6.
+- `cybercore.min.css` pasted into a `<style>` tag, or joined to another file, lost its tokens: it started with a byte order mark.
+- Background blur was missing from the minified build in Safari 16.2 to 17 (`-webkit-backdrop-filter`).
+- Text on a tint of its own colour (badges, alerts, tabs, code) reaches 4.5:1 in every theme, inside cards too.
+- Parts of fields, terminals, tables, skeletons and effects stayed cyan under another `data-theme`.
+- `--scanline-opacity` and `--noise-opacity` had no effect, and `cyber-scanlines--scroll` did not move.
+- `data-motion="reduce"` and `data-contrast="high"` were ignored on the element that carries them.
+- `--font-orbitron` had no effect on `cyber-stat__value` and `cyber-nav__brand`.
+
 ## [0.4.0] - 2026-11-23
 
 ### Added

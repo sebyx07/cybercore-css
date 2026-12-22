@@ -2,7 +2,7 @@
 // Renders demo/public/og.png (1200 x 630) from the /og route of the built site.
 // Run after a visual change to the hero panel:
 //
-//   npm run build:demo && node demo/scripts/make-og.mjs
+//   bun run build:demo && node demo/scripts/make-og.mjs
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 

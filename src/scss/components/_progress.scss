@@ -9,35 +9,18 @@
 // Indeterminate: add `.cyber-progress--indeterminate` and omit aria-valuenow.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
 @use "kit";
-
-// Reduced motion: stripes stop; the indeterminate bar pulses in place so
-// "working" is still communicated
-@mixin -reduced-motion {
-  .cyber-progress__bar,
-  .cyber-progress-circle__bar {
-    transition: none;
-  }
-
-  .cyber-progress__bar::before {
-    animation: none;
-  }
-
-  .cyber-progress--indeterminate .cyber-progress__bar {
-    width: 100%;
-    animation: cyber-progress-breathe 1.6s ease-in-out infinite;
-  }
-}
 
 @layer components {
   .cyber-progress {
     --progress-value: 0%;
-    --progress-color: var(--color-accent, var(--cyber-cyan-500));
+    --progress-color: var(--color-accent);
     --progress-height: 0.625rem;
 
     position: relative;
     height: var(--progress-height);
-    border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+    border: 1px solid var(--color-border-strong);
     overflow: hidden;
     background: var(--color-bg-tertiary);
 
@@ -47,6 +30,7 @@
       width: var(--progress-value);
       max-width: 100%;
       height: 100%;
+      overflow: hidden;
       background: linear-gradient(
         90deg,
         color-mix(in srgb, var(--progress-color) 75%, var(--cyber-void-500)),
@@ -55,7 +39,7 @@
       box-shadow: 0 0 0.75rem color-mix(in srgb, var(--progress-color) 70%, transparent);
       transition: width var(--duration-slow) var(--ease-cyber);
 
-      // Travelling diagonal stripes
+      // Travelling diagonal stripes: one period wider than the bar, slid by that period
       &::before {
         content: "";
         position: absolute;
@@ -66,7 +50,7 @@
         );
         background-size: 14.14px 100%;
         animation: cyber-progress-stripes 0.6s linear infinite;
-        inset: 0;
+        inset: 0 0 0 -14.14px;
       }
 
       // Bright leading edge
@@ -161,7 +145,7 @@
       .cyber-progress__segment {
         flex: 1;
         height: 100%;
-        border: 1px solid var(--color-border-strong, var(--cyber-chrome-600));
+        border: 1px solid var(--color-border-strong);
         background: var(--color-bg-tertiary);
         transform: skewX(-20deg);
         transition:
@@ -186,7 +170,7 @@
     --progress-value: 0;
     --progress-size: 5rem;
     --progress-stroke: 6px;
-    --progress-color: var(--color-accent, var(--cyber-cyan-500));
+    --progress-color: var(--color-accent);
 
     position: relative;
     display: inline-block;
@@ -243,7 +227,7 @@
 
   @keyframes cyber-progress-stripes {
     to {
-      background-position: 14.14px 0;
+      transform: translateX(14.14px);
     }
   }
 
@@ -263,17 +247,21 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
+  // Stripes stop; the indeterminate bar pulses in place, so "working" still shows
+  .cyber-progress {
+    &__bar {
+      @include cyber.when-reduced-motion {
+        &::before {
+          animation: none;
+        }
+      }
+    }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-progress {
-      border-color: var(--cyber-chrome-300);
+    &--indeterminate .cyber-progress__bar {
+      @include cyber.when-reduced-motion {
+        width: 100%;
+        animation: cyber-progress-breathe 1.6s ease-in-out infinite;
+      }
     }
   }
 

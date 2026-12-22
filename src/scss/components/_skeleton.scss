@@ -5,28 +5,13 @@
 // `aria-busy="true"` on the region being loaded.
 // ============================================================
 
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-skeleton {
-    &::after {
-      background: var(--skeleton-shine);
-      opacity: 50%;
-      transform: none;
-      animation: none;
-    }
-
-    &--pulse,
-    &--glow {
-      animation: none;
-    }
-  }
-}
+@use "../abstracts/mixins" as cyber;
 
 @layer components {
   .cyber-skeleton {
     --skeleton-base: var(--cyber-void-400);
-    --skeleton-shine: color-mix(in srgb, var(--cyber-cyan-500) 15%, var(--cyber-void-200));
-    --skeleton-glow: color-mix(in srgb, var(--cyber-cyan-500) 8%, transparent);
+    --skeleton-shine: color-mix(in srgb, var(--color-accent) 15%, var(--cyber-void-200));
+    --skeleton-glow: color-mix(in srgb, var(--color-accent) 8%, transparent);
 
     position: relative;
     display: block;
@@ -58,16 +43,16 @@
     &--text {
       width: 100%;
       height: 1em;
-      border-radius: var(--radius-sm);
     }
 
     &--title {
       width: 60%;
       height: 1.5em;
-      border-radius: var(--radius-sm);
     }
 
-    &--avatar {
+    &--avatar,
+    &--avatar-sm,
+    &--avatar-lg {
       flex-shrink: 0;
       width: 48px;
       height: 48px;
@@ -75,17 +60,13 @@
     }
 
     &--avatar-sm {
-      flex-shrink: 0;
       width: 32px;
       height: 32px;
-      border-radius: 50%;
     }
 
     &--avatar-lg {
-      flex-shrink: 0;
       width: 64px;
       height: 64px;
-      border-radius: 50%;
     }
 
     &--thumbnail {
@@ -125,28 +106,29 @@
     // Color Variants (for themed skeletons)
     // --------------------------------------------------------
 
+    &--cyan,
+    &--magenta,
+    &--yellow,
+    &--green {
+      --skeleton-base: color-mix(in srgb, var(--skeleton-color) 8%, var(--cyber-void-400));
+      --skeleton-shine: color-mix(in srgb, var(--skeleton-color) 25%, var(--cyber-void-200));
+      --skeleton-glow: color-mix(in srgb, var(--skeleton-color) 12%, transparent);
+    }
+
     &--cyan {
-      --skeleton-base: color-mix(in srgb, var(--cyber-cyan-500) 8%, var(--cyber-void-400));
-      --skeleton-shine: color-mix(in srgb, var(--cyber-cyan-500) 25%, var(--cyber-void-200));
-      --skeleton-glow: color-mix(in srgb, var(--cyber-cyan-500) 12%, transparent);
+      --skeleton-color: var(--cyber-cyan-500);
     }
 
     &--magenta {
-      --skeleton-base: color-mix(in srgb, var(--cyber-magenta-500) 8%, var(--cyber-void-400));
-      --skeleton-shine: color-mix(in srgb, var(--cyber-magenta-500) 25%, var(--cyber-void-200));
-      --skeleton-glow: color-mix(in srgb, var(--cyber-magenta-500) 12%, transparent);
+      --skeleton-color: var(--cyber-magenta-500);
     }
 
     &--yellow {
-      --skeleton-base: color-mix(in srgb, var(--cyber-yellow-500) 8%, var(--cyber-void-400));
-      --skeleton-shine: color-mix(in srgb, var(--cyber-yellow-500) 25%, var(--cyber-void-200));
-      --skeleton-glow: color-mix(in srgb, var(--cyber-yellow-500) 12%, transparent);
+      --skeleton-color: var(--cyber-yellow-500);
     }
 
     &--green {
-      --skeleton-base: color-mix(in srgb, var(--cyber-green-500) 8%, var(--cyber-void-400));
-      --skeleton-shine: color-mix(in srgb, var(--cyber-green-500) 25%, var(--cyber-void-200));
-      --skeleton-glow: color-mix(in srgb, var(--cyber-green-500) 12%, transparent);
+      --skeleton-color: var(--cyber-green-500);
     }
 
     // --------------------------------------------------------
@@ -188,7 +170,6 @@
           var(--skeleton-shine) 50%,
           transparent 100%
         );
-        animation: skeleton-shimmer 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       }
     }
 
@@ -247,13 +228,22 @@
     }
   }
 
-  // Reduced motion support
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
-  }
+  .cyber-skeleton {
+    @include cyber.when-reduced-motion {
+      &::after {
+        background: var(--skeleton-shine);
+        opacity: 50%;
+        transform: none;
+        animation: none;
+      }
+    }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
+    &--pulse,
+    &--glow {
+      @include cyber.when-reduced-motion {
+        animation: none;
+      }
+    }
   }
 
   // --------------------------------------------------------

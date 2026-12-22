@@ -62,12 +62,7 @@ export interface ModuleEntry {
   module?: ModuleMeta;
 }
 
-/** What `virtual:cybercore-docs` hands the app: docs with every icon already rendered. */
+/** What `virtual:cybercore-docs` hands the documentation pages: docs with every icon already rendered. */
 export interface DocsBundle {
   docs: Record<ModuleGroup, ModuleDoc[]>;
-  heroPanel: string;
-  iconCount: number;
-  /** A row of icon SVGs for the home page. */
-  iconSample: string;
-  chartSample: string;
 }

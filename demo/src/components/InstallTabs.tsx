@@ -4,7 +4,7 @@ import { CDN_VERSION, cdnSnippet, NPM_INSTALL } from '../site';
 
 import CodeBlock from './CodeBlock';
 
-import type { CodeLanguage } from './CodeBlock';
+import type { CodeLanguage } from '../lib/highlight';
 import type { KeyboardEvent } from 'react';
 
 interface InstallOption {

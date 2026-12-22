@@ -1,0 +1,118 @@
+// ============================================================
+// Toolbar Component
+// .cyber-toolbar — one bar of grouped controls. Groups are divided by a
+// slanted rule and wrap whole onto the next row when the bar runs out of width.
+// <div class="cyber-toolbar" role="toolbar" aria-label="Trace controls">
+//   <div class="cyber-toolbar__group" role="group" aria-label="Playback">
+//     <button class="cyber-toolbar__button" aria-label="Play">…</button>
+//     <button class="cyber-toolbar__button" aria-pressed="true">Live</button>
+//   </div>
+//   <div class="cyber-toolbar__group cyber-toolbar__group--end">…</div>
+// </div>
+// Any control fits in a group: buttons, a select, a search input.
+// A11y: `role="toolbar"` promises arrow keys between controls (roving
+// tabindex, from the page's script). Without that script leave the role off.
+// ============================================================
+
+@use "../shared/surfaces";
+@use "kit";
+
+@layer components {
+  .cyber-toolbar {
+    --toolbar-accent: var(--color-accent);
+
+    // Frame wiring
+    --frame-cut: #{kit.cut(10px)};
+    --frame-bg: var(--color-bg-secondary);
+
+    @extend %cut-frame;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs) var(--space-xs);
+    align-items: center;
+    padding: var(--space-3xs) var(--space-xs);
+
+    &__group {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3xs);
+      align-items: center;
+
+      // Slanted rule before every group but the first. It takes its own room,
+      // so on a wrapped row it leads the group instead of crossing the frame.
+      & + & {
+        padding-inline-start: var(--space-sm);
+
+        &::before {
+          content: "";
+          position: absolute;
+          top: 20%;
+          height: 60%;
+          transform: skewX(-20deg);
+          border-inline-start: 2px solid var(--color-border-strong);
+          inset-inline-start: 0.25rem;
+        }
+      }
+
+      &--end {
+        margin-inline-start: auto;
+      }
+    }
+
+    &__button {
+      display: inline-flex;
+      gap: var(--space-2xs);
+      align-items: center;
+      justify-content: center;
+      min-width: 2.25rem;
+      min-height: 2.25rem;
+      padding: 0 var(--space-2xs);
+      border: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--color-text-secondary);
+      background: none;
+      transition:
+        color var(--duration-fast) ease,
+        background-color var(--duration-fast) ease;
+      cursor: pointer;
+
+      @include kit.hover {
+        color: var(--color-text-primary);
+        background: var(--color-bg-elevated);
+      }
+
+      &:focus-visible {
+        @include kit.focus-ring(var(--toolbar-accent), 0);
+      }
+
+      // On: tint plus a bar along the foot
+      &[aria-pressed="true"] {
+        color: var(--toolbar-accent);
+        background: color-mix(in srgb, var(--toolbar-accent) 12%, transparent);
+        box-shadow: inset 0 -2px var(--toolbar-accent);
+      }
+
+      &:disabled,
+      &[aria-disabled="true"] {
+        opacity: 50%;
+        cursor: not-allowed;
+      }
+
+      svg {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-toolbar__button[aria-pressed="true"] {
+      border-bottom: 3px solid Highlight;
+    }
+  }
+}

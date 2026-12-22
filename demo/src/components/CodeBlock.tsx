@@ -1,10 +1,7 @@
-import { highlight } from '../lib/highlight';
-
 import CopyButton from './CopyButton';
+import Highlighted from './Highlighted';
 
-import type { Grammar } from '../lib/highlight';
-
-export type CodeLanguage = 'html' | 'css' | 'scss' | 'js' | 'ts' | 'bash' | 'text';
+import type { CodeLanguage } from '../lib/highlight';
 
 interface CodeBlockProps {
   code: string;
@@ -12,16 +9,6 @@ interface CodeBlockProps {
   /** Short name shown in the header and used to label the copy button. */
   title?: string;
 }
-
-const GRAMMAR: Record<CodeLanguage, Grammar> = {
-  html: 'markup',
-  css: 'style',
-  scss: 'style',
-  js: 'script',
-  ts: 'script',
-  bash: 'none',
-  text: 'none',
-};
 
 function CodeBlock({ code, language = 'html', title }: CodeBlockProps) {
   const source = code.trim();
@@ -37,12 +24,7 @@ function CodeBlock({ code, language = 'html', title }: CodeBlockProps) {
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
       <pre className="site-code__pre" tabIndex={0} aria-label={`${name} code`}>
         <code>
-          {highlight(source, GRAMMAR[language]).map((token, index) => (
-            // eslint-disable-next-line @eslint-react/no-array-index-key -- tokens never reorder
-            <span key={index} className={`site-tok site-tok--${token.kind}`}>
-              {token.text}
-            </span>
-          ))}
+          <Highlighted code={source} language={language} />
         </code>
       </pre>
     </div>

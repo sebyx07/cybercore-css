@@ -55,47 +55,20 @@
   // Text with Glow
   // --------------------------------------------------------
 
-  // Base glow (cyan)
-  .cyber-text-glow {
-    color: var(--cyber-cyan-500);
-    text-shadow: var(--glow-text-cyan);
-
-    // BEM modifiers
-    &--magenta {
-      color: var(--cyber-magenta-500);
-      text-shadow: var(--glow-text-magenta);
-    }
-
-    &--yellow {
-      color: var(--cyber-yellow-500);
-      text-shadow: var(--glow-text-yellow);
-    }
-
-    &--green {
-      color: var(--cyber-green-500);
-      text-shadow: var(--glow-text-green);
-    }
-  }
-
-  // Alternative flat naming (keep for backwards compatibility)
+  // `.cyber-text-glow` is cyan. The flat names are kept for backwards
+  // compatibility.
+  .cyber-text-glow,
   .cyber-text-glow-cyan {
     color: var(--cyber-cyan-500);
     text-shadow: var(--glow-text-cyan);
   }
 
-  .cyber-text-glow-magenta {
-    color: var(--cyber-magenta-500);
-    text-shadow: var(--glow-text-magenta);
-  }
-
-  .cyber-text-glow-yellow {
-    color: var(--cyber-yellow-500);
-    text-shadow: var(--glow-text-yellow);
-  }
-
-  .cyber-text-glow-green {
-    color: var(--cyber-green-500);
-    text-shadow: var(--glow-text-green);
+  @each $hue in ("magenta", "yellow", "green") {
+    .cyber-text-glow--#{$hue},
+    .cyber-text-glow-#{$hue} {
+      color: var(--cyber-#{$hue}-500);
+      text-shadow: var(--glow-text-#{$hue});
+    }
   }
 
   // --------------------------------------------------------

@@ -3,28 +3,22 @@
 // .cyber-badge — angular status tag. `--pill` restores the round shape.
 // ============================================================
 
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
 @use "kit";
-
-// Reduced-motion overrides, shared by the media query and data-motion="reduce"
-@mixin -reduced-motion {
-  .cyber-badge,
-  .cyber-badge::after {
-    animation: none;
-  }
-}
 
 @layer components {
   .cyber-badge {
-    --badge-color: var(--color-accent, var(--cyber-cyan-500));
+    --badge-color: var(--color-accent);
     --badge-text: var(--badge-color);
-    --badge-bg: color-mix(in srgb, var(--badge-color) 14%, transparent);
+    --badge-bg: #{kit.tint(var(--badge-color), 14%)};
 
     // Frame wiring
-    --frame-cut: 6px;
+    --frame-cut: #{kit.cut(6px)};
     --frame-border-color: color-mix(in srgb, var(--badge-color) 75%, transparent);
     --frame-bg: var(--badge-bg);
 
-    @include kit.cut-frame;
+    @extend %cut-frame;
     @include kit.label-text(kit.$text-xs, 0.06em);
 
     display: inline-flex;
@@ -74,7 +68,7 @@
     // --------------------------------------------------------
 
     &--filled {
-      --badge-text: var(--color-text-on-accent, var(--cyber-void-500));
+      --badge-text: var(--color-text-on-accent);
       --badge-bg: var(--badge-color);
       --frame-border-color: var(--badge-color);
     }
@@ -105,7 +99,7 @@
     // --------------------------------------------------------
 
     &--sm {
-      --frame-cut: 4px;
+      --frame-cut: #{kit.cut(4px)};
 
       min-height: 1.25rem;
       padding: 0 var(--space-2xs);
@@ -113,7 +107,7 @@
     }
 
     &--lg {
-      --frame-cut: 8px;
+      --frame-cut: #{kit.cut(8px)};
 
       min-height: 2rem;
       padding: var(--space-3xs) var(--space-sm);
@@ -201,16 +195,17 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    @include -reduced-motion;
+  .cyber-badge {
+    @include cyber.when-reduced-motion {
+      &,
+      &::after {
+        animation: none;
+      }
+    }
   }
 
-  [data-motion="reduce"] {
-    @include -reduced-motion;
-  }
-
-  @media (prefers-contrast: more) {
-    .cyber-badge {
+  .cyber-badge {
+    @include cyber.when-more-contrast {
       --frame-border-color: var(--badge-color);
     }
   }

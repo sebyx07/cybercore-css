@@ -1,0 +1,146 @@
+// Reduced motion and high contrast can be asked for in three ways: by the system (a media query),
+// or with data-motion="reduce" / data-contrast="high" on an ancestor or on the element itself. This
+// file resolves the cascade of every module for all three, so a rule that stops the wrong element,
+// loses to a more specific one or misses one of the ways fails here.
+import { join } from 'node:path';
+
+import postcss from 'postcss';
+import * as sass from 'sass';
+import { describe, expect, it } from 'vitest';
+
+import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
+import { compounds, conditions, specificity, withBase } from './css-selectors';
+
+const { modules: MODULES } = readManifest();
+const compile = (module: string) =>
+  postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
+
+const ATTRIBUTE_FORM = /^:is\(\[(data-\w+=\w+)\], ?\[\1\] \*\)$/;
+
+type Way = 'system' | 'ancestor' | 'element';
+
+/** Whether `selector` matches the element (and pseudo-element) that `subject` was written for. */
+function matches(selector: string, subject: string, attribute: string, way: Way): boolean {
+  const around = compounds(subject).map(withBase);
+  const element = around.at(-1) ?? [];
+  const blocks = around.flat().flatMap((name) => /^(\.[\w-]+?)__/.exec(name)?.[1] ?? []);
+  const ancestors = [...around.slice(0, -1).flat(), ...blocks];
+  const has = (where: string[], here: Way) => (simple: string) =>
+    ATTRIBUTE_FORM.exec(simple)?.[1] === attribute
+      ? way !== 'system'
+      : simple === `[${attribute}]`
+        ? way === here
+        : where.includes(simple);
+  const all = compounds(selector);
+  const last = all.at(-1) ?? [];
+  const pseudo = (simple: string[]) => simple.find((name) => name.startsWith('::'));
+  return (
+    pseudo(last) === pseudo(element) &&
+    last.every(has(element, 'element')) &&
+    all.slice(0, -1).every((compound) => compound.every(has(ancestors, 'ancestor')))
+  );
+}
+
+/** The value of `prop` that wins on the element `subject` was written for. */
+function winner(root: postcss.Root, prop: string, subject: string, way: Way): string | undefined {
+  let best = -1;
+  let value: string | undefined;
+  root.walkDecls(prop, (decl) => {
+    const rule = decl.parent as postcss.Rule;
+    const asked = conditions(rule).filter((name) => /reduced-motion|print/.test(name));
+    if (asked.includes('@media print')) return;
+    if (asked.length > 0 && asked.some((name) => name.includes('reduce)') !== (way === 'system')))
+      return;
+    for (const selector of rule.selectors) {
+      if (!matches(selector, subject, 'data-motion=reduce', way)) continue;
+      if (specificity(selector) >= best) [best, value] = [specificity(selector), decl.value];
+    }
+  });
+  return value;
+}
+
+describe.each(MODULES)('%s', (module) => {
+  const root = compile(module);
+
+  it('stops its own animations, whichever way reduced motion is asked for', () => {
+    // A loader may fade instead of moving, so that "working" still shows
+    const fades = new Set<string>();
+    root.walkAtRules('keyframes', (frames) => {
+      const props = new Set<string>();
+      frames.walkDecls((decl) => void props.add(decl.prop));
+      if ([...props].join() === 'opacity') fades.add(frames.params);
+    });
+    const allowed = (value = '') =>
+      value === 'none' || (fades.has(value.split(' ')[0] ?? '') && value.includes('breathe'));
+
+    const moving: string[] = [];
+    root.walkDecls('animation', (decl) => {
+      // Timed by a duration token: instant already
+      if (decl.value === 'none' || decl.value.includes('--duration-')) return;
+      const rule = decl.parent as postcss.Rule;
+      if (conditions(rule).some((name) => name.includes('reduce)'))) return;
+      for (const subject of rule.selectors) {
+        if (subject.includes('data-motion')) continue;
+        for (const way of ['system', 'ancestor', 'element'] as const) {
+          const value = winner(root, 'animation', subject, way);
+          if (value !== undefined && !allowed(value)) moving.push(`${subject}, ${way}: ${value}`);
+        }
+      }
+    });
+    expect(moving).toEqual([]);
+  });
+
+  it('times its transitions with the duration tokens, which are 0 under reduced motion', () => {
+    root.walkDecls(/^transition(-duration)?$/, (decl) => {
+      const rule = decl.parent as postcss.Rule;
+      // cyber-duration-300 and friends: one rule at the end of the module stops them
+      if (module === 'utilities/transitions' && /^\.cyber-duration-\d/.test(rule.selector)) return;
+      expect(decl.value, rule.selector).not.toMatch(/(?<![\w-])(?!0m?s)[\d.]+m?s\b/);
+    });
+  });
+
+  it('raises contrast for data-contrast="high" exactly as for the system setting', () => {
+    const system = new Map<string, string>();
+    const attribute = new Map<string, string>();
+    root.walkRules((rule) => {
+      const declarations = rule.nodes.map(String).join('; ');
+      for (const selector of rule.selectors) {
+        if (conditions(rule).some((name) => name.includes('prefers-contrast'))) {
+          system.set(selector, declarations);
+        } else if (selector.includes('data-contrast=high')) {
+          const [form = ''] =
+            /:is\(\[data-contrast=high\], \[data-contrast=high\] \*\)/.exec(selector) ?? [];
+          attribute.set(selector.replace(form, ''), declarations);
+        }
+      }
+    });
+    expect(Object.fromEntries(attribute)).toEqual(Object.fromEntries(system));
+  });
+});
+
+describe('themes/motion', () => {
+  const root = compile('themes/motion');
+  const rules = (prop: string, value: string) => {
+    const found: string[] = [];
+    root.walkDecls(prop, (decl) => {
+      if (decl.value !== value) return;
+      const rule = decl.parent as postcss.Rule;
+      const system = conditions(rule).join() === '@media (prefers-reduced-motion: reduce)';
+      found.push(...rule.selectors.map((selector) => (system ? `system ${selector}` : selector)));
+    });
+    return found;
+  };
+
+  it('keeps transitions instant when a page sets the duration tokens itself', () => {
+    // Such a page does it unlayered, which outranks the 0ms in the theme layer
+    const zeroed = rules('transition-duration', '0s');
+    const every = ['*', '*::before', '*::after', '*::backdrop'];
+    expect(zeroed.sort()).toEqual(
+      [
+        ...every.map((selector) => `system ${selector}`),
+        '[data-motion=reduce]',
+        ...every.map((selector) => `[data-motion=reduce] ${selector}`),
+      ].sort()
+    );
+  });
+});

@@ -12,7 +12,7 @@
 
 // Layer order, then tokens. Themes follow the tokens they override.
 $core: ("core/layers", "core/variables");
-$themes: ("themes/accents", "themes/contrast", "themes/motion");
+$themes: ("themes/accents", "themes/contrast", "themes/motion", "themes/print");
 $base: ("core/reset", "core/base", "core/typography");
 $components: (
   "components/buttons",
@@ -32,17 +32,44 @@ $components: (
   "components/modal",
   "components/dropdown",
   "components/tooltip",
+  "components/drawer",
+  "components/popover",
+  "components/command",
+  "components/stepper",
+  "components/sidebar",
+  "components/toolbar",
+  "components/segmented",
+  "components/app",
   "components/terminal",
   "components/hud",
   "components/spinner",
-  "components/skeleton"
+  "components/skeleton",
+  "components/avatar",
+  "components/chip",
+  "components/kbd",
+  "components/list",
+  "components/dl",
+  "components/timeline",
+  "components/code",
+  "components/meter",
+  "components/rating",
+  "components/file",
+  "components/empty",
+  "components/carousel"
 );
 $effects: (
   "effects/noise",
   "effects/scanlines",
   "effects/glitch",
   "effects/neon-border",
-  "effects/datastream"
+  "effects/datastream",
+  "effects/beam",
+  "effects/reveal",
+  "effects/marquee",
+  "effects/typing",
+  "effects/hologram",
+  "effects/grid-floor",
+  "effects/crt"
 );
 
 // Later utilities win over earlier ones in the same layer.
@@ -70,6 +97,10 @@ $utilities: (
 // Shipped as Sass source only, left out of the default bundle to keep the
 // CDN build small: `@use "cybercore-css/scss/utilities/position";`
 $sass-only: (
+  "effects/typing",
+  "effects/hologram",
+  "effects/grid-floor",
+  "effects/crt",
   "utilities/position",
   "utilities/sizing",
   "utilities/layout",

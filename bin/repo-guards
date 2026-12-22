@@ -90,7 +90,7 @@ Or, when the change is meant, change the same text in bin/repo-guards."
 }
 pin image scripts/visual.sh --pull
 pin_script build:demo build:demo 'vite build --config demo/vite.config.ts'
-pin_script build:css build:css 'node scripts/build-css.ts'
+pin_script build:css build:css 'node scripts/build-css.ts && node scripts/build-artifacts.ts'
 pin_script check:size check:size 'node scripts/check-size.ts'
 pin_script check:package check:package 'node scripts/check-package.ts'
 pin_script test test 'vitest run'
