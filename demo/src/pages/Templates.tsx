@@ -3,7 +3,6 @@ import templates from 'virtual:cybercore-templates';
 
 import CopyButton from '../components/CopyButton';
 import TemplateFrame from '../components/TemplateFrame';
-import { PENDING } from '../site';
 
 function Templates() {
   return (
@@ -47,11 +46,7 @@ function Templates() {
                 >
                   Open
                 </Link>
-                <CopyButton
-                  text={template.html}
-                  label={`Copy HTML of ${template.name}`}
-                  pending={PENDING}
-                />
+                <CopyButton text={template.html} label={`Copy HTML of ${template.name}`} />
               </div>
             </div>
           </li>

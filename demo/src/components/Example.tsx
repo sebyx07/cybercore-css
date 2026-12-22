@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { auditSnippet } from '../lib/meta';
-import { PENDING, SITE_URL } from '../site';
+import { SITE_URL } from '../site';
 
 import CodeBlock from './CodeBlock';
 import PageFallback from './PageFallback';
@@ -16,8 +16,6 @@ interface ExampleProps {
   example: ExampleData;
   /** Heading level of the example title. */
   as?: 'h2' | 'h3';
-  /** Why its code does not work yet. */
-  pending?: string;
 }
 
 /**
@@ -25,7 +23,7 @@ interface ExampleProps {
  * the code below it is what produced what the reader sees. Pictures of this
  * site get their full address there, so a copy shows them too.
  */
-function Example({ example, as: Heading = 'h3', pending }: ExampleProps) {
+function Example({ example, as: Heading = 'h3' }: ExampleProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const { html, js } = example;
@@ -73,7 +71,7 @@ function Example({ example, as: Heading = 'h3', pending }: ExampleProps) {
       )}
       {editing ? (
         <Suspense fallback={<PageFallback />}>
-          <Playground example={example} draft={draft} onDraft={setDraft} pending={pending} />
+          <Playground example={example} draft={draft} onDraft={setDraft} />
         </Suspense>
       ) : (
         <div
@@ -92,11 +90,11 @@ function Example({ example, as: Heading = 'h3', pending }: ExampleProps) {
               <code>dist/modules/{id}.min.css</code>
             </span>
           ))}{' '}
-          next to it.{!pending && PENDING && ` ${PENDING}`}
+          next to it.
         </p>
       )}
-      {!editing && <CodeBlock code={code} language="html" title="HTML" pending={pending} />}
-      {!editing && js && <CodeBlock code={js} language="js" title="JavaScript" pending={pending} />}
+      {!editing && <CodeBlock code={code} language="html" title="HTML" />}
+      {!editing && js && <CodeBlock code={js} language="js" title="JavaScript" />}
     </section>
   );
 }

@@ -7,7 +7,7 @@ import CodeBlock from '../components/CodeBlock';
 import CopyButton from '../components/CopyButton';
 import RichText from '../components/RichText';
 import TemplateFrame, { standaloneUrl } from '../components/TemplateFrame';
-import { PENDING, REPO_URL } from '../site';
+import { REPO_URL } from '../site';
 
 import NotFound from './NotFound';
 
@@ -43,7 +43,6 @@ function TemplatePage() {
             label={`Copy HTML of ${template.name}`}
             idle="Copy HTML"
             className="cyber-btn--filled"
-            pending={PENDING}
           />
           <a className="cyber-btn cyber-btn--sm" href={standaloneUrl(template.slug)}>
             Open full page
@@ -119,12 +118,7 @@ function TemplatePage() {
         <h2 className="site-section__title" id="code-title">
           The whole file
         </h2>
-        <CodeBlock
-          code={template.html}
-          language="html"
-          title={`${template.slug}.html`}
-          pending={PENDING}
-        />
+        <CodeBlock code={template.html} language="html" title={`${template.slug}.html`} />
       </section>
 
       {next && (

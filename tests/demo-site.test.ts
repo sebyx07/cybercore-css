@@ -14,7 +14,6 @@ import {
 import { heroData } from '../demo/src/data/site-data';
 import { TEMPLATE_LIST } from '../demo/src/data/template-list';
 import { TEMPLATES, templateSource } from '../demo/src/data/templates';
-import { MODULES_SINCE_1_0, THEMES_SINCE_1_0 } from '../demo/src/data/unreleased';
 import { WHATS_NEW } from '../demo/src/data/whats-new';
 import { highlight } from '../demo/src/lib/highlight';
 import {
@@ -22,7 +21,6 @@ import {
   parseFrameMessage,
   previewDocument,
 } from '../demo/src/lib/preview-document';
-import { pendingNote } from '../demo/src/lib/release';
 import { search } from '../demo/src/lib/search';
 import { classesIn } from '../demo/src/lib/snippet-classes';
 import { FONTS_SNIPPET } from '../demo/src/site';
@@ -292,24 +290,6 @@ describe('module pages', () => {
     expect(selectorOf('effects/beam', '--beam-angle')).toBeUndefined();
     // The meter changes this theme token in forced colours.
     expect(selectorOf('components/meter', '--color-danger')).toBeUndefined();
-  });
-});
-
-describe('what waits for the 1.0 release', () => {
-  // By number: 0.10 is older than 1.0, 10.0 is not.
-  it.each(['0.4.0', '0.10.3', '0.99.0'])('has a note while npm serves %s', (version) => {
-    expect(pendingNote(version)).toBe('Needs version 1.0, which is not on npm yet.');
-  });
-
-  it.each(['1.0.0', '1.2.3', '10.0.0'])('has none once npm serves %s', (version) => {
-    expect(pendingNote(version)).toBeUndefined();
-  });
-
-  it('names modules and themes that exist', () => {
-    const modules = meta.modules.map(({ id }) => id);
-    expect(modules).toEqual(expect.arrayContaining([...MODULES_SINCE_1_0]));
-    const themes = meta.themes.map(({ name }) => name);
-    expect(themes).toEqual(expect.arrayContaining([...THEMES_SINCE_1_0]));
   });
 });
 
