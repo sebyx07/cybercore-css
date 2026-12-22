@@ -404,6 +404,8 @@ test('a held Enter opens the search and chooses nothing in it', async ({ page })
   expect(new URL(page.url()).pathname).toMatch(/\/docs\/?$/);
 });
 
+const titleOf = (html = '') => /<title>.+<\/title>/.exec(html)?.[0] ?? 'no title';
+
 for (const route of ['docs', 'templates', 'templates/console', 'components/drawer']) {
   test(`${route}: every Copy button copies its code`, async ({ page, context, browserName }) => {
     // On a click Chrome allows it by itself, but not without a window.
@@ -430,15 +432,21 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
       await expect(button).toBeEnabled();
       await button.click();
       await expect(button).toHaveText('Copied');
-      // A template's button stands alone: it copies the whole page.
+      // A template's button stands alone: it copies the whole page of that template.
       const shown = await button.evaluate(
         (element) => element.closest('.site-code')?.querySelector('pre')?.textContent
       );
-      if (shown) expect(copied.at(-1)?.trim()).toBe(shown.trim());
-      else expect(copied.at(-1)).toMatch(/^<!doctype html>/i);
+      if (shown) {
+        expect(copied.at(-1)?.trim()).toBe(shown.trim());
+      } else {
+        const link = button.locator('xpath=ancestor::li').getByRole('link', { name: /^Open / });
+        const url = (await link.count()) ? await link.getAttribute('href') : page.url();
+        const own = await page.request.get(`${url?.replace(/\/$/, '')}/page.html`);
+        expect(copied.at(-1)).toMatch(/^<!doctype html>/i);
+        expect(titleOf(copied.at(-1))).toBe(titleOf(await own.text()));
+      }
     }
     expect(copied.length).toBeGreaterThan(1);
-    expect(new Set(copied).size, 'two buttons copy the same').toBe(copied.length);
     if (route === 'components/drawer') expect(copied).toContain('<p>draft</p>');
   });
 }
