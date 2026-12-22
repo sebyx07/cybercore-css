@@ -53,6 +53,7 @@ function Frame({
   theme,
 }: PreviewFrameProps & { onSilence: () => void }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const sentRef = useRef(0);
   const [port, setPort] = useState<MessagePort | null>(null);
   const [height, setHeight] = useState(0);
   const [loads, setLoads] = useState(0);
@@ -89,13 +90,16 @@ function Frame({
   // Again after each load: the frame may have gone elsewhere after its last answer.
   useEffect(() => {
     if (!port) return;
+    const id = ++sentRef.current;
     const timer = window.setTimeout(onSilence, ANSWER_WITHIN);
     const onAnswer = (event: MessageEvent<unknown>) => {
-      if (parseFrameMessage(event.data)?.type === 'shown') window.clearTimeout(timer);
+      const message = parseFrameMessage(event.data);
+      // The answer to an earlier content can come late, when the frame has already gone.
+      if (message?.type === 'shown' && message.id === id) window.clearTimeout(timer);
     };
     port.addEventListener('message', onAnswer);
     const content: PreviewContent = { html, css, js, fonts, theme };
-    port.postMessage(content);
+    port.postMessage({ id, ...content });
     return () => {
       window.clearTimeout(timer);
       port.removeEventListener('message', onAnswer);
