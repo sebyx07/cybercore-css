@@ -404,6 +404,10 @@ test('a held Enter opens the search and chooses nothing in it', async ({ page })
   expect(new URL(page.url()).pathname).toMatch(/\/docs\/?$/);
 });
 
+// Title and body. The heads differ: the copy loads the framework from the CDN, the page from the site.
+const pageOf = (html = '') =>
+  [/<title>.+<\/title>/, /<body[^]+<\/body>/].map((part) => part.exec(html)?.[0]);
+
 for (const route of ['docs', 'templates', 'templates/console', 'components/drawer']) {
   test(`${route}: every Copy button copies its code`, async ({ page, context, browserName }) => {
     // On a click Chrome allows it by itself, but not without a window.
@@ -417,22 +421,37 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
         await (window as unknown as { tell: (text: string) => Promise<void> }).tell(text);
       };
     });
-    // The editor has buttons of its own.
-    await (route === 'components/drawer' ? edit(page, route) : page.goto(`./${route}`));
+    // The editor has buttons of its own. They copy the draft, not the example it began with.
+    if (route === 'components/drawer') {
+      await edit(page, route);
+      await page.getByLabel('Edit HTML').fill('<p>draft</p>');
+    } else {
+      await page.goto(`./${route}`);
+    }
     const buttons = page.getByRole('main').getByRole('button', { name: /^Copy / });
     await expect(buttons.first()).toBeVisible();
     for (const button of await buttons.all()) {
       await expect(button).toBeEnabled();
       await button.click();
       await expect(button).toHaveText('Copied');
-      // A template's button stands alone: it copies the whole page.
+      // A template's button stands alone: it copies the whole page of that template.
       const shown = await button.evaluate(
         (element) => element.closest('.site-code')?.querySelector('pre')?.textContent
       );
-      if (shown) expect(copied.at(-1)?.trim()).toBe(shown.trim());
-      else expect(copied.at(-1)).toMatch(/^<!doctype html>/i);
+      if (shown) {
+        expect(copied.at(-1)?.trim()).toBe(shown.trim());
+      } else {
+        const link = button.locator('xpath=ancestor::li').getByRole('link', { name: /^Open / });
+        const url = (await link.count()) ? await link.getAttribute('href') : page.url();
+        const own = await page.request.get(`${url?.replace(/\/$/, '')}/page.html`);
+        expect(copied.at(-1)).toMatch(/^<!doctype html>/i);
+        expect(own.ok()).toBe(true);
+        expect(pageOf(copied.at(-1))).toEqual(pageOf(await own.text()));
+        expect(pageOf(copied.at(-1))).not.toContain(undefined);
+      }
     }
     expect(copied.length).toBeGreaterThan(1);
+    if (route === 'components/drawer') expect(copied).toContain('<p>draft</p>');
   });
 }
 
