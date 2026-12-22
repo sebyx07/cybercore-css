@@ -150,14 +150,16 @@ test('a late answer to an earlier edit does not pass for one to the next', async
   await page.route('https://elsewhere.test/never', () => {});
   const preview = await edit(page, 'components/avatar');
   const editor = page.getByLabel('Edit HTML');
-  await editor.fill(`<p id="ready">ready</p><img src="data:," onerror="port.onmessage = () => {
+  await editor.fill(`<img src="data:," onerror="port.onmessage = () => {
     post({ type: 'shown', id: 0 });
     location = 'https://elsewhere.test/';
-  }">`);
-  await expect(preview.locator('#ready')).toBeVisible();
-  await page.waitForTimeout(200); // the image has failed by then
+  }; this.id = 'armed'">`);
+  await expect(preview.locator('#armed')).toBeAttached();
+  const frame = page.locator('iframe[title^="Live preview"]').first();
+  await frame.evaluate((element) => (element.dataset.first = ''));
   await editor.fill('<p id="draft">draft</p>');
   await expect(preview.locator('#draft')).toBeVisible();
+  await expect(frame).not.toHaveAttribute('data-first'); // a new one, not an answer after all
 });
 
 test('a preview that leaves by itself is not opened over and over', async ({ page }) => {
