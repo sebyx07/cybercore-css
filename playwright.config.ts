@@ -66,10 +66,11 @@ export default defineConfig({
       animations: 'disabled',
       caret: 'hide',
       scale: 'css',
-      // The pinned image renders byte for byte the same. A ratio would not do: 0.1% of a tall page
-      // is a whole sentence, and --update-snapshots leaves a baseline alone that is within it.
+      // Runs in the pinned image differ by up to 270 pixels, on a few pages. A ratio would not do:
+      // 0.1% of a tall page is a whole sentence, and --update-snapshots leaves a baseline alone
+      // that is within it.
       threshold: 0.01,
-      maxDiffPixels: 50,
+      maxDiffPixels: 600,
     },
   },
 });
