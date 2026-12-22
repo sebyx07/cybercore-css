@@ -417,8 +417,13 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
         await (window as unknown as { tell: (text: string) => Promise<void> }).tell(text);
       };
     });
-    // The editor has buttons of its own.
-    await (route === 'components/drawer' ? edit(page, route) : page.goto(`./${route}`));
+    // The editor has buttons of its own. They copy the draft, not the example it began with.
+    if (route === 'components/drawer') {
+      await edit(page, route);
+      await page.getByLabel('Edit HTML').fill('<p>draft</p>');
+    } else {
+      await page.goto(`./${route}`);
+    }
     const buttons = page.getByRole('main').getByRole('button', { name: /^Copy / });
     await expect(buttons.first()).toBeVisible();
     for (const button of await buttons.all()) {
@@ -433,6 +438,8 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
       else expect(copied.at(-1)).toMatch(/^<!doctype html>/i);
     }
     expect(copied.length).toBeGreaterThan(1);
+    expect(new Set(copied).size, 'two buttons copy the same').toBe(copied.length);
+    if (route === 'components/drawer') expect(copied).toContain('<p>draft</p>');
   });
 }
 
