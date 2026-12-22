@@ -23,6 +23,7 @@ const FULL_STEPS = [
   'scripts/visual.sh --pull',
   'bun run --silent build:demo',
   'bun run --silent test:visual',
+  'bun run --silent test:behaviour',
   'bun run --silent build:css',
   'bun run --silent check:size',
   'bun run --silent check:package',
@@ -198,7 +199,7 @@ fi`;
   it('fails when a step fails, whichever it is, and says how to rerun it', () => {
     // Every step that can start fails; the ones that need them cannot start.
     const { status, stdout } = runGate([], { hook: 'exit 42' });
-    const blocked = ['test:visual', 'check:size', 'check:package'];
+    const blocked = ['test:visual', 'test:behaviour', 'check:size', 'check:package'];
     const failing = FULL_STEPS.filter((step) => !blocked.some((name) => step.endsWith(name)));
     expect(status).toBe(1);
     expect(stdout).toContain(
@@ -213,7 +214,7 @@ fi`;
   });
 
   it('fails when only the last step of a chain fails', () => {
-    for (const fail of ['test:visual', 'check:package']) {
+    for (const fail of ['test:visual', 'test:behaviour', 'check:package']) {
       const { status, stdout } = runGate([], { fail });
       expect(status).toBe(1);
       expect(stdout).toContain('FAILED (1 failed, 0 not run)');
@@ -225,8 +226,9 @@ fi`;
     const { status, stdout, calls } = runGate([], { fail: 'build:demo' });
     expect(status).toBe(1);
     expect(stdout).toContain('visual: not run because build:demo did not pass');
+    expect(stdout).toContain('behaviour: not run because build:demo did not pass');
     expect(withoutDocker(calls).sort()).toEqual(
-      FULL_STEPS.filter((step) => !step.endsWith('test:visual')).sort()
+      FULL_STEPS.filter((step) => !/test:(visual|behaviour)$/.test(step)).sort()
     );
   });
 
@@ -361,6 +363,11 @@ describe('bin/check, the smaller tiers', () => {
     expect(withoutDocker(runGate(['--shard', 'visual']).calls).sort()).toEqual([
       'bun run --silent build:demo',
       'bun run --silent test:visual',
+      'scripts/visual.sh --pull',
+    ]);
+    expect(withoutDocker(runGate(['--shard', 'behaviour']).calls).sort()).toEqual([
+      'bun run --silent build:demo',
+      'bun run --silent test:behaviour',
       'scripts/visual.sh --pull',
     ]);
   });

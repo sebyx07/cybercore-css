@@ -99,7 +99,8 @@ pin_script typecheck typecheck 'tsc -p tsconfig.json && tsc -p demo/tsconfig.jso
 pin_script format:check format:check 'prettier --check \"**/*.{ts,tsx,js,mjs,scss,json,md,yml,yaml}\"'
 pin_script lint:css lint:css 'stylelint \"src/scss/**/*.scss\"'
 pin_script validate:icons validate:icons 'tsx scripts/validate-icons.ts'
-pin_script visual test:visual 'scripts/visual.sh'
+pin_script visual test:visual 'scripts/visual.sh pages'
+pin_script behaviour test:behaviour 'scripts/visual.sh behaviour'
 pin docs bin/docs-check
 pin guards bin/repo-guards
 pin audit bun audit --audit-level=low
@@ -138,8 +139,8 @@ if [ -f "$ci" ]; then
     fail "the shards in $ci do not add up to the full gate; not run: $missing" "The matrix 'shard: [...]' must name every shard of 'bin/check --list'."
 
   # Nothing may skip or forgive a shard: every condition in the file, with the job or step it is on,
-  # must be one of these, and each of these must be there. On a docs-only change the visual job does
-  # nothing. That takes an explicit 'false': an empty or failed detection runs the gate. Without
+  # must be one of these, and each of these must be there. On a docs-only change the two jobs with
+  # browser tests do nothing. That takes an explicit 'false': an empty or failed detection runs the gate. Without
   # always(), CI OK would be skipped after a failure, and GitHub counts a skipped check as passed.
   conditions="$(uncommented "$ci" | sed -n '/^jobs:/,$p' | awk '
     /^  [^ ]/ { owner = $1; sub(/:$/, "", owner) }
@@ -148,12 +149,12 @@ if [ -f "$ci" ]; then
       sub(/^ *(- )?/, ""); print owner " | " $0
     }' | LC_ALL=C sort)"
   allowed="$(LC_ALL=C sort <<TXT
-Is this change docs only? | if: matrix.shard == 'visual'
+Is this change docs only? | if: matrix.shard == 'visual' || matrix.shard == 'behaviour'
 Set up bun | if: steps.changes.outputs.code != 'false'
 Set up Node | if: steps.changes.outputs.code != 'false'
 Install dependencies | if: steps.changes.outputs.code != 'false'
 Gate | if: steps.changes.outputs.code != 'false'
-Upload the report (diffs) on failure | if: failure() && matrix.shard == 'visual'
+Upload the report (diffs) on failure | if: failure() && (matrix.shard == 'visual' || matrix.shard == 'behaviour')
 ci-ok | if: always()
 TXT
 )"

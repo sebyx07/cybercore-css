@@ -42,7 +42,7 @@ Tests assert that rules exist, not how they look. After `bin/check`:
 
 1. `bin/dev --detach`, open the changed component's page with the browser tools at 1440 and 390 wide.
 2. Hand it to the `visual-a11y-reviewer` agent (contrast, focus, keyboard, reduced motion); fix every finding in one batch; recapture.
-3. The full `bin/check` already runs visual regression in the pinned Playwright image CI uses. To rerun it separately, use `bun run build:demo && bun run test:visual` (requires Docker). A page with no baseline fails. Re-render a baseline only for an intended change (`bun run test:visual:update`) and say so in the pull request.
+3. The full `bin/check` already runs visual regression in the pinned Playwright image CI uses. To rerun it separately, use `bun run build:demo && bun run test:visual` for the screenshots and `bun run test:behaviour` for the behaviour tests (both require Docker). A page with no baseline fails. Re-render a baseline only for an intended change (`bun run test:visual:update`) and say so in the pull request.
 4. `bin/stop`.
 
 A style that does not apply is almost always the cascade: the rule is in the wrong `@layer`, or the demo's own CSS outranks it. Check the computed style and the layer before raising specificity.

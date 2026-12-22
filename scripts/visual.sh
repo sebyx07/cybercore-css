@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Visual regression in a pinned Playwright image, so the baselines in
 # tests/visual/__snapshots__/ match on every machine and in CI, which runs this same script
-# (bin/check --shard visual). Build the demo first.
+# (bin/check --shard visual and --shard behaviour). Build the demo first.
 #
-#   bun run build:demo && scripts/visual.sh                      compare against the baselines
+#   bun run build:demo && scripts/visual.sh                      everything
+#   bun run build:demo && scripts/visual.sh pages                only the screenshots and axe
+#   bun run build:demo && scripts/visual.sh behaviour            only the behaviour tests, two engines
 #   bun run build:demo && scripts/visual.sh --update-snapshots   accept the new rendering
 #   scripts/visual.sh --pull                                     only fetch the image (1 GB, once)
 #   scripts/visual.sh --has-image                                exit 0 when it is already here
@@ -26,9 +28,18 @@ case "${1:-}" in
     ;;
 esac
 
+# The halves of the suite. bin/check runs them at the same time: on one machine they share the cores,
+# in CI each has a machine of its own.
+run=all
+case "${1:-}" in
+  pages) run=pages; shift; set -- --project=pages "$@" ;;
+  behaviour) run=behaviour; shift; set -- --project=behaviour --project=webkit "$@" ;;
+esac
+if [ "$run" != all ] && [ -z "${CI:-}" ]; then set -- "$@" --workers=50%; fi
+
 [ -f demo/dist/index.html ] || { echo "demo/dist is missing: run bun run build:demo first" >&2; exit 1; }
 
 exec docker run --rm --ipc=host --init \
-  --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=1 \
+  --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=1 -e VISUAL_RUN="$run" \
   -v "$PWD:/work" -w /work \
   "$IMAGE" node_modules/.bin/playwright test "$@"
