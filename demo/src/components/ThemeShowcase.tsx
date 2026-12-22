@@ -1,5 +1,7 @@
+import { THEMES_SINCE_1_0 } from '../data/unreleased';
 import { titleCase } from '../lib/format';
 import { DEFAULT_THEME, THEMES, useTheme } from '../lib/theme';
+import { PENDING } from '../site';
 
 import CodeBlock from './CodeBlock';
 
@@ -50,7 +52,12 @@ function ThemeShowcase({ swatches }: { swatches: string[] }) {
         </ul>
       </div>
       {hasThemes ? (
-        <CodeBlock code={themeSnippet(theme)} language="html" title="HTML" />
+        <CodeBlock
+          code={themeSnippet(theme)}
+          language="html"
+          title="HTML"
+          pending={THEMES_SINCE_1_0.has(theme) ? PENDING : undefined}
+        />
       ) : (
         <CodeBlock code={OVERRIDE_SNIPPET} language="css" title="CSS" />
       )}

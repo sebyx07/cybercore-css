@@ -266,9 +266,9 @@ describe('the hidden attribute', () => {
       const rule = decl.parent as postcss.Rule;
       if (decl.value === 'none') hiding.push({ selector: rule.selector, layer: layerOf(rule) });
     });
-    // `until-found` is laid out by the browser, which has to be able to show it
+    // `until-found`, in any case, is laid out by the browser, which has to be able to show it
     expect(hiding).toEqual([
-      { selector: '[hidden]:not([hidden=until-found])', layer: 'utilities' },
+      { selector: '[hidden]:not([hidden=until-found i])', layer: 'utilities' },
     ]);
     const shown: string[] = [];
     for (const module of MODULES.filter((name) => name.startsWith('utilities/'))) {
@@ -347,6 +347,19 @@ describe('long words', () => {
     ['components/file', '.cyber-file-zone'],
   ])('%s: keep the words of %s whole', (module, selector) => {
     expect(styleOfSelector(module, selector)).not.toHaveProperty('overflow-wrap');
+  });
+
+  it('break a file name in the header of a code block, and not the button beside it', () => {
+    // Every other element breaks "anywhere" with the header: the first one may be the title
+    const kept = '.cyber-code__header > :is(button, :only-child, * + *)';
+    expect(styleOfSelector('components/code', kept)).toEqual({
+      'max-width': '100%', // the most the longest word may ask for
+      'overflow-wrap': 'break-word',
+    });
+    rootOf('components/code').walkDecls('overflow-wrap', (decl) => {
+      const { selector } = decl.parent as postcss.Rule;
+      expect(decl.value, selector).toBe(selector === kept ? 'break-word' : 'anywhere');
+    });
   });
 
   it('fold a segmented option when even a row of its own is too narrow', () => {
@@ -524,17 +537,15 @@ describe('the cut-corner frame', () => {
 });
 
 describe('the tooltip', () => {
-  // Chrome cancels the transitions of a bubble whose host changes its z-index in the same moment, so
-  // `transitionend` never came under reduced motion. A plain wrapper is no stacking context: its
-  // bubble is over the next element anyway.
-  it('raises its host, but not the <span> around a button and its bubble', () => {
+  it('raises its host over an open menu further down the page, and under a sticky bar', () => {
     const raised: string[] = [];
-    rootOf('components/tooltip').walkDecls('z-index', (decl) => {
-      const { selector } = decl.parent as postcss.Rule;
-      if (decl.value.startsWith('var(--z-dropdown')) raised.push(selector);
+    rootOf('components/tooltip').walkDecls('z-index', ({ value, parent }) => {
+      if (value.includes('--z-dropdown'))
+        raised.push(`${(parent as postcss.Rule).selector} ${value}`);
     });
-    expect(raised).toHaveLength(1);
-    expect(raised[0]).toContain(':is([data-tooltip], :not(span)):is(:hover');
+    expect(raised).toEqual([
+      '.cyber-tooltip:is(:hover, :focus-visible, :focus-within) calc(var(--z-dropdown, 50) + 1)',
+    ]);
   });
 });
 

@@ -76,14 +76,14 @@
   @keyframes cyber-glow-pulse {
     0%,
     100% {
-      box-shadow: 0 0 5px currentcolor;
+      box-shadow: 0 0 calc(5px * var(--glow-intensity, 1)) currentcolor;
       filter: brightness(1);
     }
 
     50% {
       box-shadow:
-        0 0 20px currentcolor,
-        0 0 40px currentcolor;
+        0 0 calc(20px * var(--glow-intensity, 1)) currentcolor,
+        0 0 calc(40px * var(--glow-intensity, 1)) currentcolor;
       filter: brightness(1.2);
     }
   }

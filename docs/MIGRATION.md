@@ -32,6 +32,7 @@ No class or token is renamed or removed, and the layer order and the supported b
 
 - Field and terminal prompts, table scroll shadows, skeletons, `cyber-datastream` and the glitch heading follow `data-theme`. They stayed cyan in 0.4.
 - `--scanline-opacity` and `--noise-opacity` now work. High contrast sets both to 0, so it hides these overlays.
+- `--glow-intensity` now reaches every component. If you set it, or use high contrast, glows of cards, dialogs, inputs and others get smaller too.
 - `data-motion="reduce"` and `data-contrast="high"` also work on the element that carries them, not only on what is inside it. Reduced motion stops the hover glitch too.
 - `--font-orbitron` sets the font of `cyber-stat__value` and `cyber-nav__brand`. They named the font directly in 0.4.
 
@@ -45,7 +46,7 @@ Muted, magenta and scarlet text now reach 4.5:1 on every surface, and the edges 
 - `--color-success-soft`, `--color-warning-soft`, `--color-danger-soft`, `--color-info-soft` and `--color-accent-soft` are opaque: 13% of the hue mixed into `--color-bg-primary`. If you lay one over a picture or another surface, use `color-mix(in srgb, var(--color-danger) 13%, transparent)` there.
 - `--cyber-cyan-800` is `#007880`, 60% of `--cyber-cyan-500` instead of 45%. It was darker than `--cyber-cyan-900`. No component uses it.
 
-Badges, `cyber-status` and tab badges are opaque for the same reason. You see it where one lies on a picture or a coloured surface.
+Badges, `cyber-status`, tab badges and selected or highlighted table rows are opaque for the same reason. You see it where one lies on a picture or a coloured surface.
 
 ### `hidden` always hides
 

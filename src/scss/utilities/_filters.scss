@@ -262,18 +262,18 @@
 
   // Glow drop shadows
   .cyber-drop-shadow-glow-cyan {
-    filter: drop-shadow(0 0 10px var(--cyber-cyan-500));
+    filter: drop-shadow(0 0 calc(10px * var(--glow-intensity, 1)) var(--cyber-cyan-500));
   }
 
   .cyber-drop-shadow-glow-magenta {
-    filter: drop-shadow(0 0 10px var(--cyber-magenta-500));
+    filter: drop-shadow(0 0 calc(10px * var(--glow-intensity, 1)) var(--cyber-magenta-500));
   }
 
   .cyber-drop-shadow-glow-yellow {
-    filter: drop-shadow(0 0 10px var(--cyber-yellow-500));
+    filter: drop-shadow(0 0 calc(10px * var(--glow-intensity, 1)) var(--cyber-yellow-500));
   }
 
   .cyber-drop-shadow-glow-green {
-    filter: drop-shadow(0 0 10px var(--cyber-green-500));
+    filter: drop-shadow(0 0 calc(10px * var(--glow-intensity, 1)) var(--cyber-green-500));
   }
 }

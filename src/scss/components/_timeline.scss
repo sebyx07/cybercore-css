@@ -104,7 +104,7 @@ $timeline-color: var(--timeline-color, var(--color-accent));
 
       &[aria-current]:not([aria-current="false"], [aria-current=""])::after {
         border-color: $timeline-color;
-        box-shadow: 0 0 1rem $timeline-color;
+        box-shadow: 0 0 kit.glow(1rem) $timeline-color;
         outline: 1px solid $timeline-color;
         outline-offset: 3px;
       }

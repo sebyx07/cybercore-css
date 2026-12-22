@@ -149,6 +149,10 @@ describe('state without colour', () => {
   it('marks added and removed lines with a sign', () => {
     expect(style('code', '.cyber-code__line--added')['--code-sign']).toContain('+');
     expect(style('code', '.cyber-code__line--removed')['--code-sign']).toContain('-');
+    // Four digits, a space, the sign and a space. A longer number moves the code, never covers it
+    const number = style('code', '.cyber-code--numbered .cyber-code__line::before');
+    expect(number['min-width']).toBe('7ch');
+    expect(number).not.toHaveProperty('width');
   });
 });
 

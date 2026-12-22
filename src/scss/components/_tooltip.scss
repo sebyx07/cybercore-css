@@ -28,10 +28,9 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
 
     position: relative;
 
-    // Over the next positioned thing in the page while it shows. A wrapper needs
-    // no help, and Chrome would cancel the bubble's transitions for it.
-    &:is([data-tooltip], :not(span)):is(:hover, :focus-visible, :focus-within) {
-      z-index: var(--z-dropdown, 50);
+    // Over the next positioned thing in the page while it shows, an open menu included
+    &:is(:hover, :focus-visible, :focus-within) {
+      z-index: calc(var(--z-dropdown, 50) + 1);
     }
 
     // Inline wrappers keep their flow; buttons and links are left as they are
@@ -83,7 +82,9 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
       background: linear-gradient(var(--tooltip-color), var(--tooltip-color)) 0 0 / 2px 100%
         no-repeat var(--color-bg-elevated);
       background-clip: padding-box;
-      filter: drop-shadow(0 0 0.4rem color-mix(in srgb, var(--tooltip-color) 25%, transparent));
+      filter: drop-shadow(
+        0 0 kit.glow(0.4rem) color-mix(in srgb, var(--tooltip-color) 25%, transparent)
+      );
       outline: 1px solid var(--tooltip-color);
       outline-offset: calc(var(--tooltip-gap) * -1 - 1px);
       padding-inline-start: calc(var(--space-xs) + 2px);
@@ -99,7 +100,7 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
       background: var(--color-bg-elevated);
       box-shadow:
         0 0.5rem 1rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
-        0 0 0.75rem color-mix(in srgb, $tooltip-color 25%, transparent);
+        0 0 kit.glow(0.75rem) color-mix(in srgb, $tooltip-color 25%, transparent);
       border-inline-start-width: 3px;
 
       // The gap again, as a box behind the bubble

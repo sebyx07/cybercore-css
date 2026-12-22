@@ -64,6 +64,8 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
     const hit = hits[active];
     if (event.key === 'Enter' && hit) {
       event.preventDefault();
+      // The key is still down from the search button.
+      if (event.repeat) return;
       close();
       void navigate(hit.to);
     }

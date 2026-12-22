@@ -1,4 +1,5 @@
 import cdn from './data/cdn.json';
+import { pendingNote } from './lib/release';
 
 /**
  * Single source of truth for everything the site tells people to copy.
@@ -32,6 +33,9 @@ export const FONTS_SNIPPET = `<link rel="preconnect" href="https://fonts.googlea
 
 export const CDN_VERSION = cdn.version;
 export const CDN_INTEGRITY = cdn.integrity;
+
+/** Said next to every snippet that the published version cannot run. Undefined once it can. */
+export const PENDING = pendingNote(cdn.version);
 
 export const CDN_URLS = {
   jsdelivr: `https://cdn.jsdelivr.net/npm/cybercore-css@${cdn.version}/${cdn.file}`,

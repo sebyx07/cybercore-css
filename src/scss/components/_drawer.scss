@@ -49,7 +49,9 @@
       translate var(--duration-normal) var(--ease-out-expo),
       display var(--duration-normal),
       overlay var(--duration-normal);
-    filter: drop-shadow(0 0 1.25rem color-mix(in srgb, var(--drawer-accent) 28%, transparent));
+    filter: drop-shadow(
+      0 0 kit.glow(1.25rem) color-mix(in srgb, var(--drawer-accent) 28%, transparent)
+    );
     inset: 0;
     inset-inline-start: auto;
     isolation: isolate;

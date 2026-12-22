@@ -89,6 +89,20 @@ describe('cascade layers', () => {
   });
 });
 
+describe('spellings cssnano leaves', () => {
+  it('get their short form, which means the same', () => {
+    const css = optimize(
+      'spellings',
+      `.a { width: calc(2px * var(--x)); transition: color var(--t) ease, top 1s ease-in; }
+       .b { background: transparent; }
+       .d::after { content: "2 * 2"; } .e { transition: ease var(--t); }`
+    );
+    expect(css).toContain('.a{width:calc(2px*var(--x));transition:color var(--t),top 1s ease-in}');
+    expect(css).toContain('.b{background:none}');
+    expect(css).toContain('content:"2 * 2"');
+  });
+});
+
 describe('the default in a var()', () => {
   const uses =
     '@layer c { .x { z-index: var(--z, 5); color: var(--c, var(--d)); top: var(--own, 1px); } }';

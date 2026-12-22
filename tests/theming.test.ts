@@ -7,7 +7,7 @@ import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
-import { contrast, tokensFor } from './css-color';
+import { contrast, splitArgs, tokensFor } from './css-color';
 
 const { modules: MODULES } = readManifest();
 const PAINTED = MODULES.filter((name) => !name.startsWith('utilities/'));
@@ -118,6 +118,28 @@ describe('effect tokens', () => {
     });
     expect(steps.length).toBeGreaterThan(0);
     for (const step of steps) expect(step).toBeGreaterThan(0.8);
+  });
+});
+
+describe('--glow-intensity', () => {
+  const PARENTHESES = /\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g;
+
+  // Light all around a shape: a coloured shadow without offset. Dark ones make text readable or
+  // lift a panel, and a shadow without blur is a line.
+  it.each(MODULES)('%s: scales every glow, so 0 turns it off', (module) => {
+    const fixed: string[] = [];
+    compile(module).walkDecls(/^(box-shadow|text-shadow|filter|--[\w-]+-glow)$/, (decl) => {
+      const shadows =
+        decl.prop === 'filter' ? decl.value.split('drop-shadow(').slice(1) : splitArgs(decl.value);
+      for (const shadow of shadows) {
+        const words = shadow.replace(PARENTHESES, '()').split(/\s+/);
+        const [x, y, blur = '0'] = words.filter((word) => word !== 'inset');
+        if (x !== '0' || y !== '0' || !/[1-9(]/.test(blur)) continue;
+        if (/--cyber-void-|rgba?\(0,? 0,? 0/.test(shadow)) continue;
+        if (!shadow.includes('--glow-intensity')) fixed.push(`${decl.prop}: ${shadow}`);
+      }
+    });
+    expect(fixed).toEqual([]);
   });
 });
 

@@ -72,7 +72,7 @@ $rating-color: var(--rating-color, var(--color-accent));
       &--on::before,
       &:has(:checked, ~ & :checked)::before {
         border-width: 0.5rem;
-        box-shadow: 0 0 0.6rem color-mix(in srgb, $rating-color 60%, transparent);
+        box-shadow: 0 0 kit.glow(0.6rem) color-mix(in srgb, $rating-color 60%, transparent);
       }
 
       &:has(:focus-visible) {

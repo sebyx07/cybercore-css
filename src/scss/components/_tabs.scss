@@ -196,7 +196,7 @@ $tab-color: var(--tab-color, var(--color-accent));
       position: absolute;
       height: 3px;
       background: var(--tab-color);
-      box-shadow: 0 0 0.6rem var(--tab-color);
+      box-shadow: 0 0 kit.glow(0.6rem) var(--tab-color);
       transform: scaleX(0);
       transition: transform var(--duration-normal) var(--ease-out-expo);
       inset: auto 0 0;

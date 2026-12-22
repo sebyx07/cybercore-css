@@ -44,11 +44,7 @@ $status-color: var(--status-color, var(--cyber-green-500));
       position: absolute;
       bottom: -1px;
       height: 1px;
-      background: linear-gradient(
-        90deg,
-        var(--nav-accent),
-        color-mix(in srgb, var(--nav-accent) 0%, transparent) 40%
-      );
+      background: linear-gradient(90deg, var(--nav-accent), transparent 40%);
       pointer-events: none;
       inset-inline: 0;
     }
@@ -66,7 +62,7 @@ $status-color: var(--status-color, var(--cyber-green-500));
     text-decoration: none;
     text-transform: uppercase;
     color: $nav-accent;
-    text-shadow: 0 0 0.75rem color-mix(in srgb, $nav-accent 55%, transparent);
+    text-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $nav-accent 55%, transparent);
 
     &::before {
       content: "//";
@@ -124,7 +120,7 @@ $status-color: var(--status-color, var(--cyber-green-500));
       bottom: 0;
       height: 2px;
       background: $nav-accent;
-      box-shadow: 0 0 0.5rem $nav-accent;
+      box-shadow: 0 0 kit.glow(0.5rem) $nav-accent;
       transform: scaleX(0);
       transition: transform var(--duration-normal) var(--ease-cyber);
       inset-inline: 0;

@@ -74,7 +74,7 @@ $toast-duration: var(--toast-duration, 5s);
     color: var(--color-text-secondary);
     animation: cyber-toast-in var(--duration-normal) var(--ease-out-expo);
     filter: drop-shadow(0 0.5rem 1rem color-mix(in srgb, var(--cyber-void-900) 75%, transparent))
-      drop-shadow(0 0 0.6rem color-mix(in srgb, var(--toast-color) 22%, transparent));
+      drop-shadow(0 0 kit.glow(0.6rem) color-mix(in srgb, var(--toast-color) 22%, transparent));
     padding-inline: calc(var(--space-md) + 1.25rem + var(--space-xs))
       calc(var(--space-md) + 1.75rem);
 

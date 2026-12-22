@@ -57,10 +57,9 @@ const drawer: ModuleDoc = {
 </dialog>`,
       js: `// Only for browsers without \`command\` on buttons.
 if (!('command' in HTMLButtonElement.prototype)) {
-  document.querySelectorAll('[command="show-modal"]').forEach((button) => {
-    const dialog = document.getElementById(button.getAttribute('commandfor'));
-    button.addEventListener('click', () => dialog.showModal());
-  });
+  const dialog = document.querySelector('#event-log');
+  const button = document.querySelector('[commandfor="event-log"]');
+  button.addEventListener('click', () => dialog.showModal());
 }`,
     },
     {
@@ -117,10 +116,11 @@ if (!('command' in HTMLButtonElement.prototype)) {
 </dialog>`,
       js: `// Only for browsers without \`command\` on buttons.
 if (!('command' in HTMLButtonElement.prototype)) {
-  document.querySelectorAll('[command="show-modal"]').forEach((button) => {
-    const dialog = document.getElementById(button.getAttribute('commandfor'));
+  for (const id of ['deck-setup', 'trace-detail']) {
+    const dialog = document.getElementById(id);
+    const button = document.querySelector(\`[commandfor="\${id}"]\`);
     button.addEventListener('click', () => dialog.showModal());
-  });
+  }
 }`,
     },
   ],
@@ -287,7 +287,14 @@ function filter() {
   select(enabled()[0]);
 }
 
-document.querySelector('#palette-open').addEventListener('click', () => {
+const opener = document.querySelector('#palette-open');
+
+// A held Enter key clicks again and again.
+opener.addEventListener('keydown', (event) => {
+  if (event.repeat) event.preventDefault();
+});
+
+opener.addEventListener('click', () => {
   input.value = '';
   palette.showModal();
   filter();
@@ -308,6 +315,8 @@ input.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && list[index]) {
     // Focus goes back to the button that opened the palette: this Enter must not press it.
     event.preventDefault();
+    // Still the Enter that opened the palette
+    if (event.repeat) return;
     // Run the command here.
     palette.close(list[index].id);
   }

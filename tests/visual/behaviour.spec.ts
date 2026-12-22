@@ -1,5 +1,10 @@
 // What the demo site does, where only a browser can tell. How it looks: pages.spec.ts.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect, test } from '@playwright/test';
+
+import { pendingNote } from '../../demo/src/lib/release';
 
 import type { Page } from '@playwright/test';
 
@@ -120,6 +125,23 @@ test('an anchor chosen a second time scrolls back to it', async ({ page }) => {
   await expect(row).toBeInViewport();
 });
 
+test('an anchor takes the focus along, and the next Tab goes on from there', async ({ page }) => {
+  // On a page that is open, and as the first page of a visit
+  await page.goto('./docs/theming');
+  await expect(page.locator('h1')).toBeVisible();
+  await (await openSearch(page)).fill('--ease-bounce');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[id="token-ease-bounce"]')).toBeFocused();
+
+  await page.goto('./docs#layers');
+  const section = page.locator('#layers');
+  await expect(section).toBeFocused();
+  await expect(section).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Tab');
+  await expect(section.locator(':focus')).toHaveCount(1);
+  await expect(section).not.toHaveAttribute('tabindex');
+});
+
 test('an icon found by search shows, whatever category was chosen before', async ({ page }) => {
   await page.goto('./icons');
   await page.getByLabel('Category', { exact: true }).selectOption('social');
@@ -168,6 +190,59 @@ test('changing the theme keeps the focus, the scroll position and, on reload, th
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   await page.reload();
   await expect(mono).toHaveValue('ibm-plex-mono');
+});
+
+test('a preset is in the address at once, whatever was changed just before', async ({ page }) => {
+  await page.goto('./theme-builder');
+  const presets = page.getByRole('group', { name: 'Start from a preset' }).getByRole('button');
+  const last = presets.last();
+  // Both clicks and the look at the address in one go: a throttle would still be waiting.
+  await expect(last).toBeVisible();
+  const [before, after] = await page.evaluate(async () => {
+    const buttons = [...document.querySelectorAll<HTMLElement>('.site-preset')];
+    const address = async (button?: HTMLElement) => {
+      button?.click();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return location.search;
+    };
+    return [await address(buttons.at(-2)), await address(buttons.at(-1))];
+  });
+  expect(before).not.toBe('');
+  expect(after).not.toBe(before);
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a slider sends the address few changes and ends on the last one', async ({ page }) => {
+  await page.goto('./theme-builder');
+  const glow = page.getByRole('slider', { name: 'Glow intensity' });
+  await expect(glow).toBeVisible();
+  await page.evaluate(() => {
+    const replace = history.replaceState.bind(history);
+    history.replaceState = (...change) => {
+      document.body.dataset.writes = String(Number(document.body.dataset.writes ?? 0) + 1);
+      replace(...change);
+    };
+  });
+  await glow.focus();
+  for (let step = 0; step < 12; step += 1) await page.keyboard.press('ArrowLeft', { delay: 5 });
+  const value = await glow.inputValue();
+  await expect(page).toHaveURL(new RegExp(`glow=${value}(&|$)`));
+  expect(Number(await page.locator('body').getAttribute('data-writes'))).toBeLessThan(8);
+});
+
+test('a link to the theme builder brings the theme it names, or none', async ({ page }) => {
+  await page.goto('./theme-builder?accent=ff8800');
+  const reset = page.getByRole('button', { name: 'Reset everything' });
+  await expect(reset).toBeEnabled();
+  await page.getByLabel('Code and readouts').selectOption('ibm-plex-mono');
+  await (await openSearch(page)).fill('theme builder');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/theme-builder\/?$/);
+  await expect(reset).toBeDisabled();
+  await expect(page.getByLabel('Code and readouts')).not.toHaveValue('ibm-plex-mono');
+  // The address stays the plain one: nothing writes the old theme back.
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/theme-builder\/?$/);
 });
 
 test('search works again after its code failed to load once', async ({ page }) => {
@@ -233,6 +308,54 @@ test('an Enter that belongs to the input method opens no search result', async (
   expect(new URL(page.url()).pathname).toMatch(/\/docs\/?$/);
 });
 
+test('a held Enter opens the search and chooses nothing in it', async ({ page }) => {
+  await page.goto('./docs');
+  await page.getByRole('banner').getByRole('button', { name: 'Search' }).focus();
+  await page.keyboard.down('Enter');
+  const input = page.getByRole('combobox', { name: /^Search components/ });
+  await expect(input).toBeFocused();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(input).toBeVisible();
+  expect(new URL(page.url()).pathname).toMatch(/\/docs\/?$/);
+});
+
+const PENDING = pendingNote(
+  (
+    JSON.parse(readFileSync(join(import.meta.dirname, '../../demo/src/data/cdn.json'), 'utf8')) as {
+      version: string;
+    }
+  ).version
+);
+
+// Until npm serves 1.0 its version is in every CDN link, and does not have what is new.
+for (const { name, route, copy } of [
+  { name: 'template', route: 'templates/console', copy: /^Copy (HTML of|console\.html)/ },
+  { name: 'template list', route: 'templates', copy: /^Copy HTML of/ },
+  { name: 'new component', route: 'components/drawer', copy: /^Copy (HTML|SCSS|JavaScript) code/ },
+  { name: 'new effect', route: 'effects/beam', copy: /^Copy (HTML|SCSS) code/ },
+]) {
+  test(`${name}: can be copied when npm has it, and says so until then`, async ({ page }) => {
+    await page.goto(`./${route}`);
+    const buttons = page.getByRole('button', { name: copy });
+    await expect(buttons.first()).toBeVisible();
+    for (const button of await buttons.all()) {
+      await (PENDING ? expect(button).toBeDisabled() : expect(button).toBeEnabled());
+    }
+    const notes = page.locator('main .site-pending');
+    await expect(notes).toHaveCount(PENDING ? await buttons.count() : 0);
+    if (PENDING) await expect(notes.first()).toHaveText(PENDING);
+  });
+}
+
+test('what npm has can be copied', async ({ page }) => {
+  await page.goto('./components/buttons');
+  const buttons = page.getByRole('button', { name: /^Copy .* code$/ });
+  await expect(buttons.first()).toBeVisible();
+  for (const button of await buttons.all()) await expect(button).toBeEnabled();
+  await expect(page.locator('main').getByText('not on npm yet')).toHaveCount(0);
+});
+
 /** Opens a module page and waits until the scripts of its examples run. */
 async function openExamples(page: Page, route: string) {
   await page.goto(`./${route}`);
@@ -255,6 +378,53 @@ test.describe('scripts of the examples', () => {
     expect(
       await page.locator('#palette').evaluate((dialog) => (dialog as HTMLDialogElement).returnValue)
     ).toBe('palette-2');
+  });
+
+  test('command: a held Enter opens the palette and runs nothing', async ({ page }) => {
+    await openExamples(page, 'components/command');
+    const palette = page.locator('#palette');
+    await palette.evaluate((dialog) => {
+      dialog.addEventListener('close', () => {
+        document.body.dataset.ran = `${document.body.dataset.ran ?? ''} ${(dialog as HTMLDialogElement).returnValue}`;
+      });
+    });
+    const hold = async () => {
+      for (let repeat = 0; repeat < 4; repeat += 1) await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+    };
+    await page.getByRole('button', { name: 'Open command palette' }).focus();
+    await hold();
+    await expect(palette).toBeVisible();
+    await expect(page.locator('body')).not.toHaveAttribute('data-ran');
+    // Held on a command, it runs once and does not open the palette again.
+    await hold();
+    await expect(palette).toBeHidden();
+    await expect(page.locator('body')).toHaveAttribute('data-ran', ' palette-1');
+  });
+
+  test('drawer: without command buttons, a click opens the drawer once', async ({ page }) => {
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(HTMLButtonElement.prototype, 'command');
+      const showModal = Reflect.get(HTMLDialogElement.prototype, 'showModal');
+      HTMLDialogElement.prototype.showModal = function () {
+        this.dataset.opened = String(Number(this.dataset.opened ?? 0) + 1);
+        showModal.call(this);
+      };
+    });
+    await openExamples(page, 'components/drawer');
+    const editor = page.getByRole('button', { name: 'Edit Start and bottom' });
+    for (let click = 0; click < 4; click += 1) await editor.click();
+    await expect(page.locator('#edges .site-example__preview[data-live]')).toBeAttached();
+    for (const [button, dialog] of [
+      ['Open event log', '#event-log'],
+      ['Trace detail', '#trace-detail'],
+    ] as const) {
+      await page.getByRole('button', { name: button }).press('Enter');
+      await expect(page.locator(dialog)).toBeVisible();
+      await expect(page.locator(dialog)).toHaveAttribute('data-opened', '1');
+      await page.keyboard.press('Escape');
+      await expect(page.locator(dialog)).toBeHidden();
+    }
   });
 
   test('command: a visible button closes the palette', async ({ page }) => {
@@ -284,6 +454,18 @@ test.describe('scripts of the examples', () => {
     await expect(toasts).toHaveCount(1);
     for (let click = 0; click < 5; click += 1) await trigger.press('Enter');
     await expect(toasts).toHaveCount(3);
+  });
+
+  test('toast: a new one does not take the place of one in use', async ({ page }) => {
+    await openExamples(page, 'components/toast');
+    const trigger = page.getByRole('button', { name: 'Sync nodes' });
+    const toasts = page.locator('#toast-region .cyber-toast');
+    for (let click = 0; click < 3; click += 1) await trigger.press('Enter');
+    await toasts.first().evaluate((toast) => (toast.id = 'read'));
+    await page.locator('#read').hover();
+    for (let click = 0; click < 3; click += 1) await trigger.press('Enter');
+    await expect(toasts).toHaveCount(3);
+    await expect(page.locator('#read')).toBeVisible();
   });
 
   test('toast: stays while it is used, and gives the focus back', async ({ page }) => {
@@ -368,6 +550,16 @@ test.describe('edit mode', () => {
     await expect(page.locator('.site-playground__status').first()).not.toContainText('return');
   });
 
+  test('shows a promise that failed, as it shows an error', async ({ page }) => {
+    await edit(page, 'components/command');
+    const script = page.getByLabel('Edit JavaScript');
+    const status = page.locator('.site-playground__status').first();
+    await script.fill("Promise.reject(new Error('relay 04 is down'))");
+    await expect(status).toContainText('relay 04 is down');
+    await script.fill("Promise.reject('no carrier')");
+    await expect(status).toContainText('no carrier');
+  });
+
   test('a skip link moves the focus, and the next Tab goes on from there', async ({ page }) => {
     const preview = await edit(page, 'components/avatar');
     await page
@@ -433,19 +625,22 @@ for (const template of TEMPLATES) {
         for (let stop = 0; stop < 60; stop += 1) {
           await page.keyboard.press('Tab');
           const covered = await page.evaluate(async () => {
-            // Safari scrolls to a text field after the key press
-            for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
             const focused = document.activeElement;
             if (!focused || focused === document.body) return null;
-            const box = focused.getBoundingClientRect();
-            // A tall field may have its middle covered, as long as a part of it shows
-            const seen = [box.top + 4, box.top + box.height / 2, box.bottom - 4].some((y) => {
-              const at = document.elementFromPoint(box.x + box.width / 2, y);
-              return (
-                at !== null && (focused.contains(at) || focused.closest('label')?.contains(at))
-              );
-            });
-            return seen ? '' : focused.outerHTML.slice(0, 90);
+            // Safari scrolls to it some frames after the key press
+            for (let frame = 0; frame < 30; frame += 1) {
+              const box = focused.getBoundingClientRect();
+              // A tall field may have its middle covered, as long as a part of it shows
+              const seen = [box.top + 4, box.top + box.height / 2, box.bottom - 4].some((y) => {
+                const at = document.elementFromPoint(box.x + box.width / 2, y);
+                return (
+                  at !== null && (focused.contains(at) || focused.closest('label')?.contains(at))
+                );
+              });
+              if (seen) return '';
+              await new Promise(requestAnimationFrame);
+            }
+            return focused.outerHTML.slice(0, 90);
           });
           if (covered === null) break;
           if (covered) hidden.push(covered);

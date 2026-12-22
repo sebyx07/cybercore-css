@@ -1,7 +1,7 @@
 /**
  * PostCSS configuration of the minified build (scripts/build-css.ts, scripts/artifacts/css.ts).
  * - autoprefixer: the vendor prefixes the supported browsers still need
- * - cssnano and four small rewrites around it: minifies, in production builds only
+ * - cssnano and five small rewrites around it: minifies, in production builds only
  */
 
 import autoprefixer from 'autoprefixer';
@@ -64,6 +64,19 @@ const minifyRawValues = {
   },
 };
 
+/** Short forms that mean the same: no spaces around `*`, no `ease` (the default), no `transparent`. */
+const shortForms = {
+  postcssPlugin: 'cybercore-short-forms',
+  OnceExit(root) {
+    root.walkDecls((decl) => {
+      if (/["']/.test(decl.value)) return;
+      decl.value = decl.value.replaceAll(' * ', '*');
+      if (decl.prop === 'transition') decl.value = decl.value.replace(/ ease(?=,|$)/g, '');
+      if (decl.prop === 'background' && decl.value === '#0000') decl.value = 'none';
+    });
+  },
+};
+
 /**
  * `var(--z-modal, 1000)` lets a partial work without the tokens. A sheet that sets them on `:root`
  * itself never gets to the default, so the bundle does without it.
@@ -122,6 +135,7 @@ export const plugins = (minify) => [
           },
         }),
         minifyRawValues,
+        shortForms,
         dropUnusedDefaults,
         asciiOnly,
       ]

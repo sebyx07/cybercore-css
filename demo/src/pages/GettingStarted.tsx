@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import CodeBlock from '../components/CodeBlock';
 import InstallTabs from '../components/InstallTabs';
 import { meta } from '../lib/meta';
-import { CHARTS_URL, FONTS_SNIPPET, starterPage } from '../site';
+import { CHARTS_URL, FONTS_SNIPPET, PENDING, starterPage } from '../site';
 
 const BUNDLER_IMPORT = `// main.js, main.ts or any entry your bundler reads
 import 'cybercore-css';`;
@@ -95,7 +95,7 @@ function GettingStarted() {
           <Link to="/utilities">utility</Link> page shows its own import line. Without Sass, the
           package has one file per module in <code>dist/modules</code>, and{' '}
           <code>dist/cybercore.full.min.css</code> is the default stylesheet plus every module it
-          leaves out.
+          leaves out.{PENDING && ` ${PENDING}`}
         </p>
       </section>
 

@@ -124,7 +124,10 @@
 .site-main {
   flex: 1;
 
-  &:focus {
+  // Neither this nor the place a link led to (landOn in lib/hash.ts) is a control: no ring, as
+  // when the browser follows the link itself.
+  &:focus,
+  :is(section, h2, tr)[tabindex="-1"]:focus {
     outline: none;
   }
 }
@@ -1492,6 +1495,23 @@ pre.site-editor__layer {
 .site-copy {
   flex: none;
   min-width: 5.5rem;
+}
+
+// Why a copy button is off
+.site-pending {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+
+  .site-code__bar & {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  // Below the row of buttons, which has no room for it
+  .site-template__actions & {
+    flex-basis: 100%;
+    order: 1;
+  }
 }
 
 // ------------------------------------------------------------

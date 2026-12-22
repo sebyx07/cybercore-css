@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { useSearchParams } from 'react-router';
+import { NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import data from 'virtual:cybercore-theme';
 
 import CodeBlock from '../components/CodeBlock';
@@ -28,7 +28,7 @@ import {
   themeCss,
   themeFontsHref,
 } from '../lib/theme-config';
-import { SITE_URL } from '../site';
+import { PENDING, SITE_URL } from '../site';
 
 import type { FontRole, RangeName, ThemeConfig, ThemeFix } from '../lib/theme-config';
 import type { CSSProperties, ReactNode } from 'react';
@@ -56,22 +56,41 @@ function presetOf(query: string): ThemeConfig {
 
 function ThemeBuilder() {
   const [params, setParams] = useSearchParams();
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
   // The link is read once. After that the controls lead and the URL follows.
-  const [initial] = useState(() => parseTheme(params, source));
-  const [config, setConfig] = useState(initial.config);
-  const [touched, setTouched] = useState(false);
+  const [link, setLink] = useState(() => parseTheme(params, source));
+  const [config, setConfig] = useState(link.config);
+  // Null until a control is used. `drag`: by a slider or a colour picker that is still moving.
+  const [touched, setTouched] = useState<'drag' | 'once' | null>(null);
+
+  // Another link, or the way back: it names a theme of its own, or none.
+  const [visit, setVisit] = useState(key);
+  if (key !== visit) {
+    setVisit(key);
+    if (navigationType !== NavigationType.Replace) {
+      const next = parseTheme(params, source);
+      setLink(next);
+      setConfig(next.config);
+      setTouched(null);
+    }
+  }
 
   const query = serializeTheme(config);
   const writtenRef = useRef<{ query: string | null; at: number }>({ query: null, at: 0 });
   useEffect(() => {
-    if (!touched || writtenRef.current.query === query) return;
+    if (!touched) {
+      writtenRef.current.query = null;
+      return;
+    }
+    if (writtenRef.current.query === query) return;
     const write = () => {
       writtenRef.current = { query, at: Date.now() };
       setParams(query, { replace: true, preventScrollReset: true });
     };
-    // At once, so that a reload keeps the change. A slider sends a stream of them, though, and
+    // At once, so that a reload keeps the change. A drag sends a stream of them, though, and
     // Safari refuses more than 100 new addresses in 30 seconds.
-    const wait = writtenRef.current.at + 350 - Date.now();
+    const wait = touched === 'drag' ? writtenRef.current.at + 350 - Date.now() : 0;
     if (wait <= 0) {
       write();
       return;
@@ -84,14 +103,14 @@ function ThemeBuilder() {
   const checks = useMemo(() => checkContrast(config, source), [config]);
   const fonts = themeFontsHref(config);
   const failing = checks.filter((check) => !check.pass).length;
-  const link = `${SITE_URL}/theme-builder/${query ? `?${query}` : ''}`;
+  const share = `${SITE_URL}/theme-builder/${query ? `?${query}` : ''}`;
 
-  const update = (change: Partial<ThemeConfig>) => {
-    setTouched(true);
+  const update = (change: Partial<ThemeConfig>, by: 'drag' | 'once' = 'once') => {
+    setTouched(by);
     setConfig((current) => ({ ...current, ...change }));
   };
-  const updateHue = (hue: string, hex: string) => {
-    setTouched(true);
+  const updateHue = (hue: string, hex: string, by: 'drag' | 'once' = 'once') => {
+    setTouched(by);
     setConfig((current) => {
       const next = { ...current, hues: { ...current.hues } };
       setHue(next, source, hue, hex);
@@ -131,9 +150,9 @@ function ThemeBuilder() {
             );
           })}
         </div>
-        {initial.rejected.length > 0 && !touched && (
+        {link.rejected.length > 0 && !touched && (
           <p className="cyber-alert cyber-alert--warning" role="status">
-            This link carried values that are not valid for {initial.rejected.join(', ')}. Those
+            This link carried values that are not valid for {link.rejected.join(', ')}. Those
             settings stayed at their defaults.
           </p>
         )}
@@ -169,7 +188,7 @@ function ThemeBuilder() {
               <ColorField
                 label="Accent"
                 value={config.accent}
-                onChange={(accent) => update({ accent })}
+                onChange={(accent, by) => update({ accent }, by)}
               />
             )}
           </Group>
@@ -180,7 +199,7 @@ function ThemeBuilder() {
                 key={name}
                 label={titleCase(name)}
                 value={anchorOf(config, source, name)}
-                onChange={(hex) => updateHue(name, hex)}
+                onChange={(hex, by) => updateHue(name, hex, by)}
                 onReset={
                   name in config.hues
                     ? () => updateHue(name, source.tokens[`--cyber-${name}-500`] ?? '')
@@ -211,7 +230,7 @@ function ThemeBuilder() {
                 key={name}
                 name={name}
                 value={config[name]}
-                onChange={(value) => update({ [name]: value })}
+                onChange={(value) => update({ [name]: value }, 'drag')}
               />
             ))}
           </Group>
@@ -331,9 +350,10 @@ function ThemeBuilder() {
             <>
               <p className="site-example__text">
                 Load this after Cybercore. It is plain CSS and needs no build step.
+                {config.cut !== 1 && PENDING && ` Corner cut: ${PENDING}`}
               </p>
               <CodeBlock
-                code={`/* Cybercore CSS theme\n   ${link} */\n${css}`}
+                code={`/* Cybercore CSS theme\n   ${share} */\n${css}`}
                 language="css"
                 title="theme.css"
               />
@@ -349,8 +369,8 @@ function ThemeBuilder() {
             </>
           )}
           <div className="site-builder__share">
-            <span className="site-builder__link">{link}</span>
-            <CopyButton text={link} label="Copy link to this theme" />
+            <span className="site-builder__link">{share}</span>
+            <CopyButton text={share} label="Copy link to this theme" />
           </div>
         </section>
       </div>
@@ -388,7 +408,7 @@ function Swatch({ name, label, color, checked, onChange }: SwatchProps) {
 interface ColorFieldProps {
   label: string;
   value: string;
-  onChange: (hex: string) => void;
+  onChange: (hex: string, by: 'drag' | 'once') => void;
   /** Missing while the colour is the framework's own. */
   onReset?: () => void;
 }
@@ -408,7 +428,7 @@ function ColorField({ label, value, onChange, onReset }: ColorFieldProps) {
         value={value}
         onChange={(event) => {
           setDraft(null);
-          onChange(event.target.value);
+          onChange(event.target.value, 'drag');
         }}
       />
       <label className="site-anchor__name" htmlFor={id}>
@@ -427,7 +447,7 @@ function ColorField({ label, value, onChange, onReset }: ColorFieldProps) {
           const text = event.target.value;
           setDraft(text);
           const digits = /^\s*#?([\da-f]{6})\s*$/i.exec(text)?.[1];
-          if (digits) onChange(`#${digits}`);
+          if (digits) onChange(`#${digits}`, 'once');
         }}
         onBlur={() => setDraft(null)}
       />

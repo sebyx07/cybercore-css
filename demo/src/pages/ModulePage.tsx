@@ -5,8 +5,9 @@ import Example from '../components/Example';
 import RichText from '../components/RichText';
 import ScrollTable from '../components/ScrollTable';
 import { GROUP_LABEL } from '../data/entries';
+import { MODULES_SINCE_1_0 } from '../data/unreleased';
 import { ENTRIES, findEntry } from '../lib/entries';
-import { ISSUES_URL, moduleSnippet, REPO_URL } from '../site';
+import { ISSUES_URL, moduleSnippet, PENDING, REPO_URL } from '../site';
 
 import NotFound from './NotFound';
 
@@ -63,6 +64,7 @@ function ModulePage({ group }: { group: ModuleGroup }) {
   }
 
   const { doc, module } = entry;
+  const pending = MODULES_SINCE_1_0.has(`${group}/${entry.slug}`) ? PENDING : undefined;
   const sourceUrl = module ? `${REPO_URL}/blob/main/src/scss/${group}/_${module.slug}.scss` : null;
 
   return (
@@ -78,7 +80,7 @@ function ModulePage({ group }: { group: ModuleGroup }) {
           {module && (
             <li>
               {module.inBundle
-                ? 'In the default bundle and the CDN build'
+                ? (pending ?? 'In the default bundle and the CDN build')
                 : 'Not in the default stylesheet: load it as a file of its own'}
             </li>
           )}
@@ -112,7 +114,12 @@ function ModulePage({ group }: { group: ModuleGroup }) {
           </p>
           {!module.inBundle && (
             <>
-              <CodeBlock language="html" title="HTML" code={moduleSnippet(module.id)} />
+              <CodeBlock
+                language="html"
+                title="HTML"
+                code={moduleSnippet(module.id)}
+                pending={PENDING}
+              />
               <p>With Sass, alongside the framework:</p>
             </>
           )}
@@ -120,6 +127,7 @@ function ModulePage({ group }: { group: ModuleGroup }) {
             language="scss"
             title="SCSS"
             code={`@use "cybercore-css/scss/${module.id}";`}
+            pending={pending}
           />
         </section>
       )}
@@ -130,7 +138,7 @@ function ModulePage({ group }: { group: ModuleGroup }) {
             Examples
           </h2>
           {doc.examples.map((example) => (
-            <Example key={example.id} example={example} />
+            <Example key={example.id} example={example} pending={pending} />
           ))}
         </section>
       )}

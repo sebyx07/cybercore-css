@@ -201,7 +201,7 @@ describe('themes/motion', () => {
     for (const subject of subjects) {
       for (const way of ['system', 'ancestor', 'element'] as const) {
         const value = duration(subject, way);
-        if (!/^(0s|0\.01ms|none)$/.test(value)) moving.push(`${subject}, ${way}: ${value}`);
+        if (!/^(0s|0\.01ms|20ms|none)$/.test(value)) moving.push(`${subject}, ${way}: ${value}`);
         const delay = time('transition-delay', subject, way);
         if (delay !== '0s') moving.push(`${subject}, ${way}: waits ${delay}`);
       }
@@ -239,13 +239,12 @@ describe('themes/motion', () => {
 
   it('still fires transitionend where pages wait for it to remove what closed', () => {
     for (const way of ['system', 'ancestor', 'element'] as const) {
-      for (const waiting of [
-        '.cyber-modal',
-        '.cyber-modal__dialog',
-        '.cyber-dropdown__menu',
-        '.cyber-tooltip__content',
-      ]) {
+      for (const waiting of ['.cyber-modal', '.cyber-modal__dialog', '.cyber-dropdown__menu']) {
         expect(duration(waiting, way), `${waiting}, ${way}`).toBe('0.01ms');
+      }
+      // Over a frame: Chrome cancels a shorter one, because the host changes its z-index with it
+      for (const bubble of ['.cyber-tooltip__content', '.cyber-tooltip[data-tooltip]::after']) {
+        expect(duration(bubble, way), `${bubble}, ${way}`).toBe('20ms');
       }
     }
   });

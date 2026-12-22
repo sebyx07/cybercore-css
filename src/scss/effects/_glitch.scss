@@ -11,8 +11,9 @@
     display: inline-block;
     color: var(--color-accent);
     text-shadow:
-      0 0 10px var(--color-accent),
-      0 0 20px color-mix(in srgb, var(--color-accent) 60%, transparent);
+      0 0 calc(10px * var(--glow-intensity, 1)) var(--color-accent),
+      0 0 calc(20px * var(--glow-intensity, 1))
+        color-mix(in srgb, var(--color-accent) 60%, transparent);
 
     &::before,
     &::after {

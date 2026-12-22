@@ -31,7 +31,7 @@
 
 // Pages take a dialog or a menu out of the document on `transitionend`, which a
 // transition of zero never fires. These keep one too short to see.
-$awaited: ".cyber-modal, .cyber-modal__dialog, .cyber-dropdown__menu, .cyber-tooltip__content";
+$awaited: ".cyber-modal, .cyber-modal__dialog, .cyber-dropdown__menu";
 
 @mixin instant {
   &,
@@ -44,6 +44,13 @@ $awaited: ".cyber-modal, .cyber-modal__dialog, .cyber-dropdown__menu, .cyber-too
 
   &:is(#{$awaited}) {
     transition-duration: 0.01ms;
+  }
+
+  // A little over a frame: the host changes its z-index with the bubble, and
+  // Chrome then cancels a shorter one
+  &.cyber-tooltip__content,
+  &.cyber-tooltip::after {
+    transition-duration: 20ms;
   }
 }
 

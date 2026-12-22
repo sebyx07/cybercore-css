@@ -212,6 +212,11 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
           padding: var(--space-2xs) var(--space-xs);
         }
 
+        // Under the label of the group, which shows on the same row
+        .cyber-sidebar__group > .cyber-sidebar__list {
+          top: 100%;
+        }
+
         .cyber-sidebar__link:not(:hover, :focus-visible) > #{$rail-label} {
           clip-path: inset(50%);
         }

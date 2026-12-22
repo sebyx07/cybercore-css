@@ -44,9 +44,12 @@ $code-color: var(--code-color, var(--color-accent));
       overflow-wrap: anywhere;
       padding-inline: var(--space-sm);
 
-      // A long title breaks, the button beside it does not
-      > * {
-        overflow-wrap: normal;
+      // A long title breaks, in an element of its own as well. A button, and what
+      // else stands beside the title, keeps its words; alone in the row a word
+      // breaks when it is wider than that.
+      > :is(button, :only-child, * + *) {
+        max-width: 100%;
+        overflow-wrap: break-word;
       }
     }
 
@@ -114,7 +117,7 @@ $code-color: var(--code-color, var(--color-accent));
     &--numbered &__line::before {
       content: counter(cyber-line) " " var(--code-sign, "");
       display: inline-block;
-      width: 5ch;
+      min-width: 7ch; // four digits and a sign
       color: var(--cyber-chrome-400);
       counter-increment: cyber-line;
     }

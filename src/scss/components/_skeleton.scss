@@ -161,7 +161,7 @@
     }
 
     &--glow {
-      box-shadow: 0 0 8px var(--skeleton-glow);
+      box-shadow: 0 0 calc(8px * var(--glow-intensity, 1)) var(--skeleton-glow);
       animation: skeleton-glow 2s ease-in-out infinite;
 
       &::after {
@@ -211,13 +211,13 @@
   @keyframes skeleton-glow {
     0%,
     100% {
-      box-shadow: 0 0 8px var(--skeleton-glow);
+      box-shadow: 0 0 calc(8px * var(--glow-intensity, 1)) var(--skeleton-glow);
     }
 
     50% {
       box-shadow:
-        0 0 16px var(--skeleton-glow),
-        0 0 24px var(--skeleton-glow);
+        0 0 calc(16px * var(--glow-intensity, 1)) var(--skeleton-glow),
+        0 0 calc(24px * var(--glow-intensity, 1)) var(--skeleton-glow);
     }
   }
 

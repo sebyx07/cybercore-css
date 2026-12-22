@@ -520,8 +520,10 @@ trigger.addEventListener('click', () => {
     toast.remove();
     trigger.focus();
   });
-  // Three at most: the oldest one makes room.
-  if (region.children.length === 3) region.firstElementChild.remove();
+  // Three at most: the oldest one that nobody is reading makes room.
+  if (region.children.length === 3) {
+    [...region.children].find((old) => !old.matches(':hover, :focus-within')).remove();
+  }
   region.append(toast);
 
   // It waits as long as the pointer or the focus is on it.

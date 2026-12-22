@@ -49,6 +49,11 @@
   @return color-mix(in srgb, #{$color} #{$amount}, var(--color-bg-primary));
 }
 
+// The blur of a glow. --glow-intensity dims every one of them; 0 turns them off.
+@function glow($blur) {
+  @return calc(#{$blur} * var(--glow-intensity, 1));
+}
+
 // The default size of a cut corner. --cut-scale resizes every one of them; a
 // component's own variable (--btn-cut: 4px) is taken as it is written.
 @function cut($size) {
@@ -185,6 +190,8 @@ $text-xs: var(--text-xs);
 // Scrollbar
 // --------------------------------------------------------
 
+// The ::-webkit- parts are for Chrome before 121 and Safari before 18.2. There a
+// track without a rule of its own is not painted.
 @mixin scrollbar($size: 6px) {
   scrollbar-color: var(--cyber-chrome-600) transparent;
   scrollbar-width: thin;
@@ -192,10 +199,6 @@ $text-xs: var(--text-xs);
   &::-webkit-scrollbar {
     width: $size;
     height: $size;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
   }
 
   &::-webkit-scrollbar-thumb {

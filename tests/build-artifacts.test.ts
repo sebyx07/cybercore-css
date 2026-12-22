@@ -69,6 +69,20 @@ describe('writing the artifacts', () => {
     expect(read('elsewhere/icons/mine.svg')).toBe('mine');
   });
 
+  it.each([true, false])('writes through no link to a file, replace: %s', (replace) => {
+    const dist = join(out, 'dist');
+    put('dist/readme.txt', 'mine');
+    put('mine.json', 'mine');
+    symlinkSync(join(out, 'mine.json'), join(dist, 'tokens.json'));
+    expect(() => writeArtifacts(FILES, dist, replace)).toThrow(/tokens\.json/);
+    expect(read('mine.json')).toBe('mine');
+
+    // A link to nothing would create the file it names
+    rmSync(join(out, 'mine.json'));
+    expect(() => writeArtifacts(FILES, dist, replace)).toThrow(/tokens\.json/);
+    expect(existsSync(join(out, 'mine.json'))).toBe(false);
+  });
+
   it('runs under plain Node', () => {
     execFileSync('node', [join(ROOT, 'scripts/build-artifacts.ts'), '--out', out], {
       stdio: 'pipe',

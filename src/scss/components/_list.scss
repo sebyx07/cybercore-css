@@ -58,7 +58,7 @@ $list-color: var(--list-color, var(--color-accent));
         &::before {
           content: "";
           position: absolute;
-          box-shadow: 0 0 0.6rem $list-color;
+          box-shadow: 0 0 kit.glow(0.6rem) $list-color;
           transform: scaleY(0);
           transition: transform var(--duration-fast) var(--ease-out-expo);
           border-inline-start: 3px solid $list-color;

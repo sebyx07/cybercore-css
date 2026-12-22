@@ -74,7 +74,7 @@ Order, lowest priority first: `reset, base, theme, components, utilities`. Token
 
 ## Motion
 
-- Time everything with `--duration-*` and `--ease-*`. Under `prefers-reduced-motion: reduce` or `data-motion="reduce"` the duration tokens become `0ms`, and `themes/_motion.scss` zeroes every `transition-duration`: a partial needs no `transition: none` guard. Only what pages remove on `transitionend` (modal, dropdown menu, tooltip) keeps `0.01ms` there.
+- Time everything with `--duration-*` and `--ease-*`. Under `prefers-reduced-motion: reduce` or `data-motion="reduce"` the duration tokens become `0ms`, and `themes/_motion.scss` zeroes every `transition-duration`: a partial needs no `transition: none` guard. Only what pages remove on `transitionend` keeps a time too short to see there: `0.01ms` for the modal and the dropdown menu, `20ms` for the tooltip.
 - That does not stop a keyframe loop. Each rule that animates, or travels on hover, gets `@include cyber.when-reduced-motion { animation: none; }` (`@use "../abstracts/mixins" as cyber;`), with a static end state that still reads: a spinner stays visible, a skeleton keeps its fill. The mixin covers the system setting, the attribute on an ancestor and the attribute on the element itself. Include it in the element's rule and nest `&::after` inside it. `tests/preferences.test.ts` checks every module.
 - `allow-discrete` goes in `transition-behavior`, never in the `transition` shorthand: a browser that does not know the word drops the whole shorthand.
 - Never `transition: all`. Animate `transform` and `opacity`; no layout properties, no large animated `box-shadow`. A pattern that has to repaint does it in `steps()`, not on every frame.
@@ -85,7 +85,7 @@ Order, lowest priority first: `reset, base, theme, components, utilities`. Token
 - WCAG 2.2 AA: 4.5:1 for text, 3:1 for large text, control boundaries and the focus ring, in every colour variant, including placeholder, muted and disabled-but-readable text. Text on a neon fill uses `--color-text-on-accent`. Text on a tint of its own hue uses `kit.tint($color, 14%)`: a translucent tint drops magenta below 4.5:1 inside a card (`tests/tint-contrast.test.ts`).
 - Smallest text: `--text-xs` floors at 11px; small labels use `kit.label-text`.
 - Preference overrides sit at the **end** of the partial (they must follow what they override), in this order: reduced motion (`cyber.when-reduced-motion`), more contrast (`cyber.when-more-contrast`, only for what the high-contrast tokens do not already do, and never a colour that an active, error or open state sets), `forced-colors: active`. In forced colours use system colours (`ButtonText`, `Highlight`, `CanvasText`) and keep state visible without colour (position, border, a glyph).
-- Glow is decoration: sizes scale with `--glow-intensity`, which high contrast lowers. Never carry meaning by glow or colour alone.
+- Glow is decoration: its blur is `kit.glow(0.6rem)`, which scales with `--glow-intensity`; high contrast lowers that and 0 turns glows off (`tests/theming.test.ts`). Never carry meaning by glow or colour alone.
 - Overlay effects (scanlines, noise, datastream) are `pointer-events: none`, sit below focus rings, and read `--scanline-opacity` / `--noise-opacity`.
 
 ## Specificity and compatibility

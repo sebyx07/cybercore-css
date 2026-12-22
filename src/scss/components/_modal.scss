@@ -42,7 +42,7 @@ $modal-accent: var(--modal-accent, var(--color-accent));
     max-width: var(--modal-width, 500px);
     max-height: calc(100dvh - var(--space-xl));
     color: var(--color-text-secondary);
-    filter: drop-shadow(0 0 1.25rem color-mix(in srgb, $modal-accent 28%, transparent))
+    filter: drop-shadow(0 0 kit.glow(1.25rem) color-mix(in srgb, $modal-accent 28%, transparent))
       drop-shadow(0 1.5rem 2rem color-mix(in srgb, var(--cyber-void-900) 80%, transparent));
 
     // Corner brackets on the two square corners
@@ -312,7 +312,7 @@ $modal-accent: var(--modal-accent, var(--color-accent));
       border: var(--border-medium) solid var(--confirm-color);
       color: var(--confirm-color);
       background: color-mix(in srgb, var(--confirm-color) 12%, transparent);
-      box-shadow: 0 0 1rem color-mix(in srgb, var(--confirm-color) 35%, transparent);
+      box-shadow: 0 0 kit.glow(1rem) color-mix(in srgb, var(--confirm-color) 35%, transparent);
 
       svg {
         width: 2rem;

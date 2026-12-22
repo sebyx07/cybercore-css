@@ -138,7 +138,9 @@ $card-border: var(--card-border, var(--color-border-default));
         --card-bg: color-mix(in srgb, var(--card-accent) 5%, var(--color-bg-secondary));
 
         transform: translateY(-2px);
-        filter: drop-shadow(0 0 0.75rem color-mix(in srgb, var(--card-accent) 35%, transparent));
+        filter: drop-shadow(
+          0 0 kit.glow(0.75rem) color-mix(in srgb, var(--card-accent) 35%, transparent)
+        );
       }
 
       &:focus-visible {
@@ -168,7 +170,9 @@ $card-border: var(--card-border, var(--color-border-default));
     &--glow {
       --card-border: color-mix(in srgb, var(--card-accent) 70%, var(--color-border-default));
 
-      filter: drop-shadow(0 0 0.6rem color-mix(in srgb, var(--card-accent) 30%, transparent));
+      filter: drop-shadow(
+        0 0 kit.glow(0.6rem) color-mix(in srgb, var(--card-accent) 30%, transparent)
+      );
     }
 
     // Drifting holographic sheen

@@ -62,7 +62,7 @@ $check-color: var(--check-color, var(--color-accent));
       background-color: color-mix(in srgb, var(--input-accent) 4%, var(--input-bg));
       box-shadow:
         0 0 0 1px var(--input-accent),
-        0 0 0.9rem color-mix(in srgb, var(--input-accent) 35%, transparent);
+        0 0 kit.glow(0.9rem) color-mix(in srgb, var(--input-accent) 35%, transparent);
     }
 
     &[readonly] {
@@ -218,7 +218,7 @@ $check-color: var(--check-color, var(--color-accent));
       border-color: var(--input-accent);
       box-shadow:
         0 0 0 1px var(--input-accent),
-        0 0 0.9rem color-mix(in srgb, var(--input-accent) 35%, transparent);
+        0 0 kit.glow(0.9rem) color-mix(in srgb, var(--input-accent) 35%, transparent);
     }
 
     // The group owns border and ring; the control inside is bare
@@ -392,7 +392,7 @@ $check-color: var(--check-color, var(--color-accent));
     }
 
     input:checked ~ :is(&__box, &__dot) {
-      box-shadow: 0 0 0.6rem color-mix(in srgb, $check-color 70%, transparent);
+      box-shadow: 0 0 kit.glow(0.6rem) color-mix(in srgb, $check-color 70%, transparent);
 
       &::before {
         transform: scale(1);
@@ -454,7 +454,7 @@ $check-color: var(--check-color, var(--color-accent));
       height: 6px;
       border: 1px solid var(--color-border-strong);
       background: linear-gradient(
-        to right,
+        90deg,
         var(--range-color) var(--range-value),
         var(--color-bg-tertiary) var(--range-value)
       );
@@ -478,7 +478,7 @@ $check-color: var(--check-color, var(--color-accent));
       border: 2px solid var(--range-color);
       border-radius: 0;
       background: var(--color-bg-primary);
-      box-shadow: 0 0 0.5rem color-mix(in srgb, var(--range-color) 60%, transparent);
+      box-shadow: 0 0 kit.glow(0.5rem) color-mix(in srgb, var(--range-color) 60%, transparent);
       appearance: none;
     }
 
@@ -488,12 +488,12 @@ $check-color: var(--check-color, var(--color-accent));
       border: 2px solid var(--range-color);
       border-radius: 0;
       background: var(--color-bg-primary);
-      box-shadow: 0 0 0.5rem color-mix(in srgb, var(--range-color) 60%, transparent);
+      box-shadow: 0 0 kit.glow(0.5rem) color-mix(in srgb, var(--range-color) 60%, transparent);
     }
 
     &:dir(rtl)::-webkit-slider-runnable-track {
       background: linear-gradient(
-        to left,
+        270deg,
         var(--range-color) var(--range-value),
         var(--color-bg-tertiary) var(--range-value)
       );

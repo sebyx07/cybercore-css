@@ -129,10 +129,7 @@ export function docsData(demoRoot: string, repoRoot: string): Plugin[] {
         file.includes('/examples/templates/') ||
         file.endsWith('/demo/src/site.ts') ||
         file.endsWith('/demo/src/routes.ts');
-      const isFramework = file.includes('/src/scss/');
-      // The theme builder and the token tables hold a copy of the token values.
-      const isTokens = /\/src\/scss\/(abstracts|core|themes)\//.test(file);
-      if (!isData && !isFramework) {
+      if (!isData && !file.includes('/src/scss/')) {
         return;
       }
       if (isData) {
@@ -144,10 +141,9 @@ export function docsData(demoRoot: string, repoRoot: string): Plugin[] {
           server.moduleGraph.invalidateModule(module);
         }
       }
-      // Other stylesheet edits swap in place.
-      if (isData || isTokens) {
-        server.ws.send({ type: 'full-reload' });
-      }
+      // Also for a stylesheet, which could swap in place: the pages hold a copy of its tokens,
+      // classes and properties.
+      server.ws.send({ type: 'full-reload' });
     },
   };
 

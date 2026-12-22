@@ -77,7 +77,7 @@ $chip-color: var(--chip-color, var(--color-accent));
 
       &:checked {
         border: 0.375rem solid var(--chip-color);
-        box-shadow: 0 0 0.6rem var(--chip-color);
+        box-shadow: 0 0 kit.glow(0.6rem) var(--chip-color);
       }
     }
 

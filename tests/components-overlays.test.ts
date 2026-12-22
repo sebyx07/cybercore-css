@@ -293,6 +293,16 @@ describe('sidebar', () => {
     }
   });
 
+  it('compact: opens a group under its label, not over it', () => {
+    const top = (part: string) =>
+      modules.sidebar
+        .filter((rule) => rule.selectors.some((s) => s.includes('--compact') && s.endsWith(part)))
+        .flatMap(({ declarations }) => declarations.get('top') ?? [])
+        .at(-1);
+    expect(top('> .cyber-sidebar__list')).toBe('100%');
+    expect(top('__list *))')).toBe('0');
+  });
+
   // On a touch screen the first tap already follows the link: a label that waits for hover is
   // never read. There the rail is a sidebar like any other.
   it.each(['sidebar', 'app'] as const)('compact: %s narrows it only where hover exists', (name) => {

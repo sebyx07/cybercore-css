@@ -422,16 +422,24 @@ interface Check {
   hue: 'accent' | 'cyan' | 'magenta' | 'yellow' | 'green' | null;
 }
 
-/** The fill of a badge in its own colour: `--badge-bg` in components/_badges.scss. */
-export const badgeTint = (token: string) =>
-  `color-mix(in srgb, var(${token}) 14%, var(--color-bg-primary))`;
-
 const PAGE = 'var(--color-bg-primary)';
 const PANEL = 'var(--color-bg-secondary)';
 /** Inputs, and what is pressed or selected. */
 const FILL = 'var(--color-bg-tertiary)';
 /** Toasts and tooltips. */
 const RAISED = 'var(--color-bg-elevated)';
+
+/** The fills a component puts under text in their own colour. tests/demo-theme-config.test.ts compares. */
+export const ownTints = (color: string) => ({
+  badge: `color-mix(in srgb, ${color} 14%, ${PAGE})`,
+  pressedTool: `color-mix(in srgb, ${color} 12%, ${PAGE})`,
+  selectedTab: `color-mix(in srgb, ${color} 12%, ${PANEL})`,
+});
+const onPanelsAndTints = (token: string) => [
+  PANEL,
+  RAISED,
+  ...Object.values(ownTints(`var(${token})`)),
+];
 
 const CHECKS: Check[] = [
   {
@@ -443,10 +451,10 @@ const CHECKS: Check[] = [
     hue: 'accent',
   },
   {
-    label: 'Accent on panels and badges',
-    where: 'Card titles, tabs, badges, toasts',
+    label: 'Accent on panels and tints',
+    where: 'Card titles, badges, tabs, pressed buttons',
     text: '--color-accent',
-    on: [PANEL, RAISED, badgeTint('--color-accent')],
+    on: onPanelsAndTints('--color-accent'),
     min: 4.5,
     hue: 'accent',
   },
@@ -467,34 +475,34 @@ const CHECKS: Check[] = [
     hue: 'accent',
   },
   {
-    label: 'Danger on panels and badges',
-    where: 'Errors, magenta badges and toasts',
+    label: 'Danger on panels and tints',
+    where: 'Errors, magenta badges, tabs and toasts',
     text: '--color-danger',
-    on: [PANEL, RAISED, badgeTint('--color-danger')],
+    on: onPanelsAndTints('--color-danger'),
     min: 4.5,
     hue: 'magenta',
   },
   {
-    label: 'Warning on panels and badges',
-    where: 'Alerts, yellow badges and toasts',
+    label: 'Warning on panels and tints',
+    where: 'Alerts, yellow badges, tabs and toasts',
     text: '--color-warning',
-    on: [PANEL, RAISED, badgeTint('--color-warning')],
+    on: onPanelsAndTints('--color-warning'),
     min: 4.5,
     hue: 'yellow',
   },
   {
-    label: 'Success on panels and badges',
-    where: 'Status, green badges and toasts',
+    label: 'Success on panels and tints',
+    where: 'Status, green badges, tabs and toasts',
     text: '--color-success',
-    on: [PANEL, RAISED, badgeTint('--color-success')],
+    on: onPanelsAndTints('--color-success'),
     min: 4.5,
     hue: 'green',
   },
   {
-    label: 'Info on panels and badges',
-    where: 'Notices, cyan badges and toasts',
+    label: 'Info on panels and tints',
+    where: 'Notices, cyan badges, tabs and toasts',
     text: '--color-info',
-    on: [PANEL, RAISED, badgeTint('--color-info')],
+    on: onPanelsAndTints('--color-info'),
     min: 4.5,
     hue: 'cyan',
   },

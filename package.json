@@ -15,7 +15,6 @@
     "!src/scss/**/CLAUDE.md",
     "src/icons",
     "src/cybercore.d.ts",
-    "src/stylesheet.d.ts",
     "README.md",
     "LICENSE"
   ],
@@ -103,10 +102,6 @@
       "types": "./src/icons/types.ts",
       "import": "./src/icons/types.ts",
       "default": "./src/icons/types.ts"
-    },
-    "./dist/*.css": {
-      "types": "./src/stylesheet.d.ts",
-      "default": "./dist/*.css"
     },
     "./dist/*": "./dist/*",
     "./scss/*": "./src/scss/*"

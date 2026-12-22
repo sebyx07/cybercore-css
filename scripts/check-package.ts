@@ -43,7 +43,6 @@ const REQUIRED = [
   'dist/vscode/html-custom-data.json',
   'src/scss/cybercore.scss',
   'src/cybercore.d.ts',
-  'src/stylesheet.d.ts',
   'src/icons/index.ts',
 ];
 const ALLOWED = [
@@ -53,21 +52,21 @@ const ALLOWED = [
   /^dist\//,
   /^src\/scss\//,
   /^src\/icons\//,
-  /^src\/(cybercore|stylesheet)\.d\.ts$/,
+  /^src\/cybercore\.d\.ts$/,
 ];
 // What a TypeScript user writes. `@ts-expect-error` makes an unknown name that passes an error too.
 const TYPES_PROBE = `import 'cybercore-css';
 import 'cybercore-css/dist/cybercore.min.css';
 import 'cybercore-css/dist/modules/core.min.css';
-import styles from 'cybercore-css/dist/modules/core.min.css';
+import text from 'cybercore-css/dist/modules/core.min.css';
 import type { CybercoreVariables } from 'cybercore-css';
 import type { CyberClass } from 'cybercore-css/classes';
 import type { CyberToken } from 'cybercore-css/tokens';
 
-// The bundler decides what a stylesheet exports: its text, a sheet or a map of its classes
-export const text: string = styles;
-export const sheet: CSSStyleSheet = styles;
-export const map: Record<string, string> = styles;
+// The bundler decides what a stylesheet exports, so the declaration it brings has to win.
+export const length: number = text.length;
+// @ts-expect-error its text has no such method
+text.replaceSync('');
 export const names: CyberClass[] = ['cyber-btn', 'cyber-btn--magenta'];
 export const token: CyberToken = '--color-accent';
 export const variable: keyof CybercoreVariables = token;
@@ -75,6 +74,12 @@ export const variable: keyof CybercoreVariables = token;
 export const typo: CyberClass = 'cyber-buton';
 // @ts-expect-error not a token
 export const missing: CyberToken = '--color-acent';
+`;
+// As bundlers and frameworks declare it.
+const BUNDLER_TYPES = `declare module '*.css' {
+  const text: string;
+  export default text;
+}
 `;
 const FORBIDDEN = [/\.test\.tsx?$/, /\.spec\.tsx?$/, /(^|\/)node_modules\//, /(^|\/)\.DS_Store$/];
 
@@ -185,12 +190,13 @@ try {
   }
 
   writeFileSync(join(app, 'probe.ts'), TYPES_PROBE);
+  writeFileSync(join(app, 'bundler.d.ts'), BUNDLER_TYPES);
   const tsc = join(ROOT, 'node_modules/typescript/bin/tsc');
   const compilerOptions =
     '--noEmit --strict --skipLibCheck false --noUncheckedSideEffectImports ' +
     '--target es2022 --module esnext --moduleResolution bundler';
   try {
-    run(process.execPath, [tsc, ...compilerOptions.split(' '), 'probe.ts'], app);
+    run(process.execPath, [tsc, ...compilerOptions.split(' '), 'probe.ts', 'bundler.d.ts'], app);
     console.log('✓ CSS imports, cybercore-css/classes and cybercore-css/tokens type-check');
   } catch (error) {
     errors.push(`the types do not work for a user:\n${(error as { stdout?: string }).stdout}`);

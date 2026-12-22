@@ -101,7 +101,7 @@ $terminal-border: var(--terminal-border, var(--cyber-green-700));
       width: 0.55em;
       height: 1.1em;
       background: $terminal-color;
-      box-shadow: 0 0 0.5rem color-mix(in srgb, $terminal-color 70%, transparent);
+      box-shadow: 0 0 kit.glow(0.5rem) color-mix(in srgb, $terminal-color 70%, transparent);
       animation: cyber-terminal-blink 1s step-end infinite;
       margin-inline-start: 2px;
       vertical-align: text-bottom;
@@ -246,8 +246,8 @@ $terminal-border: var(--terminal-border, var(--cyber-green-700));
 
     &--glow {
       box-shadow:
-        0 0 1.25rem color-mix(in srgb, var(--terminal-color) 22%, transparent),
-        inset 0 0 3.5rem color-mix(in srgb, var(--terminal-color) 5%, transparent);
+        0 0 kit.glow(1.25rem) color-mix(in srgb, var(--terminal-color) 22%, transparent),
+        inset 0 0 kit.glow(3.5rem) color-mix(in srgb, var(--terminal-color) 5%, transparent);
     }
 
     // CRT scanlines over the whole window
@@ -296,7 +296,7 @@ $terminal-border: var(--terminal-border, var(--cyber-green-700));
     line-height: 1.2;
     white-space: pre;
     color: var(--color-accent);
-    text-shadow: 0 0 0.6rem color-mix(in srgb, var(--color-accent) 70%, transparent);
+    text-shadow: 0 0 kit.glow(0.6rem) color-mix(in srgb, var(--color-accent) 70%, transparent);
   }
 
   @keyframes cyber-terminal-blink {

@@ -88,7 +88,7 @@ $dropdown-accent: var(--dropdown-accent, var(--color-accent));
       background: var(--color-bg-secondary);
       box-shadow:
         0 0.75rem 1.5rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
-        0 0 1rem color-mix(in srgb, $dropdown-accent 14%, transparent);
+        0 0 kit.glow(1rem) color-mix(in srgb, $dropdown-accent 14%, transparent);
       opacity: 0%;
       visibility: hidden;
       transform: translateY(-6px);

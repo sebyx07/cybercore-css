@@ -216,7 +216,7 @@
 
       &--active::before {
         background: var(--cyber-green-500);
-        box-shadow: 0 0 0.4rem var(--cyber-green-500);
+        box-shadow: 0 0 kit.glow(0.4rem) var(--cyber-green-500);
       }
 
       // Hollow dot: a second cue besides colour
@@ -234,7 +234,7 @@
       &--error::before {
         border-radius: 0;
         background: var(--cyber-magenta-500);
-        box-shadow: 0 0 0.4rem var(--cyber-magenta-500);
+        box-shadow: 0 0 kit.glow(0.4rem) var(--cyber-magenta-500);
       }
     }
 
@@ -246,7 +246,7 @@
 
     // Highlight: accent bar painted inside the first cell (no layout shift)
     tr.row-highlight {
-      background: color-mix(in srgb, var(--table-accent) 9%, transparent);
+      background: kit.tint(var(--table-accent), 9%);
 
       > :first-child {
         box-shadow: inset 3px 0 0 var(--table-accent);
@@ -256,7 +256,7 @@
     tr.row-selected,
     tr[aria-selected="true"] {
       color: var(--color-text-primary);
-      background: color-mix(in srgb, var(--table-accent) 14%, transparent);
+      background: kit.tint(var(--table-accent), 14%);
     }
   }
 

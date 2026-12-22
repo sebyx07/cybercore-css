@@ -41,7 +41,7 @@ function fromOklab([L, a, b]: Rgb): Rgb {
 }
 
 /** Splits on commas that are not inside parentheses. */
-function splitArgs(source: string): string[] {
+export function splitArgs(source: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let start = 0;

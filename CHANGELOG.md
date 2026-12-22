@@ -61,6 +61,8 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - `data-motion="reduce"` and `data-contrast="high"` were ignored on the element that carries them, and `data-motion` on `<html>` did not stop smooth scrolling.
 - Under reduced motion, cards, checkboxes, navigation links and accordions still moved when a page set its own `--duration-*`.
 - A tooltip closed when the pointer crossed the gap to it.
+- `--glow-intensity` scales every glow. Before, most components ignored it, so 0 did not turn them off, and high contrast did not dim them.
+- A link in a selected or highlighted table row reaches 4.5:1 in every theme.
 - `cyber-accordion__item` and other elements lost their focus ring and colours without the block around them.
 - `registerIcon()` accepts any name, also `__proto__`.
 - `--font-orbitron` had no effect on `cyber-stat__value` and `cyber-nav__brand`.

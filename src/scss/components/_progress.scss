@@ -41,7 +41,7 @@ $progress-stroke: var(--progress-stroke, 6px);
         color-mix(in srgb, $progress-color 75%, var(--cyber-void-500)),
         $progress-color
       );
-      box-shadow: 0 0 0.75rem color-mix(in srgb, $progress-color 70%, transparent);
+      box-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $progress-color 70%, transparent);
       transition: width var(--duration-slow) var(--ease-cyber);
 
       // Travelling diagonal stripes: one period wider than the bar, slid by that period
@@ -160,7 +160,7 @@ $progress-stroke: var(--progress-stroke, 6px);
         &--active {
           border-color: $progress-color;
           background: $progress-color;
-          box-shadow: 0 0 0.5rem color-mix(in srgb, $progress-color 60%, transparent);
+          box-shadow: 0 0 kit.glow(0.5rem) color-mix(in srgb, $progress-color 60%, transparent);
         }
       }
     }
@@ -197,7 +197,7 @@ $progress-stroke: var(--progress-stroke, 6px);
     &__bar {
       transition: stroke-dashoffset var(--duration-slow) var(--ease-out-expo);
       fill: none;
-      filter: drop-shadow(0 0 4px $progress-color);
+      filter: drop-shadow(0 0 kit.glow(4px) $progress-color);
       stroke: $progress-color;
       stroke-dasharray: 251.2;
       stroke-dashoffset: calc(251.2 - (251.2 * var(--progress-value, 0) / 100));

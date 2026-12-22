@@ -2,7 +2,7 @@
 // manifest and the icon registry. docs/DISTRIBUTION.md says what each file is for.
 //
 //   node scripts/build-artifacts.ts [--out <dir>]   write to dist/, print the size of each artifact
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
@@ -46,19 +46,21 @@ const DIRECTORIES = ['modules', 'icons', 'vscode'];
 /**
  * Writes the files under `out`. `replace` empties the generated directories first, so a renamed
  * module or icon leaves no old file behind. Without it, or behind a symbolic link, what is already
- * there may be somebody's own: if anything is in the way, nothing is written.
+ * there may be somebody's own: if anything is in the way, nothing is written or removed.
  */
 export function writeArtifacts(files: Map<string, string>, out: string, replace: boolean): void {
-  if (replace && !lstatSync(out, { throwIfNoEntry: false })?.isSymbolicLink()) {
+  // Not existsSync(): it follows links, and sees none that points at nothing
+  const entry = (path: string) => lstatSync(path, { throwIfNoEntry: false });
+  const ours = replace && !entry(out)?.isSymbolicLink();
+  const inTheWay = [...DIRECTORIES, ...files.keys()]
+    .map((name) => resolve(out, name))
+    .filter((path) => (ours ? entry(path)?.isSymbolicLink() : entry(path)));
+  if (inTheWay.length > 0) {
+    const names = inTheWay.slice(0, 5).join(', ');
+    throw new Error(`already there, choose another --out or remove it: ${names}`);
+  }
+  if (ours) {
     for (const name of DIRECTORIES) rmSync(resolve(out, name), { recursive: true, force: true });
-  } else {
-    const present = [...DIRECTORIES, ...files.keys()]
-      .map((name) => resolve(out, name))
-      .filter((path) => existsSync(path));
-    if (present.length > 0) {
-      const names = present.slice(0, 5).join(', ');
-      throw new Error(`already there, choose another --out or remove it: ${names}`);
-    }
   }
   for (const [path, text] of files) {
     const file = resolve(out, path);

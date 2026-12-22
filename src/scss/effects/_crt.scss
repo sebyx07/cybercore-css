@@ -23,7 +23,8 @@
     );
     box-shadow:
       0 0 0 1px var(--cyber-chrome-600),
-      0 0 2rem color-mix(in srgb, var(--crt-color) 22%, transparent);
+      0 0 calc(2rem * var(--glow-intensity, 1))
+        color-mix(in srgb, var(--crt-color) 22%, transparent);
 
     // Second pair of curves: the box rounds top and bottom, the glass the sides
     &::after {

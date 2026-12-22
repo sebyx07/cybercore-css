@@ -1,8 +1,10 @@
 // The theme builder's engine (demo/src/lib/theme-config.ts) against the real framework tokens:
 // what a shared link may do, that a theme survives its own URL, and that the contrast it reports
 // is the contrast the exported CSS has.
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
+import postcss from 'postcss';
+import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { themeSource } from '../demo/src/data/site-data';
@@ -11,9 +13,9 @@ import { contrast, formatRatio, mixOklab, mixSrgb, parseHex, toHex } from '../de
 import {
   accentNames,
   applyFix,
-  badgeTint,
   checkContrast,
   DEFAULT_CONFIG,
+  ownTints,
   parseTheme,
   serializeTheme,
   SURFACES,
@@ -22,6 +24,7 @@ import {
 } from '../demo/src/lib/theme-config';
 import { FONTS_HREF } from '../demo/src/site';
 import { readCybercoreMeta } from '../demo/vite/cybercore-meta';
+import { SCSS } from '../scripts/artifacts/sources';
 
 import type { LinearRgb } from '../demo/src/lib/color';
 
@@ -146,10 +149,44 @@ describe('the exported CSS', () => {
 });
 
 describe('contrast', () => {
-  it('measures badge text on the tint the badges have', () => {
-    const badge = meta.modules.find(({ id }) => id === 'components/badges');
-    const tint = badge?.customProperties.find(({ name }) => name === '--badge-bg')?.value;
-    expect(tint).toBe(badgeTint('--badge-color'));
+  // The builder is only right as long as these are the fills that the components have.
+  it.each([
+    ['badge', 'badges', '.cyber-badge', '--badge-bg', 'var(--badge-color)'],
+    [
+      'pressedTool',
+      'toolbar',
+      '.cyber-toolbar__button[aria-pressed=true]',
+      'background',
+      'var(--toolbar-accent, var(--color-accent))',
+    ],
+    [
+      'selectedTab',
+      'tabs',
+      '.cyber-tabs--pills .cyber-tab[aria-selected=true]',
+      '--frame-bg',
+      'var(--tab-color)',
+    ],
+  ] as const)(
+    'measures text on the %s tint of components/%s',
+    (tint, module, part, prop, color) => {
+      const values: string[] = [];
+      const { css } = sass.compile(join(SCSS, `components/_${module}.scss`));
+      postcss.parse(css).walkRules((rule) => {
+        if (!rule.selectors.includes(part)) return;
+        rule.walkDecls(prop, (decl) => void values.push(decl.value));
+      });
+      expect(values).toEqual([ownTints(color)[tint]]);
+    }
+  );
+
+  it('fails a colour that is readable everywhere but on a selected tab', () => {
+    const info = rgb('#0888f0');
+    const surface = (step: number) => rgb(source.tokens[`--cyber-void-${step}`] ?? '');
+    expect(contrast(info, mixSrgb(info, surface(500), 0.14))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(info, surface(200))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(info, mixSrgb(info, surface(400), 0.12))).toBeLessThan(4.5);
+    const failing = checkContrast(parse('cyan=0888f0').config, source).filter(({ pass }) => !pass);
+    expect(failing.map(({ foreground }) => foreground)).toContain('#0888f0');
   });
 
   it('fails a colour that is readable on panels and not on its own tint', () => {

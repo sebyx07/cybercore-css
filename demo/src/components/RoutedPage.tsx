@@ -2,7 +2,7 @@ import { Suspense, useLayoutEffect, useRef } from 'react';
 
 import { NavigationType, Outlet, useLocation, useNavigationType } from 'react-router';
 
-import { hashTarget } from '../lib/hash';
+import { hashTarget, landOn } from '../lib/hash';
 
 import PageFallback from './PageFallback';
 
@@ -19,8 +19,8 @@ function RoutedPage() {
 }
 
 /**
- * A new page starts at its top, or at the anchor the link named, with focus
- * moved into the content so keyboard and screen reader users land there too.
+ * A new page starts at its top, or at the anchor the link named, with the focus
+ * in the same place, so keyboard and screen reader users go on from there too.
  * It lives inside the Suspense boundary: outside it, the effect would look for
  * the anchor while the page is still loading.
  */
@@ -39,15 +39,12 @@ function Arrival() {
       pathname === from?.pathname && (navigationType === NavigationType.Replace || !from.hash);
     if (from?.key === key || (stays && !hash)) return;
 
-    // The first page of a visit: the browser has put focus and scroll where they belong.
-    const isEntry = key === 'default';
-    if (!isEntry) {
-      document.getElementById('main')?.focus({ preventScroll: true });
-    }
     const target = hashTarget(hash);
     if (target) {
-      target.scrollIntoView();
-    } else if (!isEntry) {
+      landOn(target);
+    } else if (key !== 'default') {
+      // Not on the first page of a visit: there the browser has put focus and scroll.
+      document.getElementById('main')?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
   }, [location, navigationType]);

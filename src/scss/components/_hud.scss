@@ -119,7 +119,6 @@ $stat-color: var(--stat-color, var(--color-accent));
       z-index: -1;
       height: 30%;
       background: linear-gradient(
-        180deg,
         transparent,
         color-mix(in srgb, $hud-color 14%, transparent) 85%,
         color-mix(in srgb, $hud-color 55%, transparent)
@@ -162,7 +161,7 @@ $stat-color: var(--stat-color, var(--color-accent));
       line-height: 1;
       color: $stat-color;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 0.75rem color-mix(in srgb, $stat-color 55%, transparent);
+      text-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $stat-color 55%, transparent);
     }
 
     &__label {
@@ -224,13 +223,7 @@ $stat-color: var(--stat-color, var(--color-accent));
     margin: var(--space-lg) 0;
     border: 0;
     overflow: visible;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--divider-color) 20%,
-      var(--divider-color) 80%,
-      transparent
-    );
+    background: linear-gradient(90deg, transparent, var(--divider-color) 20% 80%, transparent);
 
     // Diamond marker, cut out of the line with the page background
     &::before {

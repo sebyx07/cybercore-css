@@ -56,7 +56,9 @@ port.onmessage = (event) => {
     document.body.append(script);
   }
 };
-addEventListener('error', (event) => post({ type: 'error', message: String(event.message) }));
+const fail = (message) => post({ type: 'error', message });
+addEventListener('error', (event) => fail(String(event.message)));
+addEventListener('unhandledrejection', (event) => fail('Uncaught (in promise) ' + event.reason));
 addEventListener('click', (event) => {
   const href = event.target.closest('a[href]')?.getAttribute('href');
   if (href === undefined || event.defaultPrevented) return;

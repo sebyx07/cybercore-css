@@ -81,7 +81,7 @@ $pagination-size: var(--pagination-size, 2.5rem);
         border-color: $pagination-accent;
         color: var(--color-text-on-accent);
         background: $pagination-accent;
-        box-shadow: 0 0 0.75rem color-mix(in srgb, $pagination-accent 50%, transparent);
+        box-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $pagination-accent 50%, transparent);
       }
 
       &--disabled,

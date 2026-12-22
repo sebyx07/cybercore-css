@@ -121,6 +121,8 @@ export const setToken = (name: CyberToken, value: string) =>
 
 `CyberClass` is every class. `CyberBundleClass` is what `cybercore.css` has; `CyberExtraClass` needs `cybercore.full.min.css` or the class's own module. These imports are types only: use `import type`.
 
+`import 'cybercore-css'` type-checks without help. For the other stylesheets (`cybercore-css/dist/…`) your bundler decides what an import gives you, so its types apply; Vite's are in `vite/client`. Without any, TypeScript 6 wants a line of your own in a `.d.ts` file: `declare module '*.css';`.
+
 ## VS Code
 
 In the workspace's `.vscode/settings.json`:

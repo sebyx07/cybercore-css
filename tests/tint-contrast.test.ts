@@ -29,6 +29,8 @@ const LIES_ON: Record<string, string> = {
 };
 /** Deliberately unreadable: disabled (exempt in WCAG 1.4.3), or a label hidden while loading. */
 const EXEMPT = /disabled|--loading|aria-busy/;
+/** On, chosen or here: states that put a tint of the accent under text in the accent. */
+const CHOSEN = /aria-(pressed|selected|current|checked)|:checked|--(active|on)\b|row-selected/;
 
 const core = sass.compileString('@use "core";', { loadPaths: [SCSS] }).css;
 const themes = new Map(
@@ -196,12 +198,19 @@ function failures(module: string): string[] {
     const least = GRAPHIC.test(element) ? AA_GRAPHIC : AA_TEXT;
     for (const [theme, themed] of themes) {
       const tokens = merge(themed, ...chain.map((look) => look.own));
-      const stacks = chain
-        .flatMap((look) => layersOf(look, tokens))
-        .reduce<string[][]>(
-          (below, layer) => below.flatMap((stack) => layer.map((fill) => [...stack, fill])),
-          (element in LIES_ON ? [LIES_ON[element] ?? ''] : SURFACES).map((surface) => [surface])
-        );
+      const surfaces = (element in LIES_ON ? [LIES_ON[element] ?? ''] : SURFACES).map((one) => [
+        one,
+      ]);
+      const painted = (looks: Look[]) =>
+        looks
+          .flatMap((look) => layersOf(look, tokens))
+          .reduce<string[][]>(
+            (below, layer) => below.flatMap((stack) => layer.map((fill) => [...stack, fill])),
+            surfaces
+          );
+      // A page may give the block another surface, or use the element without it
+      const alone = CHOSEN.test(name) ? painted(chain.slice(-1)) : [];
+      const stacks = [...painted(chain), ...alone];
       const worst = Math.min(...stacks.map((stack) => contrast(ink, stack, tokens)));
       if (worst < least) found.push(`${name} (${theme}): ${worst.toFixed(2)}`);
     }
@@ -347,6 +356,28 @@ describe('text on the fills behind it', () => {
       }
     }
   });
+
+  // Cells hold plain links, in the colour the row is tinted with
+  it.each(['tr.row-highlight', 'tr.row-selected', 'tr[aria-selected=true]'])(
+    'a link reads in %s of a table',
+    (row) => {
+      const table = partsOf('components/tables').get('.cyber-table')?.get('.cyber-table')?.own;
+      const css = sass.compile(join(SCSS, 'components/_tables.scss')).css;
+      const fills: string[] = [];
+      postcss.parse(css).walkRules((rule) => {
+        if (!rule.selectors.includes(`.cyber-table ${row}`)) return;
+        rule.walkDecls('background', (decl) => void fills.push(decl.value));
+      });
+      expect(fills).toHaveLength(1);
+      for (const [theme, themed] of themes) {
+        const tokens = merge(themed, table);
+        for (const surface of SURFACES) {
+          const ratio = contrast('var(--color-link)', [surface, ...fills], tokens);
+          expect(ratio, `${theme} on ${surface}`).toBeGreaterThanOrEqual(AA_TEXT);
+        }
+      }
+    }
+  );
 
   it.each(['accent', 'success', 'warning', 'danger', 'info'])(
     '--color-%s reads on its -soft fill in every theme',

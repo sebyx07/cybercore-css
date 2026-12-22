@@ -14,12 +14,14 @@ import {
 import { heroData } from '../demo/src/data/site-data';
 import { TEMPLATE_LIST } from '../demo/src/data/template-list';
 import { TEMPLATES, templateSource } from '../demo/src/data/templates';
+import { MODULES_SINCE_1_0, THEMES_SINCE_1_0 } from '../demo/src/data/unreleased';
 import { WHATS_NEW } from '../demo/src/data/whats-new';
 import {
   FRAME_SANDBOX,
   parseFrameMessage,
   previewDocument,
 } from '../demo/src/lib/preview-document';
+import { pendingNote } from '../demo/src/lib/release';
 import { search } from '../demo/src/lib/search';
 import { classesIn } from '../demo/src/lib/snippet-classes';
 import { FONTS_SNIPPET } from '../demo/src/site';
@@ -268,14 +270,33 @@ describe('module pages', () => {
   });
 });
 
+describe('what waits for the 1.0 release', () => {
+  // By number: 0.10 is older than 1.0, 10.0 is not.
+  it.each(['0.4.0', '0.10.3', '0.99.0'])('has a note while npm serves %s', (version) => {
+    expect(pendingNote(version)).toBe('Needs version 1.0, which is not on npm yet.');
+  });
+
+  it.each(['1.0.0', '1.2.3', '10.0.0'])('has none once npm serves %s', (version) => {
+    expect(pendingNote(version)).toBeUndefined();
+  });
+
+  it('names modules and themes that exist', () => {
+    const modules = meta.modules.map(({ id }) => id);
+    expect(modules).toEqual(expect.arrayContaining([...MODULES_SINCE_1_0]));
+    const themes = meta.themes.map(({ name }) => name);
+    expect(themes).toEqual(expect.arrayContaining([...THEMES_SINCE_1_0]));
+  });
+});
+
 describe('dev server', () => {
-  // The theme builder and the token tables hold a copy of the values: swapping the stylesheet is
-  // not enough.
+  // The theme builder and the token tables hold a copy of the token values, a module page one of
+  // its classes and properties: swapping the stylesheet is not enough.
   it.each([
-    ['core/_variables.scss', true],
-    ['themes/_accents.scss', true],
-    ['components/_buttons.scss', false],
-  ])('after an edit of %s reloads the page: %s', (file, reloads) => {
+    'core/_variables.scss',
+    'themes/_accents.scss',
+    'components/_buttons.scss',
+    'effects/_glitch.scss',
+  ])('reloads the page after an edit of %s', (file) => {
     const sent: unknown[] = [];
     const server = {
       moduleGraph: { getModuleById: () => undefined },
@@ -287,6 +308,6 @@ describe('dev server', () => {
     );
     const update = plugin?.handleHotUpdate as (context: object) => void;
     update({ file: resolve(root, 'src/scss', file), server });
-    expect(sent).toEqual(reloads ? [{ type: 'full-reload' }] : []);
+    expect(sent).toEqual([{ type: 'full-reload' }]);
   });
 });

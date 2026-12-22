@@ -117,11 +117,13 @@
     // Glow effect
     &--glow {
       &::before {
-        filter: drop-shadow(0 0 4px var(--spinner-color-primary));
+        filter: drop-shadow(0 0 calc(4px * var(--glow-intensity, 1)) var(--spinner-color-primary));
       }
 
       &::after {
-        filter: drop-shadow(0 0 4px var(--spinner-color-secondary));
+        filter: drop-shadow(
+          0 0 calc(4px * var(--glow-intensity, 1)) var(--spinner-color-secondary)
+        );
       }
     }
 

@@ -93,7 +93,7 @@ $switch-thumb: var(--switch-thumb, calc($switch-height - 8px));
     input:checked ~ &__track {
       border-color: $switch-color;
       background: color-mix(in srgb, $switch-color 18%, var(--color-bg-tertiary));
-      box-shadow: 0 0 0.6rem color-mix(in srgb, $switch-color 45%, transparent);
+      box-shadow: 0 0 kit.glow(0.6rem) color-mix(in srgb, $switch-color 45%, transparent);
 
       &::before {
         background: $switch-color;
