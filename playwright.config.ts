@@ -8,15 +8,20 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4319;
+const RUN = process.env['VISUAL_RUN'] ?? 'all';
 
 export default defineConfig({
   testDir: './tests/visual',
+  // The two halves can run at the same time: each keeps its own results.
+  outputDir: `test-results/${RUN}`,
   snapshotPathTemplate: '{testDir}/__snapshots__/{testFilePath}/{arg}{ext}',
   fullyParallel: true,
   workers: '100%', // the pages are CPU-bound; the default is half the cores
   forbidOnly: !!process.env['CI'],
   retries: 0,
-  reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : 'list',
+  reporter: process.env['CI']
+    ? [['github'], ['html', { open: 'never', outputFolder: `playwright-report/${RUN}` }]]
+    : 'list',
   updateSnapshots: 'none',
   use: {
     baseURL: `http://localhost:${PORT}/cybercore-css/`,
@@ -30,7 +35,15 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'chromium',
+      // The screenshots, and every new spec file: scripts/visual.sh runs this project as one half
+      // and the two below as the other, so no file is in neither.
+      name: 'pages',
+      testIgnore: 'behaviour.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'behaviour',
+      testMatch: 'behaviour.spec.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
     {
