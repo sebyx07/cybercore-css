@@ -46,6 +46,13 @@ describe('writing the artifacts', () => {
     expect(existsSync(join(out, 'tokens.json'))).toBe(false);
   });
 
+  it('overwrites no file it did not make', () => {
+    put('tokens.json', 'mine');
+    expect(() => writeArtifacts(FILES, out, false)).toThrow(join(out, 'tokens.json'));
+    expect(read('tokens.json')).toBe('mine');
+    expect(existsSync(join(out, 'icons'))).toBe(false);
+  });
+
   it('runs under plain Node, and refuses a directory with files of its own', () => {
     const run = () =>
       execFileSync('node', [join(ROOT, 'scripts/build-artifacts.ts'), '--out', out], {

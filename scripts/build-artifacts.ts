@@ -45,15 +45,21 @@ const DIRECTORIES = ['modules', 'icons', 'vscode'];
 
 /**
  * Writes the files under `out`. `replace` empties the generated directories first, so a renamed
- * module or icon leaves no old file behind. Without it a directory that is already there may hold
- * somebody's own files: nothing is written.
+ * module or icon leaves no old file behind. Without it, what is already there may be somebody's
+ * own: if anything is in the way, nothing is written.
  */
 export function writeArtifacts(files: Map<string, string>, out: string, replace: boolean): void {
-  const present = DIRECTORIES.map((name) => resolve(out, name)).filter((path) => existsSync(path));
-  if (present.length > 0 && !replace) {
-    throw new Error(`already there, choose another --out or remove it: ${present.join(', ')}`);
+  if (replace) {
+    for (const name of DIRECTORIES) rmSync(resolve(out, name), { recursive: true, force: true });
+  } else {
+    const present = [...DIRECTORIES, ...files.keys()]
+      .map((name) => resolve(out, name))
+      .filter((path) => existsSync(path));
+    if (present.length > 0) {
+      const names = present.slice(0, 5).join(', ');
+      throw new Error(`already there, choose another --out or remove it: ${names}`);
+    }
   }
-  for (const path of present) rmSync(path, { recursive: true });
   for (const [path, text] of files) {
     const file = resolve(out, path);
     mkdirSync(dirname(file), { recursive: true });
