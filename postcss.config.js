@@ -64,7 +64,10 @@ const minifyRawValues = {
   },
 };
 
-/** Short forms that mean the same: no spaces around `*`, no `ease` (the default), no `transparent`. */
+/**
+ * Short forms that mean the same: no spaces around `*`, no `ease` (the default), no `transparent`,
+ * `.45` for `45%`.
+ */
 const shortForms = {
   postcssPlugin: 'cybercore-short-forms',
   OnceExit(root) {
@@ -73,6 +76,8 @@ const shortForms = {
       decl.value = decl.value.replaceAll(' * ', '*');
       if (decl.prop === 'transition') decl.value = decl.value.replace(/ ease(?=,|$)/g, '');
       if (decl.prop === 'background' && decl.value === '#0000') decl.value = 'none';
+      if (decl.prop === 'opacity') decl.value = decl.value.replace(/^(\d\d)%$/, '.$1');
+      if (decl.value === 'rgba(0,0,0,0)') decl.value = '#0000';
     });
   },
 };

@@ -244,6 +244,12 @@
       justify-content: flex-end;
     }
 
+    // The lighter accent reads on the tint of every row, also where the table has
+    // a colour of its own
+    tbody a[href]:not([class]) {
+      color: var(--color-link-hover);
+    }
+
     // Highlight: accent bar painted inside the first cell (no layout shift)
     tr.row-highlight {
       background: kit.tint(var(--table-accent), 9%);

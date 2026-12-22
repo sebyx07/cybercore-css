@@ -46,8 +46,8 @@ const MARKUP_TAG: Rule[] = [
   ['dim', /[=/]+/y],
 ];
 
-function scan(source: string, rules: Rule[]): Token[] {
-  const tokens: Token[] = [];
+/** Appends to a list: a pasted tag can have more tokens than a call takes arguments. */
+function scan(source: string, rules: Rule[], tokens: Token[] = []): Token[] {
   let index = 0;
   let plain = '';
 
@@ -90,7 +90,7 @@ function scanMarkup(source: string): Token[] {
       tokens.push({ kind: 'plain', text: source.slice(index, open.index) });
     }
     if (!/^<\/?[A-Za-z]/.test(open[0])) {
-      tokens.push(...scan(open[0], MARKUP_TEXT));
+      scan(open[0], MARKUP_TEXT, tokens);
       index = tag.lastIndex;
       continue;
     }
@@ -99,7 +99,7 @@ function scanMarkup(source: string): Token[] {
     const bracket = open[0].startsWith('</') ? '</' : '<';
     tokens.push({ kind: 'dim', text: bracket });
     tokens.push({ kind: 'keyword', text: open[0].slice(bracket.length) });
-    tokens.push(...scan(source.slice(tag.lastIndex, end), MARKUP_TAG));
+    scan(source.slice(tag.lastIndex, end), MARKUP_TAG, tokens);
     if (close !== -1) {
       tokens.push({ kind: 'dim', text: '>' });
     }

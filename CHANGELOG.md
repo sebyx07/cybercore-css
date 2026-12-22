@@ -62,9 +62,10 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - Under reduced motion, cards, checkboxes, navigation links and accordions still moved when a page set its own `--duration-*`.
 - A tooltip closed when the pointer crossed the gap to it.
 - `--glow-intensity` scales every glow. Before, most components ignored it, so 0 did not turn them off, and high contrast did not dim them.
-- A link in a selected or highlighted table row reaches 4.5:1 in every theme.
+- Links in tables reach 4.5:1 in every row, table colour and theme.
 - `cyber-accordion__item` and other elements lost their focus ring and colours without the block around them.
 - `registerIcon()` accepts any name, also `__proto__`.
+- `renderIconRef()` finds icons with a percent sign in their name.
 - `--font-orbitron` had no effect on `cyber-stat__value` and `cyber-nav__brand`.
 - Dialogs: a `<form>` around the body stopped the body from scrolling.
 - Menus and tooltips in a card, toolbar or alert opened below the next one.

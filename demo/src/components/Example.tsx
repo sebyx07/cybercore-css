@@ -8,6 +8,7 @@ import PageFallback from './PageFallback';
 import RichText from './RichText';
 
 import type { Example as ExampleData } from '../data/types';
+import type { Draft } from './Playground';
 
 const Playground = lazy(() => import('./Playground'));
 
@@ -28,6 +29,8 @@ function Example({ example, as: Heading = 'h3', pending }: ExampleProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const { html, js } = example;
+  // Kept here, so that it is still there when the editor opens again.
+  const [draft, setDraft] = useState<Draft>({ html, js: js ?? '' });
   const { optionalModules } = auditSnippet(html);
   const code = html.split(`src="${new URL(SITE_URL).pathname}/`).join(`src="${SITE_URL}/`);
 
@@ -70,7 +73,7 @@ function Example({ example, as: Heading = 'h3', pending }: ExampleProps) {
       )}
       {editing ? (
         <Suspense fallback={<PageFallback />}>
-          <Playground example={example} />
+          <Playground example={example} draft={draft} onDraft={setDraft} pending={pending} />
         </Suspense>
       ) : (
         <div

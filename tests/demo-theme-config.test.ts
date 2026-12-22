@@ -38,6 +38,17 @@ function rgb(hex: string): LinearRgb {
   return color;
 }
 
+/** Every value a component gives a property of one of its parts. */
+function declared(module: string, part: string, prop: string): string[] {
+  const values: string[] = [];
+  const { css } = sass.compile(join(SCSS, `components/_${module}.scss`));
+  postcss.parse(css).walkRules((rule) => {
+    if (!rule.selectors.includes(part)) return;
+    rule.walkDecls(prop, (decl) => void values.push(decl.value));
+  });
+  return values;
+}
+
 describe('colour maths', () => {
   // Painted by Chromium: color-mix(in oklab, <first> <share>%, <second>).
   it.each([
@@ -169,13 +180,7 @@ describe('contrast', () => {
   ] as const)(
     'measures text on the %s tint of components/%s',
     (tint, module, part, prop, color) => {
-      const values: string[] = [];
-      const { css } = sass.compile(join(SCSS, `components/_${module}.scss`));
-      postcss.parse(css).walkRules((rule) => {
-        if (!rule.selectors.includes(part)) return;
-        rule.walkDecls(prop, (decl) => void values.push(decl.value));
-      });
-      expect(values).toEqual([ownTints(color)[tint]]);
+      expect(declared(module, part, prop)).toEqual([ownTints(color)[tint]]);
     }
   );
 
@@ -198,6 +203,17 @@ describe('contrast', () => {
       (check) => !check.pass
     );
     expect(failing.map((check) => check.foreground)).toEqual(['#f5286a']);
+  });
+
+  // --color-accent-light is lighter, and only the ring of what has no colour of its own.
+  it('measures the focus ring in the colour a button draws it in', () => {
+    const outline = declared('buttons', '.cyber-btn:focus-visible', 'outline');
+    expect(outline).toEqual(['var(--focus-ring-width, 2px) solid var(--btn-color)']);
+    expect(declared('buttons', '.cyber-btn', '--btn-color')).toEqual(['var(--color-accent)']);
+    const ring = checkContrast(parse('accent=333333').config, source).find(
+      ({ label }) => label === 'Focus ring'
+    );
+    expect(ring).toMatchObject({ foreground: '#333333', pass: false });
   });
 
   it('measures control borders on the fill of the control too', () => {

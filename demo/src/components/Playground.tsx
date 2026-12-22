@@ -19,10 +19,23 @@ const WIDTHS = [
 // A dialog, a drawer or a menu opens over the page and adds no height to it.
 const OVERLAY = /<dialog|popover|cyber-(modal|toast|dropdown|tooltip|drawer)/;
 
+/** What the visitor has made of an example. */
+export interface Draft {
+  html: string;
+  js: string;
+}
+
+interface PlaygroundProps {
+  example: Example;
+  draft: Draft;
+  onDraft: (draft: Draft) => void;
+  /** Why the code does not work yet. */
+  pending?: string;
+}
+
 /** An example in edit mode: its markup in an editor, the result in a sandboxed frame. */
-function Playground({ example }: { example: Example }) {
-  const [html, setHtml] = useState(example.html);
-  const [js, setJs] = useState(example.js ?? '');
+function Playground({ example, draft, onDraft, pending }: PlaygroundProps) {
+  const { html, js } = draft;
   const [width, setWidth] = useState<number | null>(null);
   // The error belongs to the exact script that raised it.
   const [failure, setFailure] = useState<{ js: string; html: string; message: string } | null>(
@@ -57,10 +70,7 @@ function Playground({ example }: { example: Example }) {
           type="button"
           className="cyber-btn cyber-btn--sm cyber-btn--ghost"
           disabled={!changed}
-          onClick={() => {
-            setHtml(example.html);
-            setJs(example.js ?? '');
-          }}
+          onClick={() => onDraft({ html: example.html, js: example.js ?? '' })}
         >
           Reset
         </button>
@@ -85,8 +95,22 @@ function Playground({ example }: { example: Example }) {
           unknown.length > 0 &&
           `Not in the framework: ${unknown.map((name) => `.${name}`).join(', ')}`}
       </p>
-      <CodeEditor value={html} language="html" title="HTML" onChange={setHtml} />
-      {example.js && <CodeEditor value={js} language="js" title="JavaScript" onChange={setJs} />}
+      <CodeEditor
+        value={html}
+        language="html"
+        title="HTML"
+        pending={pending}
+        onChange={(value) => onDraft({ html: value, js })}
+      />
+      {example.js && (
+        <CodeEditor
+          value={js}
+          language="js"
+          title="JavaScript"
+          pending={pending}
+          onChange={(value) => onDraft({ html, js: value })}
+        />
+      )}
     </div>
   );
 }

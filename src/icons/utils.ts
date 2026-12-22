@@ -38,6 +38,13 @@ function trimSvg(svg: string): string {
   return /<svg\b[^]*<\/svg>/.exec(svg.replace(/<!--[^]*?-->/g, ''))?.[0] ?? svg.trim();
 }
 
+/** An `<svg>`: its attributes, where a quoted value may hold a `>`, and what is inside. */
+const SVG_ELEMENT = /^<svg\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^]*)<\/svg>$/;
+
+/** What a `<symbol>` takes over from the `<svg>` of its icon: what draws it, never an event handler. */
+const DRAWING_ATTRIBUTE =
+  /^(?:viewBox|preserveAspectRatio|xmlns:\w+|style|color|opacity|overflow|transform|(?:fill|stroke|clip|paint|shape|font|text)(?:-\w+)*)$/;
+
 /** The class, style and accessibility attributes every render helper puts on its `<svg>`. */
 function svgAttributes(name: string, variantClass: string, options: Partial<IconProps>): string {
   const { className, 'aria-label': ariaLabel, 'aria-hidden': ariaHidden } = options;
@@ -138,20 +145,29 @@ export function getIconSvg(icon: IconDefinition, variant: IconVariant = 'outline
 }
 
 /**
+ * The icon as a `<symbol>`. It keeps the attributes that draw the icon (viewBox, fill, stroke…): a
+ * `<use>` does not inherit them from anywhere else.
+ */
+function symbolOf(name: string, svg: string): string {
+  const [, attributes, content] = SVG_ELEMENT.exec(trimSvg(svg)) ?? [];
+  if (attributes === undefined) {
+    console.warn(`[CyberIcons] Icon "${name}" is not an <svg> element: left out of the sprite`);
+    return '';
+  }
+  const own = [...attributes.matchAll(/([\w:-]+)\s*=\s*("[^"]*"|'[^']*')/g)]
+    .filter(([, attribute = '']) => DRAWING_ATTRIBUTE.test(attribute))
+    .map(([pair]) => ` ${pair}`)
+    .join('');
+  return `<symbol id="cyber-icon-${escapeAttribute(name)}"${own}>${content}</symbol>`;
+}
+
+/**
  * Create a sprite sheet of all icons (for embedding once in HTML)
  */
 export function createSpriteSheet(): string {
   const symbols = Object.entries(icons)
-    .map(([name, def]) => {
-      // The symbol keeps the icon's own attributes (viewBox, fill, stroke…): a <use> does not
-      // inherit them from anywhere else
-      return trimSvg(def.svg)
-        .replace(/^<svg\b([^>]*)>/, (_tag, attributes: string) => {
-          const own = attributes.replace(/\s(id|xmlns|width|height)="[^"]*"/g, '');
-          return `<symbol id="cyber-icon-${escapeAttribute(name)}"${own}>`;
-        })
-        .replace(/<\/svg>$/, '</symbol>');
-    })
+    .map(([name, { svg }]) => symbolOf(name, svg))
+    .filter(Boolean)
     .join('\n');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">\n${symbols}\n</svg>`;
@@ -161,8 +177,10 @@ export function createSpriteSheet(): string {
  * Render icon using sprite reference (requires sprite sheet in DOM)
  */
 export function renderIconRef(name: string, options: Partial<IconProps> = {}): string {
+  // Browsers decode "%20" in a fragment. No encodeURIComponent(): Firefox does not find "é" that way
+  const fragment = escapeAttribute(name.replace(/%/g, '%25'));
   return `<svg ${svgAttributes(name, '', options)}>
-  <use href="#cyber-icon-${escapeAttribute(name)}"/>
+  <use href="#cyber-icon-${fragment}"/>
 </svg>`;
 }
 

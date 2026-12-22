@@ -81,7 +81,6 @@ $card-border: var(--card-border, var(--color-border-default));
       flex: 1 1 auto;
       max-width: 100%;
       color: $card-accent;
-      overflow-wrap: break-word;
     }
 
     &__subtitle {

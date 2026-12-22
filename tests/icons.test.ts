@@ -6,7 +6,7 @@
 import { join } from 'node:path';
 
 import * as sass from 'sass';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 import { SCSS } from '../scripts/artifacts/sources.ts';
 import {
@@ -268,6 +268,51 @@ describe('A registered icon', () => {
     } finally {
       delete icons[name];
     }
+  });
+});
+
+describe('The sprite', () => {
+  const symbolOf = (svg: string) => {
+    registerIcon({ name: 'from-outside', svg, category: 'tech', description: '', tags: [] });
+    try {
+      return /<symbol id="cyber-icon-from-outside"(.*)>x<\/symbol>/.exec(createSpriteSheet())?.[1];
+    } finally {
+      delete icons['from-outside'];
+    }
+  };
+
+  it('takes over what draws the icon from its <svg>, and nothing that runs or restyles', () => {
+    const drawing = `viewBox="0 0 24 24" fill='none' stroke-width="2" style="fill-rule:evenodd"`;
+    expect(
+      symbolOf(`<svg onload="alert(1)" ${drawing} class="a" ONCLICK='b()' tabindex="0">x</svg>`)
+    ).toBe(` ${drawing}`);
+    expect(symbolOf('<svg/onload=alert(1) viewBox="0 0 9 9">x</svg>')).toBe(' viewBox="0 0 9 9"');
+  });
+
+  it('reads a value as a value, whatever it contains', () => {
+    expect(symbolOf(`<svg data-a="1 > 0 fill='red'" fill="none">x</svg>`)).toBe(' fill="none"');
+  });
+
+  it('leaves out what is no <svg>, and says so', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      expect(symbolOf('<svg onload="alert(1)>x</svg>')).toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('from-outside'));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('A reference to the sprite', () => {
+  // Browsers decode the fragment before they look for the id: "a%20b" would look for "a b". Encoding
+  // more than the sign itself breaks other names: Firefox does not find "é" as "%C3%A9".
+  it.each([
+    ['a%20b', 'a%2520b'],
+    ['100%', '100%25'],
+    ['café', 'café'],
+  ])('finds the icon %s', (name, fragment) => {
+    expect(renderIconRef(name)).toContain(`href="#cyber-icon-${fragment}"`);
   });
 });
 

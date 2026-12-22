@@ -36,7 +36,7 @@ export const THEME_PREVIEW = `<header class="cyber-flex cyber-flex-wrap cyber-it
     </div>
     <div class="cyber-field">
       <label class="cyber-field__label" for="gain">Signal gain</label>
-      <input class="cyber-range" id="gain" type="range" value="64" style="--range-value: 64%">
+      <input class="cyber-range" id="gain" type="range" value="64" style="--range-value: 0%">
     </div>
     <label class="cyber-switch">
       <input type="checkbox" role="switch" checked>

@@ -54,7 +54,7 @@ Badges, `cyber-status`, tab badges and selected or highlighted table rows are op
 
 ### Long dropdown menus scroll
 
-A `cyber-dropdown__menu` taller than the screen scrolls inside itself, so content that reaches out of a menu is cut off. A menu that holds another dropdown or a tooltip is left as it was.
+A `cyber-dropdown__menu` taller than the screen scrolls inside itself, so content that reaches out of a menu is cut off. A menu with a submenu or a tooltip does not scroll while it has at most ten items (six in a popover) and the screen is at least 36rem high. In a longer menu, or on a lower screen, they open inside the scrolling box and can be cut off at its edge.
 
 ### Plain links follow the accent
 
@@ -66,7 +66,7 @@ a:not([class]) {
 }
 ```
 
-In badges, terminal titles and holograms they take the colour of the text around them.
+In badges, terminal titles and holograms they take the colour of the text around them. Links in the body of a table take `--color-link-hover`. If you set `--color-link`, set both.
 
 ### Long words break
 

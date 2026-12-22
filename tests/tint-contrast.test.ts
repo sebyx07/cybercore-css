@@ -357,27 +357,42 @@ describe('text on the fills behind it', () => {
     }
   });
 
-  // Cells hold plain links, in the colour the row is tinted with
-  it.each(['tr.row-highlight', 'tr.row-selected', 'tr[aria-selected=true]'])(
-    'a link reads in %s of a table',
-    (row) => {
-      const table = partsOf('components/tables').get('.cyber-table')?.get('.cyber-table')?.own;
-      const css = sass.compile(join(SCSS, 'components/_tables.scss')).css;
-      const fills: string[] = [];
-      postcss.parse(css).walkRules((rule) => {
-        if (!rule.selectors.includes(`.cyber-table ${row}`)) return;
-        rule.walkDecls('background', (decl) => void fills.push(decl.value));
+  // Cells hold plain links. The colour of the table and the accent of the page are chosen apart, so
+  // every link meets the tint of every row in any combination.
+  it('a link reads in every row of every table, plain, tinted and under the pointer', () => {
+    const css = postcss.parse(sass.compile(join(SCSS, 'components/_tables.scss')).css);
+    const accents = ['var(--color-accent)'];
+    const links: string[] = [];
+    const rows: [string, string][] = [['a plain row', 'transparent']];
+    css.walkRules((rule) => {
+      rule.each((node) => {
+        if (node.type !== 'decl') return;
+        if (node.prop === '--table-accent') accents.push(node.value);
+        if (node.prop === 'color' && rule.selector === '.cyber-table tbody a[href]:not([class])') {
+          links.push(node.value);
+        }
+        if (node.prop === 'background' && /\btr\b[^ ]*$/.test(rule.selector)) {
+          rows.push([rule.selector, node.value]);
+        }
       });
-      expect(fills).toHaveLength(1);
-      for (const [theme, themed] of themes) {
-        const tokens = merge(themed, table);
-        for (const surface of SURFACES) {
-          const ratio = contrast('var(--color-link)', [surface, ...fills], tokens);
-          expect(ratio, `${theme} on ${surface}`).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+    expect(accents.length).toBeGreaterThan(4);
+    expect(rows.length).toBeGreaterThan(5);
+    const faint: string[] = [];
+    for (const [theme, themed] of themes) {
+      for (const accent of accents) {
+        const tokens = merge(themed, new Map([['--table-accent', accent]]));
+        for (const [row, fill] of rows) {
+          for (const ink of [links[0] ?? 'var(--color-link)', 'var(--color-link-hover)']) {
+            const worst = Math.min(...SURFACES.map((one) => contrast(ink, [one, fill], tokens)));
+            if (worst < AA_TEXT)
+              faint.push(`${ink} in ${row}, ${accent}, ${theme}: ${worst.toFixed(2)}`);
+          }
         }
       }
     }
-  );
+    expect(faint).toEqual([]);
+  });
 
   it.each(['accent', 'success', 'warning', 'danger', 'info'])(
     '--color-%s reads on its -soft fill in every theme',

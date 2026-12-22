@@ -56,6 +56,8 @@ const ALLOWED = [
 ];
 // What a TypeScript user writes. `@ts-expect-error` makes an unknown name that passes an error too.
 const TYPES_PROBE = `import 'cybercore-css';
+// @ts-expect-error bundlers such as Vite give plain CSS no default export
+import framework from 'cybercore-css';
 import 'cybercore-css/dist/cybercore.min.css';
 import 'cybercore-css/dist/modules/core.min.css';
 import text from 'cybercore-css/dist/modules/core.min.css';

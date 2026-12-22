@@ -165,6 +165,34 @@ describe('panels taller than the screen', () => {
     });
   });
 
+  it('a menu with a submenu gives its scrolling up only where all of it fits', () => {
+    const released: postcss.Rule[] = [];
+    const heights: string[] = [];
+    rootOf('components/dropdown').walkRules(/^\.cyber-dropdown__menu/, (rule) => {
+      rule.walkDecls((decl) => {
+        if (decl.prop === 'max-height') heights.push(decl.value);
+        if (decl.prop === 'overflow' && decl.value === 'visible') released.push(rule);
+      });
+    });
+    expect(heights).toEqual(['calc(100dvh - 6rem)', 'none']);
+    expect(released).toHaveLength(1);
+    const [rule] = released as [postcss.Rule];
+    const screen = Number(/^@media \(height >= (\d+)rem\)$/.exec(conditions(rule).join())?.[1]);
+    const [, menu, popover] =
+      /:has\(> :nth-child\((\d+)\)\),\s*\[popover\]:has\(> :nth-child\((\d+)\)\)\)$/.exec(
+        rule.selector
+      ) ?? [];
+    const item = parseFloat(
+      styleOfSelector('components/dropdown', '.cyber-dropdown__item')['min-height'] ?? ''
+    );
+    // The tallest menu that does not scroll, with its padding: under a bar at the top of the
+    // screen, and for a popover on the larger side of a button in the middle of it
+    expect((Number(menu) - 1) * item + 1).toBeLessThanOrEqual(screen - 6);
+    expect((Number(popover) - 1) * item + 1).toBeLessThanOrEqual((screen - 2.75) / 2);
+    // An open submenu or tooltip must not decide: the menu would jump back to its top
+    expect(rule.selector).not.toMatch(/open|:hover|:focus/);
+  });
+
   it('a <form> around the parts of a dialog does not stop its body from scrolling', () => {
     const contents: string[] = [];
     rootOf('components/modal').walkDecls('display', (decl) => {
@@ -489,6 +517,10 @@ describe('text direction', () => {
       });
     }
     expect(guessed.length).toBeGreaterThan(1);
+    // A drawer that comes from the wrong side is more than a detail
+    for (const name of ['.cyber-drawer', '.cyber-drawer--start']) {
+      expect(guessed.join()).toContain(`components/drawer ${name} {`);
+    }
     expect(guessed.filter((rule) => !direct.has(rule))).toEqual([]);
   });
 });

@@ -108,10 +108,18 @@ $dropdown-accent: var(--dropdown-accent, var(--color-accent));
       }
     }
 
-    // A menu that opens another one, or a tooltip, beside itself cannot scroll
-    &__menu:has(.cyber-dropdown, .cyber-tooltip) {
-      max-height: none;
-      overflow: visible;
+    // A box that scrolls cuts off the menu or tooltip that one of its items opens
+    // beside it. Up to ten items fit on this screen without scrolling, and six on
+    // the larger side of the button a popover belongs to. Not a question of what is
+    // open: a menu that stops scrolling jumps back to its top.
+    @media (height >= 36rem) {
+      &__menu:has(.cyber-dropdown, .cyber-tooltip):not(
+          :has(> :nth-child(11)),
+          [popover]:has(> :nth-child(7))
+        ) {
+        max-height: none;
+        overflow: visible;
+      }
     }
 
     // Section caption inside the menu

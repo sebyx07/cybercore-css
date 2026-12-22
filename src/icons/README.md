@@ -109,6 +109,8 @@ document.body.insertAdjacentHTML('beforeend', createSpriteSheet());
 const icon = renderIconRef('terminal', { size: 24 });
 ```
 
+Every function returns the SVG of an icon as it is, with any script or event handler inside it: with `registerIcon()`, register only SVG you trust.
+
 ## API
 
 All from `cybercore-css/icons`.

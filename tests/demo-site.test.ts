@@ -16,6 +16,7 @@ import { TEMPLATE_LIST } from '../demo/src/data/template-list';
 import { TEMPLATES, templateSource } from '../demo/src/data/templates';
 import { MODULES_SINCE_1_0, THEMES_SINCE_1_0 } from '../demo/src/data/unreleased';
 import { WHATS_NEW } from '../demo/src/data/whats-new';
+import { highlight } from '../demo/src/lib/highlight';
 import {
   FRAME_SANDBOX,
   parseFrameMessage,
@@ -45,6 +46,19 @@ const classesOf = (html: string) =>
   [...html.matchAll(/class="([^"]*)"/g)].flatMap((match) => (match[1] ?? '').split(/\s+/));
 const valuesOf = (html: string, attribute: string) =>
   [...html.matchAll(new RegExp(`\\s${attribute}="([^"]*)"`, 'g'))].map((match) => match[1] ?? '');
+
+describe('range inputs without a script', () => {
+  // Nothing moves a filled part there: at 0% there is none, which is right wherever the thumb is.
+  // Without the property the framework fills half of the track.
+  it.each([
+    ...TEMPLATE_LIST.map(({ slug }) => [slug, templateSource(slug)] as const),
+    ['theme preview', THEME_PREVIEW] as const,
+  ])('fill no part of the track that would stay behind the thumb: %s', (_, html) => {
+    for (const [range] of html.matchAll(/<input[^>]*type="range"[^>]*>/g)) {
+      expect(range).toContain('style="--range-value: 0%"');
+    }
+  });
+});
 
 describe('templates', () => {
   it('has a route for every one', () => {
@@ -193,6 +207,7 @@ describe('preview frame', () => {
       message: 'x',
     });
     expect(parseFrameMessage({ type: 'size', height: 120 })).toEqual({ type: 'size', height: 120 });
+    expect(parseFrameMessage({ type: 'shown' })).toEqual({ type: 'shown' });
     for (const junk of [
       null,
       'ready',
@@ -239,6 +254,15 @@ describe('examples', () => {
     for (const html of marquees) {
       expect(html).toMatch(/cyber-marquee__group[^]*cyber-marquee__group"? aria-hidden="true"/);
     }
+  });
+});
+
+describe('highlighting', () => {
+  it('takes a tag with more attributes than a call takes arguments', () => {
+    const source = `<a ${'b="c" '.repeat(200_000)}>`;
+    const tokens = highlight(source, 'markup');
+    expect(tokens.length).toBeGreaterThan(200_000);
+    expect(tokens.map(({ text }) => text).join('')).toBe(source);
   });
 });
 
