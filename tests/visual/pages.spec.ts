@@ -110,8 +110,9 @@ for (const route of PAGES) {
     const template = page.locator('.site-template-frame');
     await expect(page).toHaveScreenshot(snapshotName(route), { fullPage: true, mask: [template] });
     if (/^templates\/[^/]+$/.test(route)) {
-      const heading = template.first().locator('iframe').contentFrame().locator('h1');
-      await expect(heading.first()).toBeAttached();
+      const frame = template.first().locator('iframe');
+      await expect(frame).toHaveAttribute('src', new RegExp(`/${route}/page\\.html$`));
+      await expect(frame.contentFrame().locator('h1').first()).toBeVisible();
     }
     expect(await accessibilityFaults(page)).toEqual([]);
 
