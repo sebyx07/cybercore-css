@@ -39,7 +39,7 @@ Those paths are what `package.json` `files` ships: `dist/` (built from `src/scss
 | a **breaking** change (a `cyber-*` class or a custom property renamed or removed, a default token value that restyles existing pages, the `@layer` order, a `package.json` `exports` entry removed, a raised browser-support floor) | no release PR: it is the owner's. If no open issue says a breaking release is pending, file one, `Breaking release pending: <summary>`, for the owner, with no release steps |
 | otherwise | judge it above; when a release is needed, one PR, **release: `<next>`** |
 
-`<next>` (semver; the package is pre-1.0): `### Added` under `## [Unreleased]` → minor (`0.x+1.0`); only `### Fixed` / `### Changed` without new classes or tokens → patch (`0.x.y+1`). Never `1.0.0` without the owner.
+`<next>` (semver): `### Added` under `## [Unreleased]` → minor (`x.y+1.0`); only `### Fixed` / `### Changed` without new classes or tokens → patch (`x.y.z+1`). Never a new major without the owner.
 
 To tell breaking from additive, compare the public API of the two builds, not the diff by eye:
 

@@ -2,11 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version is below 1.0, a minor release may contain breaking changes; they are listed under **Changed** and marked **Breaking**.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). What counts as public API: [docs/MIGRATION.md](docs/MIGRATION.md#what-10-promises).
 
 Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELEASE.md). Each section below becomes that version's GitHub Release notes.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-22
 
 ### Added
 
@@ -28,7 +30,7 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - `dist/tokens.json`: the design tokens in the Design Tokens Community Group format.
 - `dist/icons.svg` and `dist/icons/<name>.svg`: the icons as a sprite and as single files, for pages without JavaScript.
 - Demo: a [theme builder](https://sebyx07.github.io/cybercore-css/theme-builder/) with live contrast checks and shareable links, five [page templates](https://sebyx07.github.io/cybercore-css/templates/) (also in `examples/templates/`), site search with Ctrl/Cmd+K, and an editor on every example. The theme builder checks text, tints and control edges against every surface they touch, and exports the font link its theme needs.
-- Documentation: [what each file in `dist/` is for](docs/DISTRIBUTION.md) and [how to move from 0.4 to 1.0](docs/MIGRATION.md).
+- Documentation: [what each file in `dist/` is for](https://github.com/sebyx07/cybercore-css/blob/v1.0.0/docs/DISTRIBUTION.md) and [how to move from 0.4 to 1.0](https://github.com/sebyx07/cybercore-css/blob/v1.0.0/docs/MIGRATION.md).
 
 ### Changed
 

@@ -18,7 +18,7 @@ Add one tag:
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/cybercore-css@0.4.0/dist/cybercore.min.css"
+  href="https://cdn.jsdelivr.net/npm/cybercore-css@1.0.0/dist/cybercore.min.css"
 />
 ```
 
@@ -56,7 +56,7 @@ Every class is `cyber-<block>`, `cyber-<block>__<element>` or `cyber-<block>--<m
 <details open>
 <summary><b>CDN</b></summary>
 
-Use the tag above. Pin the version, so a new release never changes your page under you. The same file is on unpkg: `https://unpkg.com/cybercore-css@0.4.0/dist/cybercore.min.css`. The [getting started page](https://sebyx07.github.io/cybercore-css/docs/) prints the tag with a Subresource Integrity hash.
+Use the tag above. Pin the version, so a new release never changes your page under you. The same file is on unpkg: `https://unpkg.com/cybercore-css@1.0.0/dist/cybercore.min.css`. The [getting started page](https://sebyx07.github.io/cybercore-css/docs/) prints the tag with a Subresource Integrity hash.
 
 </details>
 
@@ -90,11 +90,11 @@ From version 1.0.0. `core` has the tokens, themes, reset and element defaults. A
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/cybercore-css@0.4.0/dist/modules/core.min.css"
+  href="https://cdn.jsdelivr.net/npm/cybercore-css@1.0.0/dist/modules/core.min.css"
 />
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/cybercore-css@0.4.0/dist/modules/components/buttons.min.css"
+  href="https://cdn.jsdelivr.net/npm/cybercore-css@1.0.0/dist/modules/components/buttons.min.css"
 />
 ```
 
