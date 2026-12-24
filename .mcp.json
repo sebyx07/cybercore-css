@@ -1,5 +1,10 @@
 {
   "mcpServers": {
+    "ulsp": {
+      "type": "stdio",
+      "command": "ulsp",
+      "args": ["serve", "--mcp"]
+    },
     "playwright": {
       "type": "stdio",
       "command": "npx",
