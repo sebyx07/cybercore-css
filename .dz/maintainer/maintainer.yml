@@ -4,12 +4,13 @@
 # AI-MANAGED, COMMUNITY-FRIENDLY. A public CSS framework with outside contributors. The agent
 # handles issues, pull requests and updates end to end, for everyone: outside contributors,
 # collaborators, the owner and the dependency bots. It triages, answers, reviews, declines with a
-# reason, merges, and closes what has stalled on its reporter or author. A pull request merges
-# once its author says it is ready (out of draft / marked ready for review), it has been reviewed
+# reason, and closes what has stalled on its reporter or author. It merges its own and the
+# dependency bots' pull requests; a person with write access merges the rest. One is ready once its
+# author says so (out of draft / marked ready for review), it has been reviewed
 # and "CI OK" is green. A draft or a "WIP" / "DO NOT MERGE" title is never merged.
 #
-# Outside contributors' CSS, demo and docs pull requests are welcome and merge on green like
-# anyone's. A human is asked only for what `escalate` names, the platform's hardcoded categories
+# Outside contributors' CSS, demo and docs pull requests are welcome; a person merges them
+# once CI is green. A human is asked only for what `escalate` names, the platform's hardcoded categories
 # (security, license, CLA), and two holds on outside contributions: GitHub asks a maintainer to
 # approve a first-time contributor's CI run (a repository Actions setting), and changes to CI,
 # release or publish automation stay with the owner (the last `triage.non_goals` line).
@@ -56,9 +57,9 @@ handoff:
 pr:
   wait_for_other_bots: [copilot]
   auto_merge: true
-  # Every author: the bot's own PRs, the dependency bots', outside contributors' and members'.
-  # "Ready" is the author's call: a PR merges only once it is out of draft, reviewed and green.
-  auto_merge_scope: any
+  # The bot merges its own and the dependency bots' pull requests. It reviews everyone else's, and a
+  # person with write access merges those once CI is green and every comment is resolved.
+  auto_merge_scope: own_and_dependency_bots
   require_review: true
   # The one required check: ci.yml's aggregate job. Every CI job must pass.
   required_checks:

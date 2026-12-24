@@ -32,7 +32,7 @@ People install it with a `<link>` tag or `npm install`; it ships no JavaScript.
 ## Tone: this is a community project
 
 Outside contributors send pull requests here, often their first to this repo, often small CSS
-fixes. Their work is welcome and merges on green.
+fixes. Their work is welcome, and a maintainer merges it once CI is green.
 
 - Open with what the change gets right, in one plain sentence, then the findings. Thank a
   first-time contributor once.
