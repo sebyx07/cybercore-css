@@ -19,4 +19,4 @@ Not sure about one? Leave it unchecked and say so: the maintainer can help finis
 - [ ] `CHANGELOG.md` `## [Unreleased]` has a line for a user-visible change
 - [ ] `README.md`, `llms.txt` and `docs/` updated if classes, tokens or usage changed
 
-Keep the pull request a draft until it is ready: the maintainer agent reviews it and merges it once CI is green. Thank you for contributing!
+Keep the pull request a draft until it is ready: the maintainer agent reviews it, and a maintainer merges it once CI is green and every comment is resolved. Thank you for contributing!
