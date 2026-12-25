@@ -42,6 +42,10 @@ Breaking any of 2, 3 or 6, or raising the browser-support floor, is the owner's 
 
 Exit 0 green. **75: prerequisite missing, nothing graded** (`bin/doctor` names the fix). Other exits print rerun commands. Do not trust piped exit codes. Full needs Docker and registry access. Steps run in parallel; CI runs the same gate as shards (`bin/check --shard static|test|build|visual|behaviour`).
 
+## Finding code: ulsp
+
+Ask the `ulsp` MCP server before a grep and read loop: `explore` for where something is and how it works, `relations` for who calls it. Before you change a symbol run `impact`, and fix the cause its callers share. Grep stays right for strings, comments and config.
+
 ## Commands
 
 ```bash
