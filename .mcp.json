@@ -2,8 +2,11 @@
   "mcpServers": {
     "ulsp": {
       "type": "stdio",
-      "command": "ulsp",
-      "args": ["serve", "--mcp"]
+      "command": "sh",
+      "args": [
+        "-c",
+        "command -v ulsp >/dev/null && exec ulsp serve --mcp; exec $(command -v bunx >/dev/null && echo bunx || echo npx -y) @developerz.ai/ulsp@latest serve --mcp"
+      ]
     },
     "playwright": {
       "type": "stdio",
