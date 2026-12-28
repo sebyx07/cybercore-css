@@ -244,10 +244,7 @@ jobs:
   live:
     name: Production is ${{ needs.version.outputs.tag }}
     needs: [version, site]
-    # bin/live compares with npm's "latest", which a prerelease does not become.
-    if: >-
-      !cancelled() && needs.site.result == 'success' &&
-      needs.version.outputs.dist-tag == 'latest'
+    if: ${{ !cancelled() && needs.site.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
