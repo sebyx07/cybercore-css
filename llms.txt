@@ -13,10 +13,11 @@
 3. Colour modifiers mean the same everywhere: none = the accent (cyan by default), `--magenta` = danger, `--yellow` = warning, `--green` = success, `--chrome` = neutral grey (where listed). A component without them takes `data-theme` on itself: `<dialog class="cyber-drawer" data-theme="amber">`.
 4. The design is dark-only. Do not add a light theme, white backgrounds or dark text on the page background.
 5. The framework ships no script. Use real elements (`<button type="button">`, `<a href>`, `<label>` + `<input>`, `<details>`, `<dialog>`), so keyboard and screen readers work with no code. State is read from native state and ARIA attributes: `disabled`, `:checked`, `[open]`, `aria-selected="true"`, `aria-expanded="true"`, `aria-pressed="true"`, `aria-current`, `aria-disabled="true"`, `aria-busy="true"`, `aria-invalid="true"`.
-6. These need the page's script, the notes below say for what: tabs, toast, command, toolbar (arrow keys), modal and dropdown in their class form, the mobile menu of nav. Prefer what needs none: `<details>` dropdown and accordion, `<dialog>`, popover, drawer, app, segmented radios, checkbox switch.
+6. These need the page's script, the notes below say for what: tabs with tab roles, toast, command, toolbar (arrow keys), modal and dropdown in their class form. Prefer what needs none: `cyber-tabs--radio`, nav with a `popover` menu, `<details>` dropdown and accordion, `<dialog>`, popover, drawer, app, calendar, tree, segmented radios, checkbox switch.
 7. Customize with tokens (CSS custom properties), not by overriding component internals: `--color-accent`, `--space-md`, `--glow-intensity`. Your own unlayered CSS always wins over the framework's layers.
 8. Effects are decoration. Use at most one or two per view, never on body text, and never to carry meaning.
 9. Every icon-only control needs `aria-label`. Every input needs a `<label>`.
+10. Components have no outer margin, so boxes stacked in a plain container touch. The container sets the distance: `cyber-flex cyber-flex-col cyber-gap-md` for a column, `cyber-flex cyber-flex-wrap cyber-gap-sm` for buttons, badges and chips that may wrap, `cyber-grid` for cards.
 
 In the snippets `<svg …></svg>` is an icon (§ Icons) with `aria-hidden="true"`, and `…` is your content.
 
@@ -84,6 +85,12 @@ On `<button type="button">` or `<a>`. One `cyber-btn--filled` per view for the p
 
 Wrap each control in `cyber-field` with a label. Invalid state: `aria-invalid="true"` (or `cyber-input--error`), with the message in `cyber-field__error` linked by `aria-describedby`.
 
+`cyber-field--row` sets the control beside label and hint: keep the order label, control, hint. `cyber-select--picker` draws the option list like the dropdown menu, with a second fact in `cyber-select__hint`; browsers that cannot open their own list. `cyber-textarea--grow` grows with its text.
+
+One-time code: `<input class="cyber-input cyber-input--code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">`. For another length set `maxlength` and `--input-cells` to the same number. Put it directly in a `cyber-field`: the cells then get narrower where the field is narrow.
+
+A range is filled up to its thumb without script. Marks: `list="gain"` on the input and `<datalist class="cyber-range__scale" id="gain"><option value="0">Off</option>…</datalist>`, options evenly spaced from `min` to `max`.
+
 ```html
 <div class="cyber-field">
   <label class="cyber-field__label" for="handle">Handle</label>
@@ -107,13 +114,14 @@ Wrap each control in `cyber-field` with a label. Invalid state: `aria-invalid="t
 ```
 
 - `cyber-checkbox` · modifiers: `cyber-checkbox--green` `cyber-checkbox--magenta` `cyber-checkbox--yellow` · elements: `cyber-checkbox__box` `cyber-checkbox__dot` `cyber-checkbox__label`
-- `cyber-field` · elements: `cyber-field__error` `cyber-field__hint` `cyber-field__label` `cyber-field__label--required` `cyber-field__success`
-- `cyber-input` · modifiers: `cyber-input--error` `cyber-input--green` `cyber-input--lg` `cyber-input--magenta` `cyber-input--sm` `cyber-input--success` `cyber-input--warning` `cyber-input--yellow`
+- `cyber-field` · modifiers: `cyber-field--row` · elements: `cyber-field__error` `cyber-field__hint` `cyber-field__label` `cyber-field__label--required` `cyber-field__success`
+- `cyber-input` · modifiers: `cyber-input--code` `cyber-input--error` `cyber-input--green` `cyber-input--lg` `cyber-input--magenta` `cyber-input--sm` `cyber-input--success` `cyber-input--warning` `cyber-input--yellow`
 - `cyber-input-group` · elements: `cyber-input-group__addon`
 - `cyber-radio` · modifiers: `cyber-radio--green` `cyber-radio--magenta` `cyber-radio--yellow` · elements: `cyber-radio__box` `cyber-radio__dot` `cyber-radio__label`
-- `cyber-range` · modifiers: `cyber-range--green` `cyber-range--magenta` `cyber-range--yellow`
-- `cyber-select` · modifiers: `cyber-select--error` `cyber-select--green` `cyber-select--lg` `cyber-select--magenta` `cyber-select--sm` `cyber-select--success` `cyber-select--warning` `cyber-select--yellow`
-- `cyber-textarea` · modifiers: `cyber-textarea--error` `cyber-textarea--green` `cyber-textarea--lg` `cyber-textarea--magenta` `cyber-textarea--sm` `cyber-textarea--success` `cyber-textarea--warning` `cyber-textarea--yellow`
+- `cyber-range` · modifiers: `cyber-range--green` `cyber-range--magenta` `cyber-range--yellow` · elements: `cyber-range__scale`
+- `cyber-select` · modifiers: `cyber-select--error` `cyber-select--green` `cyber-select--lg` `cyber-select--magenta` `cyber-select--picker` `cyber-select--sm` `cyber-select--success` `cyber-select--warning` `cyber-select--yellow` · elements: `cyber-select__hint`
+- `cyber-switch`
+- `cyber-textarea` · modifiers: `cyber-textarea--error` `cyber-textarea--green` `cyber-textarea--grow` `cyber-textarea--lg` `cyber-textarea--magenta` `cyber-textarea--sm` `cyber-textarea--success` `cyber-textarea--warning` `cyber-textarea--yellow`
 
 ### switch
 
@@ -171,6 +179,25 @@ Radios in reading order. Read-only: a `cyber-rating` with `role="img"` and `aria
 ```
 
 - `cyber-rating` · elements: `cyber-rating__item` `cyber-rating__item--on` `cyber-rating__legend`
+
+### calendar
+
+A month on a `<table>`. A day is an `<a>`, a `<button>` (`aria-pressed="true"` when selected), or a `<label>` around a radio button, which needs no script. `cyber-calendar--range` with checkboxes fills the days between the first and the last checked one. Today: `aria-current="date"` on the link, the button or the `<input>`. Closed: `disabled` or `aria-disabled="true"`. Marks for events: `--calendar-events`, up to 4.
+
+```html
+<div class="cyber-calendar">
+  <div class="cyber-calendar__header"><h3 class="cyber-calendar__title" id="month">November 2077</h3></div>
+  <table class="cyber-calendar__grid" aria-labelledby="month">
+    <thead><tr><th scope="col" abbr="Monday">Mo</th>…</tr></thead>
+    <tbody><tr>
+      <td><label class="cyber-calendar__day"><input type="radio" name="date" value="2077-11-01" aria-label="Monday 1 November 2077" aria-current="date">1</label></td>
+      <td><a class="cyber-calendar__day" href="/2077-11-02"><time datetime="2077-11-02">2</time><span class="cyber-calendar__events" role="img" aria-label="2 jobs" style="--calendar-events: 2"></span></a></td>…
+    </tr></tbody>
+  </table>
+</div>
+```
+
+- `cyber-calendar` · modifiers: `cyber-calendar--green` `cyber-calendar--lg` `cyber-calendar--magenta` `cyber-calendar--range` `cyber-calendar--sm` `cyber-calendar--yellow` · elements: `cyber-calendar__day` `cyber-calendar__day--outside` `cyber-calendar__events` `cyber-calendar__grid` `cyber-calendar__header` `cyber-calendar__title`
 
 ### cards
 
@@ -252,7 +279,7 @@ Portrait or initials. Presence is `cyber-avatar__status` with a name; without a 
 
 ### toast
 
-Styling only: inserting, timing and removing toasts is the page's script. Mount the region empty, then insert toasts so they are announced.
+Styling only: inserting, timing and removing toasts is the page's script. Mount the region empty, then insert toasts so they are announced. `toast.hidden = true` fades one out; remove it after that. Over an open dialog, put a region with `popover="manual"` inside the dialog and call `showPopover()`.
 
 ```html
 <div class="cyber-toast-region" role="region" aria-label="Notifications">
@@ -269,9 +296,12 @@ Styling only: inserting, timing and removing toasts is the page's script. Mount 
 
 ### progress
 
-Set the amount with the `--progress-value` custom property (or an inline width on the bar). Indeterminate: `cyber-progress--indeterminate` and no `aria-valuenow`.
+For a running task. On a native `<progress>` with a `<label>`: no ARIA, no style, and without `value` it is indeterminate. Or on a `<div role="progressbar">` with the `--progress-value` custom property (indeterminate: `cyber-progress--indeterminate` and no `aria-valuenow`). The circle takes a plain number: `--progress-value: 75`.
 
 ```html
+<label for="sync">Shard sync, 64%</label>
+<progress class="cyber-progress" id="sync" max="100" value="64">64%</progress>
+
 <div class="cyber-progress" role="progressbar" aria-label="Upload" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="--progress-value: 60%">
   <div class="cyber-progress__bar"></div>
 </div>
@@ -291,6 +321,38 @@ A measurement (disk, battery), on a native `<meter>`; for a running task use pro
 
 - `cyber-meter` · modifiers: `cyber-meter--lg` `cyber-meter--sm`
 
+### stat
+
+Telemetry tiles on top of the `cyber-stat` readout of the hud module (load both modules when you load them one by one). `cyber-stat-group` lays tiles out by its own width; `--stat-min` is the narrowest column. Up is green and down is red; `cyber-stat__delta--good` / `--bad` change the colour, not the arrow. Write the change in words.
+
+```html
+<dl class="cyber-stat-group">
+  <div class="cyber-stat cyber-stat--tile">
+    <dt class="cyber-stat__label">Median hop <svg …></svg></dt>
+    <dd class="cyber-stat__value">18 <span class="cyber-stat__unit">ms</span></dd>
+    <dd class="cyber-stat__delta cyber-stat__delta--down cyber-stat__delta--good">Down 6 ms</dd>
+    <dd class="cyber-stat__chart"><svg viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label="Falling since midnight"><polygon points="0,24 0,4 50,12 100,20 100,24"/><polyline points="0,4 50,12 100,20"/></svg></dd>
+  </div>
+</dl>
+```
+
+- `cyber-stat` · modifiers: `cyber-stat--lg` `cyber-stat--sm` `cyber-stat--tile` · elements: `cyber-stat__chart` `cyber-stat__delta` `cyber-stat__delta--bad` `cyber-stat__delta--good` `cyber-stat__label` `cyber-stat__unit` `cyber-stat__value`
+- `cyber-stat-group`
+
+### gauge
+
+A radial dial for a measurement. Set `--gauge-value` from 0 to 100 (always a percentage of the scale) together with `aria-valuenow`. Three quarters of a circle by default, `cyber-gauge--half`, `cyber-gauge--full`. `--gauge-warning` and `--gauge-danger` are where the zones begin, in the same 0 to 100. `role="meter"` hides its contents from assistive tech, so say unit and state in `aria-valuetext`.
+
+```html
+<div class="cyber-gauge" role="meter" aria-label="Core" aria-valuenow="91" aria-valuemin="0" aria-valuemax="100"
+     aria-valuetext="91 degrees, critical" style="--gauge-value: 91; --gauge-warning: 60; --gauge-danger: 80">
+  <span class="cyber-gauge__value">91<span class="cyber-gauge__unit">°C</span></span>
+  <span class="cyber-gauge__label">Critical</span>
+</div>
+```
+
+- `cyber-gauge` · modifiers: `cyber-gauge--full` `cyber-gauge--green` `cyber-gauge--half` `cyber-gauge--lg` `cyber-gauge--magenta` `cyber-gauge--sm` `cyber-gauge--yellow` · elements: `cyber-gauge__label` `cyber-gauge__unit` `cyber-gauge__value`
+
 ### spinner
 
 Wrap in `role="status"` with visually hidden text, or mark it `aria-hidden="true"` when text nearby says the same.
@@ -306,9 +368,9 @@ Wrap in `role="status"` with visually hidden text, or mark it `aria-hidden="true
 
 ### skeleton
 
-Placeholders are decoration: `aria-hidden="true"` on them, `aria-busy="true"` on the region that is loading.
+Placeholders are decoration: `aria-hidden="true"` on them, `aria-busy="true"` on the region that is loading. `cyber-skeleton--lines` is a whole paragraph in one element (`style="--skeleton-lines: 4"`), `cyber-skeleton--chart` a bar chart.
 
-- `cyber-skeleton` · modifiers: `cyber-skeleton--avatar` `cyber-skeleton--avatar-lg` `cyber-skeleton--avatar-sm` `cyber-skeleton--badge` `cyber-skeleton--button` `cyber-skeleton--cyan` `cyber-skeleton--glow` `cyber-skeleton--green` `cyber-skeleton--magenta` `cyber-skeleton--no-animation` `cyber-skeleton--pulse` `cyber-skeleton--square` `cyber-skeleton--text` `cyber-skeleton--thumbnail` `cyber-skeleton--title` `cyber-skeleton--wave` `cyber-skeleton--yellow`
+- `cyber-skeleton` · modifiers: `cyber-skeleton--avatar` `cyber-skeleton--avatar-lg` `cyber-skeleton--avatar-sm` `cyber-skeleton--badge` `cyber-skeleton--button` `cyber-skeleton--chart` `cyber-skeleton--cyan` `cyber-skeleton--glow` `cyber-skeleton--green` `cyber-skeleton--lines` `cyber-skeleton--magenta` `cyber-skeleton--no-animation` `cyber-skeleton--pulse` `cyber-skeleton--square` `cyber-skeleton--text` `cyber-skeleton--thumbnail` `cyber-skeleton--title` `cyber-skeleton--wave` `cyber-skeleton--yellow`
 - `cyber-skeleton-card` · elements: `cyber-skeleton-card__body` `cyber-skeleton-card__header`
 - `cyber-skeleton-list` · elements: `cyber-skeleton-list__content` `cyber-skeleton-list__item`
 - `cyber-skeleton-profile` · elements: `cyber-skeleton-profile__info`
@@ -317,6 +379,12 @@ Placeholders are decoration: `aria-hidden="true"` on them, `aria-busy="true"` on
 ### tables
 
 Wrap in `cyber-table-wrapper` to scroll sideways (give the wrapper `tabindex="0"`, `role="region"` and a label). Give the table a `<caption>`.
+
+`cyber-table--sticky` keeps the header in place, `cyber-table--pinned` the first column; `--table-height` on the wrapper limits its height, `--table-top` puts the header below a bar of the page, `--table-pin` is the width of a pinned column wider than 8rem. `cyber-table--selectable`: a checked box in the first cell lights the row.
+
+`cyber-table--stacked`: in a wrapper narrower than 36rem each row becomes a block. Give the cells a `data-label`, and the table its roles, which some browsers drop with the table layout: `role="table"`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`.
+
+A `<details class="cyber-table__toggle">` that holds only its `<summary>` opens the next row, a `cyber-table__detail`; no script (second snippet).
 
 ```html
 <div class="cyber-table-wrapper" tabindex="0" role="region" aria-label="Nodes">
@@ -327,7 +395,12 @@ Wrap in `cyber-table-wrapper` to scroll sideways (give the wrapper `tabindex="0"
 </div>
 ```
 
-- `cyber-table` · modifiers: `cyber-table--bordered` `cyber-table--compact` `cyber-table--green` `cyber-table--magenta` `cyber-table--sticky` `cyber-table--striped` `cyber-table--yellow`
+```html
+<tr><th scope="row"><details class="cyber-table__toggle"><summary>relay-04</summary></details></th><td>Online</td></tr>
+<tr class="cyber-table__detail"><td colspan="2">Last handshake at 02:14.</td></tr>
+```
+
+- `cyber-table` · modifiers: `cyber-table--bordered` `cyber-table--compact` `cyber-table--green` `cyber-table--magenta` `cyber-table--pinned` `cyber-table--selectable` `cyber-table--stacked` `cyber-table--sticky` `cyber-table--striped` `cyber-table--yellow` · elements: `cyber-table__detail` `cyber-table__toggle`
 - `cyber-table-wrapper`
 
 ### list
@@ -345,6 +418,23 @@ Wrap in `cyber-table-wrapper` to scroll sideways (give the wrapper `tabindex="0"
 ```
 
 - `cyber-list` · elements: `cyber-list__body` `cyber-list__item` `cyber-list__lead` `cyber-list__meta` `cyber-list__trail`
+
+### tree
+
+Files, networks, org charts: nested lists, each branch a `<details>`. The row class goes on what acts (`<summary>`, `<a>`, `<button>`), or on a `<span>`. `aria-current` lights the row and the trace to it. Do not add `role="tree"`: it promises arrow keys.
+
+```html
+<ul class="cyber-tree" role="list" aria-label="Relay 04">
+  <li><details open>
+    <summary class="cyber-tree__row"><svg …></svg> <span class="cyber-tree__label">logs</span></summary>
+    <ul role="list">
+      <li><a class="cyber-tree__row" href="/logs/ice" aria-current="page"><svg …></svg> <span class="cyber-tree__label">ice.log</span> <span class="cyber-tree__meta">12 KB</span></a></li>
+    </ul>
+  </details></li>
+</ul>
+```
+
+- `cyber-tree` · modifiers: `cyber-tree--green` `cyber-tree--lg` `cyber-tree--magenta` `cyber-tree--sm` `cyber-tree--yellow` · elements: `cyber-tree__label` `cyber-tree__meta` `cyber-tree__row`
 
 ### dl
 
@@ -374,6 +464,36 @@ What happened, on a rail. State: `cyber-timeline__item--done`, `cyber-timeline__
 ```
 
 - `cyber-timeline` · modifiers: `cyber-timeline--alternate` · elements: `cyber-timeline__item` `cyber-timeline__item--done` `cyber-timeline__item--error` `cyber-timeline__time` `cyber-timeline__title`
+
+### chat
+
+A message log with a composer. `cyber-chat__message--out` is your side; `--magenta`, `--yellow`, `--green` go on the channel or on one message. The log opens at its end and stays there while messages arrive; it scrolls after `--chat-height`. For a chat that fills a box, set `--chat-height: none` and give `cyber-chat` a height: the log scrolls and the composer stays in view. Adding messages is the page's script. Keep `cyber-chat__typing` outside `role="log"`.
+
+```html
+<section class="cyber-chat" aria-labelledby="channel">
+  <header class="cyber-chat__header"><h3 class="cyber-chat__title" id="channel">Kestrel job</h3></header>
+  <div class="cyber-chat__log" role="log" aria-label="Messages" tabindex="0">
+    <ol role="list">
+      <li class="cyber-chat__notice">Kade joined</li>
+      <li class="cyber-chat__message">
+        <span class="cyber-avatar cyber-avatar--sm"><img src="moth.svg" alt=""></span>
+        <div class="cyber-chat__bubble">
+          <p class="cyber-chat__meta"><b class="cyber-chat__author">Moth</b> <time datetime="2077-11-04T01:32">01:32</time></p>
+          <p>Cameras are blind.</p>
+          <a class="cyber-chat__attachment" href="/map.png"><svg …></svg> map.png</a>
+        </div>
+      </li>
+      <li class="cyber-chat__message cyber-chat__message--out"><div class="cyber-chat__bubble"><p>Going in.</p></div></li>
+    </ol>
+  </div>
+  <p class="cyber-chat__typing">Moth is typing</p>
+  <form class="cyber-chat__composer">
+    <input class="cyber-input" name="message" aria-label="Message"><button class="cyber-btn" type="submit">Send</button>
+  </form>
+</section>
+```
+
+- `cyber-chat` · modifiers: `cyber-chat--green` `cyber-chat--magenta` `cyber-chat--yellow` · elements: `cyber-chat__attachment` `cyber-chat__author` `cyber-chat__bubble` `cyber-chat__composer` `cyber-chat__header` `cyber-chat__log` `cyber-chat__message` `cyber-chat__message--green` `cyber-chat__message--magenta` `cyber-chat__message--out` `cyber-chat__message--yellow` `cyber-chat__meta` `cyber-chat__notice` `cyber-chat__title` `cyber-chat__typing`
 
 ### stepper
 
@@ -422,7 +542,18 @@ A scroll-snap strip that never moves on its own; browsers that can, add buttons 
 
 ### tabs
 
-Needs script: move `aria-selected="true"` and the `hidden` attribute, with arrow-key roving `tabindex`.
+Without a script: `cyber-tabs--radio`, a radio button per tab with its panel right after it.
+
+```html
+<div class="cyber-tabs cyber-tabs--radio" role="radiogroup" aria-label="Sections">
+  <label class="cyber-tab"><input type="radio" name="sections" checked>Status</label>
+  <div class="cyber-tabs__panel">…</div>
+  <label class="cyber-tab"><input type="radio" name="sections">Logs</label>
+  <div class="cyber-tabs__panel">…</div>
+</div>
+```
+
+With tab roles the page's script moves `aria-selected="true"` and the `hidden` attribute, with arrow-key roving `tabindex`. Tabs that are links: `aria-current="page"`, no roles, no script.
 
 ```html
 <div class="cyber-tabs" role="tablist" aria-label="Sections">
@@ -434,11 +565,11 @@ Needs script: move `aria-selected="true"` and the `hidden` attribute, with arrow
 ```
 
 - `cyber-tab` · modifiers: `cyber-tab--active` `cyber-tab--disabled` `cyber-tab--green` `cyber-tab--magenta` `cyber-tab--yellow` · elements: `cyber-tab__badge` `cyber-tab__icon`
-- `cyber-tabs` · modifiers: `cyber-tabs--fullwidth` `cyber-tabs--pills` `cyber-tabs--scrollable` `cyber-tabs--vertical` · elements: `cyber-tabs__list` `cyber-tabs__panel` `cyber-tabs__panel--active` `cyber-tabs__panels`
+- `cyber-tabs` · modifiers: `cyber-tabs--fullwidth` `cyber-tabs--pills` `cyber-tabs--radio` `cyber-tabs--scrollable` `cyber-tabs--vertical` · elements: `cyber-tabs__list` `cyber-tabs__panel` `cyber-tabs__panel--active` `cyber-tabs__panels`
 
 ### accordion
 
-Native `<details>`; no script. Give sibling items the same `name` to keep one open at a time.
+Native `<details>`; no script. Give sibling items the same `name` to keep one open at a time. A heading inside the `<summary>` keeps the page outline and looks the same.
 
 ```html
 <div class="cyber-accordion">
@@ -471,7 +602,7 @@ Preferred, no script: `<details>`. Script form: toggle `cyber-dropdown--open` an
 
 ### tooltip
 
-Pure CSS, shown on hover and keyboard focus. Never put essential or interactive content in a tooltip.
+Pure CSS, shown on hover and keyboard focus. Never put essential or interactive content in a tooltip. With `popover="hint"` on `cyber-tooltip__content` and `interestfor="tip-1"` on the button, no scrolling box cuts it off; browsers without support show it as before.
 
 ```html
 <button class="cyber-btn cyber-tooltip" type="button" data-tooltip="Copy link" aria-label="Copy link"><svg …></svg></button>
@@ -560,15 +691,15 @@ A command palette. Needs script: filter by setting `hidden` on items, move `aria
 
 ### nav
 
-Sticky top bar. The mobile menu needs script: the toggle button flips `cyber-nav--open` on the nav and its own `aria-expanded`. Current page: `aria-current="page"` on the link.
+Sticky top bar. The mobile menu is a native popover and needs no script; where `popover` is missing it stays open. With a script instead: leave out `popover` and `popovertarget`, and let the button flip `cyber-nav--open` on the nav and its own `aria-expanded`. Current page: `aria-current="page"` on the link.
 
 ```html
 <nav class="cyber-nav" aria-label="Main">
   <a class="cyber-nav__brand" href="/">Brand</a>
-  <button class="cyber-nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+  <button class="cyber-nav__toggle" type="button" popovertarget="menu" aria-label="Menu">
     <span class="cyber-nav__toggle-bar"></span><span class="cyber-nav__toggle-bar"></span><span class="cyber-nav__toggle-bar"></span>
   </button>
-  <div class="cyber-nav__menu" id="menu">
+  <div class="cyber-nav__menu" id="menu" popover>
     <ul class="cyber-nav__links">
       <li><a class="cyber-nav__link" aria-current="page" href="/">Home</a></li>
     </ul>
@@ -642,6 +773,8 @@ Groups of controls that wrap whole. `role="toolbar"` promises arrow keys between
 
 ### breadcrumb
 
+`cyber-breadcrumb--truncate` keeps the trail on one line and shortens the names.
+
 ```html
 <nav class="cyber-breadcrumb" aria-label="Breadcrumb">
   <ol class="cyber-breadcrumb__list">
@@ -651,11 +784,11 @@ Groups of controls that wrap whole. `role="toolbar"` promises arrow keys between
 </nav>
 ```
 
-- `cyber-breadcrumb` · modifiers: `cyber-breadcrumb--chevron` `cyber-breadcrumb--green` `cyber-breadcrumb--magenta` `cyber-breadcrumb--yellow` · elements: `cyber-breadcrumb__item` `cyber-breadcrumb__item--active` `cyber-breadcrumb__link` `cyber-breadcrumb__list`
+- `cyber-breadcrumb` · modifiers: `cyber-breadcrumb--chevron` `cyber-breadcrumb--green` `cyber-breadcrumb--magenta` `cyber-breadcrumb--truncate` `cyber-breadcrumb--yellow` · elements: `cyber-breadcrumb__item` `cyber-breadcrumb__item--active` `cyber-breadcrumb__link` `cyber-breadcrumb__list`
 
 ### pagination
 
-Current page: `aria-current="page"`. A link with no destination: drop `href`, add `aria-disabled="true"`.
+Current page: `aria-current="page"`. A link with no destination: drop `href`, add `aria-disabled="true"`. `cyber-pagination--collapse`: with less than 30rem of room only the first and last item, the current page and its neighbours stay.
 
 ```html
 <nav class="cyber-pagination" aria-label="Pagination">
@@ -667,7 +800,7 @@ Current page: `aria-current="page"`. A link with no destination: drop `href`, ad
 </nav>
 ```
 
-- `cyber-pagination` · modifiers: `cyber-pagination--green` `cyber-pagination--lg` `cyber-pagination--magenta` `cyber-pagination--sm` `cyber-pagination--yellow` · elements: `cyber-pagination__ellipsis` `cyber-pagination__link` `cyber-pagination__link--active` `cyber-pagination__link--disabled` `cyber-pagination__list`
+- `cyber-pagination` · modifiers: `cyber-pagination--collapse` `cyber-pagination--green` `cyber-pagination--lg` `cyber-pagination--magenta` `cyber-pagination--sm` `cyber-pagination--yellow` · elements: `cyber-pagination__ellipsis` `cyber-pagination__link` `cyber-pagination__link--active` `cyber-pagination__link--disabled` `cyber-pagination__list`
 
 ### terminal
 
@@ -694,7 +827,7 @@ A console window. A live log is `role="log"`; a scrolling body needs `tabindex="
 
 ### code
 
-Wrap each line in `cyber-code__line` and keep the line breaks: `cyber-code--numbered` counts them. Inline code is `cyber-code--inline` alone on `<code>`. Token classes: `syntax-keyword` `syntax-string` `syntax-number` `syntax-comment` `syntax-function`.
+Wrap each line in `cyber-code__line` and keep the line breaks: `cyber-code--numbered` counts them, from another number with `style="--code-start: 42"`. `cyber-code--wrap` folds long lines. Inline code is `cyber-code--inline` alone on `<code>`. Token classes: `syntax-keyword` `syntax-string` `syntax-number` `syntax-comment` `syntax-function`.
 
 ```html
 <figure class="cyber-code cyber-code--numbered">
@@ -704,7 +837,7 @@ Wrap each line in `cyber-code__line` and keep the line breaks: `cyber-code--numb
 </figure>
 ```
 
-- `cyber-code` · modifiers: `cyber-code--inline` `cyber-code--numbered` · elements: `cyber-code__body` `cyber-code__header` `cyber-code__line` `cyber-code__line--added` `cyber-code__line--highlight` `cyber-code__line--removed`
+- `cyber-code` · modifiers: `cyber-code--inline` `cyber-code--numbered` `cyber-code--wrap` · elements: `cyber-code__body` `cyber-code__header` `cyber-code__line` `cyber-code__line--added` `cyber-code__line--highlight` `cyber-code__line--removed`
 
 ### hud
 
@@ -816,6 +949,38 @@ Extra module. One short line, typed once. Set the number of characters: `<p clas
 
 - `cyber-typing`
 
+### power-on
+
+Extra module. A box switches on like a tube: with the page, when `hidden` goes, when a `<dialog>` or `popover` opens. `--stagger` delays each sibling, `--view` waits for the scroll where supported. `--power-on-duration`, `--power-on-delay` and `--power-on-step` set the times.
+
+```html
+<dialog class="cyber-dialog cyber-power-on" aria-label="Deck status">…</dialog>
+```
+
+- `cyber-power-on` · modifiers: `cyber-power-on--green` `cyber-power-on--magenta` `cyber-power-on--stagger` `cyber-power-on--view` `cyber-power-on--yellow`
+
+### scroll-progress
+
+Extra module. Light that follows the scroll, no script. The bar is pinned to the top of the window; `--parent` measures the element it stands in, `--rail` is a line down the side of its parent. `cyber-to-top` is a link in a ring that fills up. Without support there is no bar.
+
+```html
+<div class="cyber-scroll-progress" aria-hidden="true"></div>
+<a class="cyber-to-top" href="#top" aria-label="Back to top"></a>
+```
+
+- `cyber-scroll-progress` · modifiers: `cyber-scroll-progress--green` `cyber-scroll-progress--magenta` `cyber-scroll-progress--parent` `cyber-scroll-progress--rail` `cyber-scroll-progress--segmented` `cyber-scroll-progress--yellow`
+- `cyber-to-top`
+
+### warp
+
+Extra module. View transitions. Put the class on `<html>` or on one element. Between states call `document.startViewTransition(() => update())`. Between pages no script: both pages have `@view-transition { navigation: auto; }` in a stylesheet of their own. `--cut` changes at once. Set `--warp-duration` and `--warp-color` on `<html>`.
+
+```html
+<html class="cyber-warp cyber-warp--wipe">
+```
+
+- `cyber-warp` · modifiers: `cyber-warp--cut` `cyber-warp--interlace` `cyber-warp--power` `cyber-warp--slice` `cyber-warp--wipe`
+
 ## Utilities
 
 Single-purpose helpers on the same tokens as the components. Size suffixes are token keys (`xs`, `sm`, `md`, `lg`, `xl`). In the default stylesheet:
@@ -887,7 +1052,7 @@ CSS custom properties on `:root`. Read them in your own CSS (`color: var(--color
 
 Component properties: set on the component (inline or in your CSS) to adjust one instance, for example `style="--progress-value: 60%"` or `.my-panel { --card-bg: var(--color-bg-inset); }`.
 
-`--accordion-accent` `--accordion-bar` `--alert-color` `--alert-icon` `--app-accent` `--app-aside` `--app-away` `--app-header` `--app-sidebar` `--avatar-color` `--avatar-cut` `--avatar-shape` `--avatar-size` `--badge-bg` `--badge-color` `--badge-text` `--bar-color` `--bar-height` `--bar-width` `--beam-angle` `--beam-color` `--beam-duration` `--beam-width` `--breadcrumb-accent` `--btn-bg` `--btn-color` `--btn-cut` `--btn-glow` `--btn-height` `--btn-on-color` `--btn-padding` `--card-accent` `--card-bg` `--card-border` `--card-cut` `--card-padding` `--carousel-next` `--carousel-prev` `--carousel-slide` `--check-color` `--chip-color` `--chip-edge` `--chip-pins` `--code-color` `--code-sign` `--command-accent` `--confirm-color` `--crt-color` `--crt-curve` `--divider-bg` `--divider-color` `--dot-color` `--dot-size` `--drawer-accent` `--drawer-angle` `--drawer-away` `--drawer-cut` `--drawer-edge` `--drawer-ruler` `--drawer-side` `--drawer-size` `--dropdown-accent` `--empty-bg` `--empty-color` `--empty-ring` `--file-color` `--frame-bg` `--frame-bg-image` `--frame-bg-position` `--frame-bg-repeat` `--frame-bg-size` `--frame-border-color` `--frame-border-style` `--frame-border-width` `--frame-cut` `--glitch-color-1` `--glitch-color-2` `--glitch-duration` `--glitch-offset` `--grid-floor-cell` `--grid-floor-color` `--grid-floor-haze` `--grid-floor-height` `--grid-floor-sun` `--hologram-color` `--hud-bg` `--hud-bracket` `--hud-color` `--hud-label-bg` `--input-accent` `--input-bg` `--input-border` `--input-height` `--list-color` `--marquee-duration` `--marquee-to` `--meter-cell` `--meter-color` `--meter-height` `--modal-accent` `--modal-width` `--nav-accent` `--pagination-accent` `--pagination-size` `--popover-accent` `--popover-gap` `--progress-color` `--progress-height` `--progress-size` `--progress-stroke` `--progress-value` `--range-color` `--range-value` `--rating-color` `--reveal-from` `--segmented-accent` `--sidebar-accent` `--sidebar-width` `--skeleton-base` `--skeleton-color` `--skeleton-glow` `--skeleton-shine` `--spinner-color-primary` `--spinner-color-secondary` `--spinner-size` `--spinner-thickness` `--stat-color` `--status-color` `--step-glyph` `--step-ink` `--step-plate` `--stepper-accent` `--switch-color` `--switch-height` `--switch-thumb` `--switch-width` `--tab-color` `--table-accent` `--table-cell-padding` `--terminal-border` `--terminal-color` `--terminal-text` `--timeline-color` `--timeline-rail` `--toast-color` `--toast-duration` `--toast-icon` `--toolbar-accent` `--tooltip-color` `--tooltip-gap` `--tooltip-pull` `--tooltip-rest-y` `--tooltip-shift-x` `--tooltip-shift-y` `--typing-back` `--typing-chars` `--typing-delay` `--typing-end` `--typing-hidden` `--typing-speed` `--typing-time`
+`--accordion-accent` `--accordion-bar` `--alert-color` `--alert-icon` `--app-accent` `--app-aside` `--app-away` `--app-header` `--app-sidebar` `--avatar-color` `--avatar-cut` `--avatar-shape` `--avatar-size` `--badge-bg` `--badge-color` `--badge-text` `--bar-color` `--bar-height` `--bar-width` `--beam-angle` `--beam-color` `--beam-duration` `--beam-width` `--breadcrumb-accent` `--btn-bg` `--btn-color` `--btn-cut` `--btn-glow` `--btn-height` `--btn-on-color` `--btn-padding` `--calendar-color` `--calendar-cut` `--calendar-day` `--calendar-events` `--card-accent` `--card-bg` `--card-border` `--card-cut` `--card-padding` `--carousel-next` `--carousel-prev` `--carousel-slide` `--chat-color` `--chat-cut` `--chat-height` `--check-color` `--chip-color` `--chip-edge` `--chip-pins` `--code-color` `--code-sign` `--code-start` `--command-accent` `--command-from` `--confirm-color` `--crt-color` `--crt-curve` `--divider-bg` `--divider-color` `--dot-color` `--dot-size` `--drawer-accent` `--drawer-angle` `--drawer-away` `--drawer-cut` `--drawer-edge` `--drawer-ruler` `--drawer-side` `--drawer-size` `--dropdown-accent` `--empty-bg` `--empty-color` `--empty-ring` `--file-color` `--file-line` `--frame-bg` `--frame-bg-image` `--frame-bg-position` `--frame-bg-repeat` `--frame-bg-size` `--frame-border-color` `--frame-border-style` `--frame-border-width` `--frame-cut` `--gauge-arc` `--gauge-color` `--gauge-danger` `--gauge-danger-at` `--gauge-end` `--gauge-lit` `--gauge-size` `--gauge-start` `--gauge-ticks` `--gauge-value` `--gauge-warning` `--gauge-warning-at` `--glitch-color-1` `--glitch-color-2` `--glitch-duration` `--glitch-offset` `--grid-floor-cell` `--grid-floor-color` `--grid-floor-haze` `--grid-floor-height` `--grid-floor-sun` `--hologram-color` `--hud-bg` `--hud-bracket` `--hud-color` `--hud-label-bg` `--input-accent` `--input-bg` `--input-border` `--input-cell` `--input-cells` `--input-height` `--input-line` `--input-pitch` `--input-room` `--input-share` `--list-color` `--marquee-duration` `--marquee-to` `--meter-cell` `--meter-color` `--meter-height` `--modal-accent` `--modal-width` `--nav-accent` `--pagination-accent` `--pagination-size` `--popover-accent` `--popover-gap` `--power-on-color` `--power-on-delay` `--power-on-duration` `--power-on-index` `--power-on-step` `--progress-color` `--progress-height` `--progress-size` `--progress-stroke` `--progress-value` `--range-color` `--range-value` `--rating-color` `--reveal-from` `--scroll-progress-angle` `--scroll-progress-color` `--scroll-progress-from` `--scroll-progress-range` `--scroll-progress-size` `--scroll-progress-source` `--segmented-accent` `--sidebar-accent` `--sidebar-width` `--skeleton-base` `--skeleton-color` `--skeleton-glow` `--skeleton-lines` `--skeleton-shine` `--spinner-color-primary` `--spinner-color-secondary` `--spinner-size` `--spinner-thickness` `--stat-color` `--stat-cut` `--stat-min` `--status-color` `--step-glyph` `--step-ink` `--step-plate` `--stepper-accent` `--switch-color` `--switch-height` `--switch-thumb` `--switch-width` `--tab-color` `--table-accent` `--table-bar` `--table-cell-padding` `--table-head` `--table-height` `--table-pin` `--table-surface` `--table-top` `--terminal-border` `--terminal-color` `--terminal-text` `--timeline-color` `--timeline-rail` `--to-top-color` `--to-top-done` `--toast-color` `--toast-duration` `--toast-icon` `--toolbar-accent` `--tooltip-color` `--tooltip-gap` `--tooltip-pull` `--tooltip-rest-y` `--tooltip-shift-x` `--tooltip-shift-y` `--tree-color` `--tree-corner` `--tree-indent` `--tree-row` `--tree-trace` `--typing-back` `--typing-chars` `--typing-delay` `--typing-end` `--typing-hidden` `--typing-speed` `--typing-time` `--warp-color` `--warp-duration` `--warp-lines`
 
 ## Icons
 

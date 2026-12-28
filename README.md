@@ -42,6 +42,8 @@ Then put classes on plain HTML:
 
 **[Live demo and docs](https://sebyx07.github.io/cybercore-css/)** · [Components](https://sebyx07.github.io/cybercore-css/components/) · [Effects](https://sebyx07.github.io/cybercore-css/effects/) · [Icons](https://sebyx07.github.io/cybercore-css/icons/) · [Page templates](https://sebyx07.github.io/cybercore-css/templates/) · [Theme builder](https://sebyx07.github.io/cybercore-css/theme-builder/)
 
+**New in 1.1:** chat, calendar, tree, gauge and stat tiles; page transitions, power-on and scroll progress effects; selects with a styled list and one-time code fields; tables with rows that open, select and stack; tabs and a mobile menu that need no script. [Changelog](CHANGELOG.md)
+
 Every class is `cyber-<block>`, `cyber-<block>__<element>` or `cyber-<block>--<modifier>`. Colour modifiers mean the same everywhere: `--magenta` is danger, `--yellow` warning, `--green` success; without one you get the accent colour, cyan by default.
 
 - **Nothing to run.** Zero JavaScript, zero runtime dependencies. State comes from native HTML and ARIA attributes.
@@ -49,7 +51,7 @@ Every class is `cyber-<block>`, `cyber-<block>__<element>` or `cyber-<block>--<m
 - **Themeable.** Colours, sizes, durations and glows are CSS custom properties. Override one and everything that reads it follows.
 - **Accessible.** Focus rings, WCAG AA contrast, reduced motion, high contrast and forced colours are handled in the framework.
 - **Stable.** Classes and tokens are public API: nothing is renamed or removed outside a major release.
-- **Ready for coding agents.** [`llms.txt`](llms.txt) is the class reference in one file.
+- **Ready for coding agents.** [`llms.txt`](llms.txt) is the reference in one file: rules, markup, classes and tokens.
 
 ## Install
 
@@ -161,26 +163,26 @@ Coming from 0.4? See [docs/MIGRATION.md](docs/MIGRATION.md).
 
 Each one has a page with live variants, markup to copy, and the ARIA attributes and keys it expects.
 
-- **Forms:** [Buttons](https://sebyx07.github.io/cybercore-css/components/buttons/), [Inputs](https://sebyx07.github.io/cybercore-css/components/inputs/), [Switch](https://sebyx07.github.io/cybercore-css/components/switch/), [Segmented control](https://sebyx07.github.io/cybercore-css/components/segmented/), [File input](https://sebyx07.github.io/cybercore-css/components/file/), [Rating](https://sebyx07.github.io/cybercore-css/components/rating/)
+- **Forms:** [Buttons](https://sebyx07.github.io/cybercore-css/components/buttons/), [Inputs](https://sebyx07.github.io/cybercore-css/components/inputs/), [Switch](https://sebyx07.github.io/cybercore-css/components/switch/), [Segmented control](https://sebyx07.github.io/cybercore-css/components/segmented/), [File input](https://sebyx07.github.io/cybercore-css/components/file/), [Rating](https://sebyx07.github.io/cybercore-css/components/rating/), [Calendar](https://sebyx07.github.io/cybercore-css/components/calendar/)
 - **Content:** [Cards](https://sebyx07.github.io/cybercore-css/components/cards/), [Badges](https://sebyx07.github.io/cybercore-css/components/badges/), [Chip](https://sebyx07.github.io/cybercore-css/components/chip/), [Avatar](https://sebyx07.github.io/cybercore-css/components/avatar/), [Kbd](https://sebyx07.github.io/cybercore-css/components/kbd/), [Accordion](https://sebyx07.github.io/cybercore-css/components/accordion/), [Carousel](https://sebyx07.github.io/cybercore-css/components/carousel/), [Empty state](https://sebyx07.github.io/cybercore-css/components/empty/)
-- **Data:** [Tables](https://sebyx07.github.io/cybercore-css/components/tables/), [List](https://sebyx07.github.io/cybercore-css/components/list/), [Definition list](https://sebyx07.github.io/cybercore-css/components/dl/), [Timeline](https://sebyx07.github.io/cybercore-css/components/timeline/), [Stepper](https://sebyx07.github.io/cybercore-css/components/stepper/), [Meter](https://sebyx07.github.io/cybercore-css/components/meter/), [HUD and stat](https://sebyx07.github.io/cybercore-css/components/hud/), [Code](https://sebyx07.github.io/cybercore-css/components/code/), [Terminal](https://sebyx07.github.io/cybercore-css/components/terminal/)
+- **Data:** [Tables](https://sebyx07.github.io/cybercore-css/components/tables/), [List](https://sebyx07.github.io/cybercore-css/components/list/), [Definition list](https://sebyx07.github.io/cybercore-css/components/dl/), [Tree](https://sebyx07.github.io/cybercore-css/components/tree/), [Timeline](https://sebyx07.github.io/cybercore-css/components/timeline/), [Stepper](https://sebyx07.github.io/cybercore-css/components/stepper/), [Meter](https://sebyx07.github.io/cybercore-css/components/meter/), [Gauge](https://sebyx07.github.io/cybercore-css/components/gauge/), [Stat](https://sebyx07.github.io/cybercore-css/components/stat/), [HUD](https://sebyx07.github.io/cybercore-css/components/hud/), [Code](https://sebyx07.github.io/cybercore-css/components/code/), [Terminal](https://sebyx07.github.io/cybercore-css/components/terminal/)
 - **Feedback:** [Alerts](https://sebyx07.github.io/cybercore-css/components/alerts/), [Toast](https://sebyx07.github.io/cybercore-css/components/toast/), [Progress](https://sebyx07.github.io/cybercore-css/components/progress/), [Spinner](https://sebyx07.github.io/cybercore-css/components/spinner/), [Skeleton](https://sebyx07.github.io/cybercore-css/components/skeleton/), [Tooltip](https://sebyx07.github.io/cybercore-css/components/tooltip/)
 - **Overlays:** [Modal and dialog](https://sebyx07.github.io/cybercore-css/components/modal/), [Drawer](https://sebyx07.github.io/cybercore-css/components/drawer/), [Popover](https://sebyx07.github.io/cybercore-css/components/popover/), [Dropdown](https://sebyx07.github.io/cybercore-css/components/dropdown/), [Command palette](https://sebyx07.github.io/cybercore-css/components/command/)
 - **Navigation:** [Nav](https://sebyx07.github.io/cybercore-css/components/nav/), [Tabs](https://sebyx07.github.io/cybercore-css/components/tabs/), [Breadcrumb](https://sebyx07.github.io/cybercore-css/components/breadcrumb/), [Pagination](https://sebyx07.github.io/cybercore-css/components/pagination/)
-- **Applications:** [App shell](https://sebyx07.github.io/cybercore-css/components/app/), [Sidebar](https://sebyx07.github.io/cybercore-css/components/sidebar/), [Toolbar](https://sebyx07.github.io/cybercore-css/components/toolbar/)
+- **Applications:** [App shell](https://sebyx07.github.io/cybercore-css/components/app/), [Sidebar](https://sebyx07.github.io/cybercore-css/components/sidebar/), [Toolbar](https://sebyx07.github.io/cybercore-css/components/toolbar/), [Chat](https://sebyx07.github.io/cybercore-css/components/chat/)
 
-Most need no script. Tabs, toast, the command palette, the toolbar's arrow keys and the mobile nav need a few lines from your page, and a dialog or drawer needs one to open in browsers without `command` on buttons. The demo pages show them.
+Most need no script. Toast, the command palette, the toolbar's arrow keys and tabs with ARIA tab roles need a few lines from your page, and a dialog or drawer needs one to open in browsers without `command` on buttons. The demo pages show them.
 
 ### Effects
 
 - **In the default stylesheet:** [Glitch](https://sebyx07.github.io/cybercore-css/effects/glitch/), [Neon border](https://sebyx07.github.io/cybercore-css/effects/neon-border/), [Beam](https://sebyx07.github.io/cybercore-css/effects/beam/), [Scanlines](https://sebyx07.github.io/cybercore-css/effects/scanlines/), [Noise](https://sebyx07.github.io/cybercore-css/effects/noise/), [Datastream](https://sebyx07.github.io/cybercore-css/effects/datastream/), [Scroll reveal](https://sebyx07.github.io/cybercore-css/effects/reveal/), [Marquee](https://sebyx07.github.io/cybercore-css/effects/marquee/)
-- **Loaded on demand:** [Typing](https://sebyx07.github.io/cybercore-css/effects/typing/), [Hologram](https://sebyx07.github.io/cybercore-css/effects/hologram/), [Grid floor](https://sebyx07.github.io/cybercore-css/effects/grid-floor/), [CRT](https://sebyx07.github.io/cybercore-css/effects/crt/)
+- **Loaded on demand:** [Typing](https://sebyx07.github.io/cybercore-css/effects/typing/), [Hologram](https://sebyx07.github.io/cybercore-css/effects/hologram/), [Grid floor](https://sebyx07.github.io/cybercore-css/effects/grid-floor/), [CRT](https://sebyx07.github.io/cybercore-css/effects/crt/), [Power on](https://sebyx07.github.io/cybercore-css/effects/power-on/), [Warp](https://sebyx07.github.io/cybercore-css/effects/warp/) (page transitions), [Scroll progress](https://sebyx07.github.io/cybercore-css/effects/scroll-progress/)
 
 All are decorative, never block clicks, and stand still under reduced motion.
 
 ### Utilities
 
-[Display, flex, grid, spacing, text, accessibility and animation helpers](https://sebyx07.github.io/cybercore-css/utilities/) on the same tokens as the components. Ten more families (position, sizing, layout, backgrounds, borders, shadows, filters, transforms, transitions, interactivity) are loaded on demand. Reference: [docs/UTILITIES.md](docs/UTILITIES.md).
+[Display, flex, grid, spacing, text, accessibility and animation helpers](https://sebyx07.github.io/cybercore-css/utilities/) on the same tokens as the components. More families (position, sizing, layout, backgrounds, borders, shadows, filters, transforms, transitions, interactivity) are loaded on demand. Reference: [docs/UTILITIES.md](docs/UTILITIES.md).
 
 ### Icons
 
@@ -270,13 +272,13 @@ Found a contrast, focus or motion problem? That is a bug: please [open an issue]
 | Firefox         | 121+    |
 | Safari          | 16.2+   |
 
-The floor comes from cascade layers, `color-mix()` and `:has()`. Newer features (`popover`, anchor positioning, `@starting-style`, scroll-driven animation) are enhancements: without them a component still works, in a plainer form. Where `popover` is missing (Safari before 17, Firefox before 125), a popover is a plain panel in the page and its button does nothing.
+The floor comes from cascade layers, `color-mix()` and `:has()`. Newer features (`popover`, anchor positioning, `@starting-style`, scroll-driven animation, view transitions, selects with a styled list) are enhancements: without them a component still works, in a plainer form. Where `popover` is missing (Safari before 17, Firefox before 125), a popover is a plain panel in the page and its button does nothing.
 
 ## AI agents
 
 **This project is maintained by [developerz.ai](https://developerz.ai).** Its maintainer agent triages issues, reviews every pull request, merges its own and the dependency bots' once CI passes (a maintainer merges the rest), and opens release pull requests. The policy is in [`.dz/maintainer/maintainer.yml`](.dz/maintainer/maintainer.yml). Breaking changes and major releases stay with the owner.
 
-- **Using Cybercore CSS in your project?** Point your agent at [`llms.txt`](llms.txt), the class and token reference in one file. Paste this into your project's `CLAUDE.md` / `AGENTS.md`:
+- **Using Cybercore CSS in your project?** Point your agent at [`llms.txt`](llms.txt), the reference in one file: rules, markup, classes and tokens. The site serves the same file as [`llms-full.txt`](https://sebyx07.github.io/cybercore-css/llms-full.txt), next to a short index, [`llms.txt`](https://sebyx07.github.io/cybercore-css/llms.txt). Paste this into your project's `CLAUDE.md` / `AGENTS.md`:
   ```markdown
   ## Cybercore CSS
 
