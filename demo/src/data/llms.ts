@@ -64,6 +64,7 @@ Sass CLI: \`sass --pkg-importer=node\` with \`@use "pkg:cybercore-css";\`
 
 ## Docs
 
+- [Full reference](${SITE_URL}/llms-full.txt): rules, markup for every component, classes and tokens in one file. Read it before writing markup.
 - [Getting started](${SITE_URL}/docs/)
 - [Theming and tokens](${SITE_URL}/docs/theming/): ${meta.tokens.length} custom properties
 - [Icons](${SITE_URL}/icons/): \`import { renderIcon } from 'cybercore-css/icons'\`

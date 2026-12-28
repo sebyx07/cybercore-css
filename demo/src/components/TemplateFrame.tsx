@@ -58,7 +58,8 @@ function TemplateFrame({
     <div
       ref={boxRef}
       className="site-template-frame"
-      style={{ height: `${Math.round(height * scale)}px` }}
+      // In CSS, so that the box has its height before the script knows the scale
+      style={{ aspectRatio: `${width} / ${height}`, maxHeight: height }}
       inert={decorative}
       aria-hidden={decorative}
     >

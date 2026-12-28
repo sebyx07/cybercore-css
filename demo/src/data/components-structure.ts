@@ -197,12 +197,29 @@ const popover: ModuleDoc = {
 <div class="cyber-popover cyber-popover--end" id="heat-end" popover data-theme="amber">Vents open since 02:10.</div>
 <div class="cyber-popover cyber-popover--start" id="heat-start" popover data-theme="magenta">Fans at full speed.</div>`,
     },
+    {
+      id: 'nested',
+      title: 'Submenu',
+      description:
+        'A row with a `popovertarget` of its own opens a second popover. The browser keeps the first one open for as long as the second one is, and Esc closes them one by one.',
+      html: `<button class="cyber-btn cyber-btn--chrome" type="button" popovertarget="node-actions">Node actions</button>
+
+<div class="cyber-popover cyber-popover--menu" id="node-actions" popover>
+  <button class="cyber-dropdown__item" type="button">Restart</button>
+  <button class="cyber-dropdown__item" type="button" popovertarget="node-move">Move to another sector</button>
+  <div class="cyber-popover cyber-popover--menu cyber-popover--end" id="node-move" popover>
+    <button class="cyber-dropdown__item" type="button">Sector 7</button>
+    <button class="cyber-dropdown__item" type="button">Harbour</button>
+  </div>
+</div>`,
+    },
   ],
   accessibility: [
     'Open it with `popovertarget` on a real `<button>`. The browser then exposes the expanded state, and Tab moves from the button to the first control in the popover, if it has one.',
     'A popover is not modal: the page behind stays usable. For a decision that must be made, use a dialog.',
     'Put it right after its button in the markup. Browsers without `popover` show it there as a static panel.',
     'A list of plain buttons needs no menu role. `role="menu"` promises arrow keys, which need script.',
+    'To open it on hover and focus as well, add `popover="hint"` and point `interestfor` of the button at it. Browsers without `interestfor` do not, so nothing may depend on it.',
   ],
   aria: [
     {

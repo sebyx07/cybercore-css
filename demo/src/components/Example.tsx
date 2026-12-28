@@ -87,7 +87,7 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
           {optionalModules.map((id, index) => (
             <span key={id}>
               {index > 0 && ', '}
-              <code>dist/modules/{id}.min.css</code>
+              <RichText text={`\`dist/modules/${id}.min.css\``} />
             </span>
           ))}{' '}
           next to it.

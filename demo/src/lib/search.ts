@@ -38,9 +38,13 @@ function matchTerm(item: SearchItem, term: string): TermMatch {
   const title = item.title.toLowerCase();
   if (title === term) return { score: 100 };
   if (title.startsWith(term)) return { score: 80 };
-  if (title.split(/[\s-]+/).some((word) => word.startsWith(term))) return { score: 60 };
 
   const words = item.keywords.split(' ');
+  // "select" is `.cyber-select` before it is a part of `--color-selection-bg`
+  const block = words.find((word) => word === `cyber-${term}`);
+  if (block) return { score: 70, via: block };
+  if (title.split(/[\s-]+/).some((word) => word.startsWith(term))) return { score: 60 };
+
   const exact = words.find((word) => word === term);
   if (exact) return { score: 55, via: exact };
   if (title.includes(term)) return { score: 45 };

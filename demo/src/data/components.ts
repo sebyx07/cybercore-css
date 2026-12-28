@@ -1,4 +1,5 @@
 import { CONTENT_DOCS } from './components-content';
+import { LIVE_DOCS } from './components-live';
 import { STRUCTURE_DOCS } from './components-structure';
 import { icon } from './icon';
 
@@ -118,7 +119,7 @@ const inputs: ModuleDoc = {
   slug: 'inputs',
   name: 'Inputs',
   summary:
-    'Text inputs, textareas, selects, checkboxes, radios and range sliders, with validation states.',
+    'Text inputs, one-time codes, textareas, selects, checkboxes, radios and range sliders, with validation states.',
   behaviour: 'no-js',
   examples: [
     {
@@ -164,12 +165,78 @@ const inputs: ModuleDoc = {
 </div>`,
     },
     {
+      id: 'picker',
+      title: 'Select with a styled list',
+      description:
+        '`cyber-select--picker` draws the list like a dropdown menu. It is still a native `<select>`: the keyboard, typing ahead and the form work as always. Browsers without `appearance: base-select` open their own list. `cyber-select__hint` holds a second fact about an option.',
+      html: `<div class="cyber-field">
+  <label class="cyber-field__label" for="relay">Relay</label>
+  <select class="cyber-select cyber-select--picker" id="relay">
+    <optgroup label="Online">
+      <option value="4">Relay 04 <span class="cyber-select__hint">Sector 7</span></option>
+      <option value="11" selected>Relay 11 <span class="cyber-select__hint">Harbour</span></option>
+      <option value="12">Relay 12 <span class="cyber-select__hint">Old town</span></option>
+    </optgroup>
+    <hr>
+    <option value="9" disabled>Relay 09 <span class="cyber-select__hint">Offline</span></option>
+  </select>
+</div>`,
+    },
+    {
+      id: 'code',
+      title: 'One-time code',
+      description:
+        'One input, drawn as a cell for each character, so pasting, filling in from a message and screen readers work. `--input-cells` sets the number of cells: keep it equal to `maxlength`.',
+      html: `<div class="cyber-field">
+  <label class="cyber-field__label" for="otp">Code from your token</label>
+  <input class="cyber-input cyber-input--code" id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" value="4829" aria-describedby="otp-hint">
+  <p class="cyber-field__hint" id="otp-hint">Six digits. A new code every 30 seconds.</p>
+</div>
+<div class="cyber-field">
+  <label class="cyber-field__label" for="door">Door key</label>
+  <input class="cyber-input cyber-input--code cyber-input--sm cyber-input--magenta" id="door" type="text" autocomplete="off" maxlength="8" placeholder="A7K2M9XQ" style="--input-cells: 8">
+</div>`,
+    },
+    {
+      id: 'grow',
+      title: 'Textarea that grows',
+      description:
+        '`cyber-textarea--grow` is one line high at first and grows with its text, up to half the screen. Browsers without `field-sizing` show the textarea from above.',
+      html: `<div class="cyber-field">
+  <label class="cyber-field__label" for="note">Note for the next shift</label>
+  <textarea class="cyber-textarea cyber-textarea--grow" id="note">Relay 04 drops packets after 02:00.
+Swap the filter before you raise the gain.</textarea>
+</div>`,
+    },
+    {
+      id: 'row',
+      title: 'Settings rows',
+      description:
+        '`cyber-field--row` puts the control beside its label and hint. A control that would get too narrow goes below them; a switch stays at the end. Keep the order label, control, hint.',
+      html: `<div class="cyber-field cyber-field--row">
+  <label class="cyber-field__label" for="quiet">Quiet hours</label>
+  <select class="cyber-select" id="quiet" aria-describedby="quiet-hint">
+    <option>22:00 to 06:00</option>
+    <option>Never</option>
+  </select>
+  <p class="cyber-field__hint" id="quiet-hint">Only level 1 alerts get through.</p>
+</div>
+<div class="cyber-field cyber-field--row">
+  <label class="cyber-field__label" for="pager">Page me</label>
+  <span class="cyber-switch">
+    <input type="checkbox" role="switch" id="pager" aria-describedby="pager-hint" checked>
+    <span class="cyber-switch__track"></span>
+  </span>
+  <p class="cyber-field__hint" id="pager-hint">At any hour, on every deck you are signed in to.</p>
+</div>`,
+    },
+    {
       id: 'choices',
       title: 'Checkbox and radio',
       description:
         'Native inputs inside a label, so clicks, focus and form submission work as usual.',
-      html: `<fieldset class="cyber-flex cyber-flex-col cyber-gap-sm">
-  <legend class="cyber-field__label">Scan options</legend>
+      html: `<fieldset class="cyber-flex cyber-flex-col cyber-gap-sm" style="border: 0">
+  <legend class="cyber-field__label cyber-mb-xs">Scan options</legend>
   <label class="cyber-checkbox">
     <input type="checkbox" checked>
     <span class="cyber-checkbox__box"></span>
@@ -191,30 +258,49 @@ const inputs: ModuleDoc = {
       id: 'range',
       title: 'Range',
       description:
-        'The filled part of the track follows `--range-value`. One line of script keeps it in step with the thumb.',
+        'The track is filled up to the thumb. A `<datalist>` with `cyber-range__scale` puts a mark under the track for each of its options: space them evenly, from `min` to `max`. The text is optional.',
       html: `<div class="cyber-field">
   <label class="cyber-field__label" for="gain">Signal gain</label>
-  <input class="cyber-range" id="gain" type="range" min="0" max="100" value="64" style="--range-value: 64%">
+  <input class="cyber-range" id="gain" type="range" min="0" max="100" value="64">
+</div>
+<div class="cyber-field">
+  <label class="cyber-field__label" for="ice">ICE level</label>
+  <input class="cyber-range cyber-range--yellow" id="ice" type="range" min="0" max="4" value="3" list="ice-levels">
+  <datalist class="cyber-range__scale" id="ice-levels">
+    <option value="0">Off</option>
+    <option value="1">Low</option>
+    <option value="2"></option>
+    <option value="3">High</option>
+    <option value="4">Black</option>
+  </datalist>
 </div>`,
-      js: `const range = document.querySelector('#gain');
-
-range.addEventListener('input', () => {
-  range.style.setProperty('--range-value', range.value + '%');
-});`,
     },
     {
       id: 'group',
-      title: 'Input with an icon',
-      html: `<label class="cyber-field__label" for="query">Search systems</label>
-<div class="cyber-input-group">
-  <span class="cyber-input-group__addon">${icon('search', 20)}</span>
-  <input class="cyber-input" id="query" type="search">
+      title: 'Input group',
+      description:
+        'An icon, a unit or a button around the control. The group draws the frame and shows the state of the control in it.',
+      html: `<div class="cyber-field">
+  <label class="cyber-field__label" for="query">Search systems</label>
+  <div class="cyber-input-group">
+    <span class="cyber-input-group__addon">${icon('search', 20)}</span>
+    <input class="cyber-input" id="query" type="search">
+  </div>
+</div>
+<div class="cyber-field">
+  <label class="cyber-field__label" for="timeout">Timeout</label>
+  <div class="cyber-input-group">
+    <input class="cyber-input" id="timeout" type="text" inputmode="numeric" value="90000" aria-invalid="true" aria-describedby="timeout-error">
+    <span class="cyber-input-group__addon">ms</span>
+  </div>
+  <p class="cyber-field__error" id="timeout-error">60000 at most.</p>
 </div>`,
     },
   ],
   accessibility: [
     'Every control needs a visible `<label>` tied to it with `for` and `id`. A placeholder is not a label.',
-    'Set `aria-invalid="true"` only after the person leaves the field or submits, never on the first keystroke.',
+    'Set `aria-invalid="true"` only after the person leaves the field or submits, never on the first keystroke. Rules in the markup, such as `required`, show the same state by themselves from then on.',
+    'Say what a code looks like in the hint. The cells are only drawn.',
     'Point `aria-describedby` at the hint and the error, so both are read with the field.',
     'Group related checkboxes or radios in a `<fieldset>` with a `<legend>`.',
     'Add `autocomplete` to personal fields so browsers and password managers can fill them.',
@@ -503,6 +589,12 @@ const toast: ModuleDoc = {
       js: `const region = document.querySelector('#toast-region');
 const trigger = document.querySelector('#toast-trigger');
 
+// Hidden, a toast fades out. Then it can go.
+const dismiss = (toast) => {
+  toast.hidden = true;
+  setTimeout(() => toast.remove(), 300);
+};
+
 // A held Enter key clicks again and again.
 trigger.addEventListener('keydown', (event) => {
   if (event.repeat) event.preventDefault();
@@ -517,19 +609,20 @@ trigger.addEventListener('click', () => {
     <div class="cyber-toast__message">All nodes synced.</div>
     <button class="cyber-toast__close" type="button" aria-label="Dismiss"></button>\`;
   toast.querySelector('button').addEventListener('click', () => {
-    toast.remove();
     trigger.focus();
+    dismiss(toast);
   });
   // Three at most: the oldest one that nobody is reading makes room.
-  if (region.children.length === 3) {
-    [...region.children].find((old) => !old.matches(':hover, :focus-within')).remove();
+  const shown = [...region.children].filter((old) => !old.hidden);
+  if (shown.length === 3) {
+    shown.find((old) => !old.matches(':hover, :focus-within')).remove();
   }
   region.append(toast);
 
   // It waits as long as the pointer or the focus is on it.
   const expire = () => {
     if (toast.matches(':hover, :focus-within')) setTimeout(expire, 2000);
-    else toast.remove();
+    else dismiss(toast);
   };
   setTimeout(expire, 6000);
 });`,
@@ -560,6 +653,7 @@ trigger.addEventListener('click', () => {
     'A toast that disappears on a timer must wait while it is hovered or focused, and must never hold the only copy of important information.',
     'Dismissing a toast removes the focused button. Move the focus on, for instance back to the control that caused it.',
     'Give people enough time: at least five seconds, longer for longer text.',
+    'An open modal dialog covers the region and makes it inert. Put a region inside the dialog, with `popover="manual"`, and call `showPopover()` on it after the dialog opened: it then sits in its corner of the screen, above the dialog.',
   ],
   aria: [
     {
@@ -580,7 +674,7 @@ const progress: ModuleDoc = {
   slug: 'progress',
   name: 'Progress',
   summary:
-    'Linear, segmented, indeterminate and circular progress indicators driven by one custom property.',
+    'Linear, segmented, indeterminate and circular progress indicators, on a native progress element or driven by one custom property.',
   behaviour: 'no-js',
   examples: [
     {
@@ -603,6 +697,22 @@ const progress: ModuleDoc = {
   </div>
   <div class="cyber-progress cyber-progress--lg cyber-progress--magenta" role="progressbar" aria-label="Threat level" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100" style="--progress-value: 30%">
     <div class="cyber-progress__bar"></div>
+  </div>
+</div>`,
+    },
+    {
+      id: 'native',
+      title: 'On a native element',
+      description:
+        'The class also goes on `<progress>`, which has its role and its values already: no ARIA, no inline style. Without `value` it is indeterminate.',
+      html: `<div class="cyber-flex cyber-flex-col cyber-gap-md">
+  <div>
+    <label for="sync">Shard sync, 64%</label>
+    <progress class="cyber-progress cyber-progress--green" id="sync" max="100" value="64">64%</progress>
+  </div>
+  <div>
+    <label for="trace">Tracing the route</label>
+    <progress class="cyber-progress" id="trace"></progress>
   </div>
 </div>`,
     },
@@ -638,7 +748,7 @@ const progress: ModuleDoc = {
     },
   ],
   accessibility: [
-    'Add `role="progressbar"` with an `aria-label` that says what is progressing.',
+    'Prefer a native `<progress>` with a `<label>`. On other elements add `role="progressbar"` with an `aria-label` that says what is progressing.',
     'Keep `aria-valuenow` in step with `--progress-value`. Omit it for indeterminate progress.',
     'For steps, `aria-valuetext="Step 2 of 5"` reads better than a bare number.',
     'The stripe animation stops under reduced motion. The bar still shows the amount.',
@@ -704,7 +814,7 @@ const skeleton: ModuleDoc = {
       title: 'Shapes',
       html: `<div class="cyber-flex cyber-items-center cyber-gap-md" aria-hidden="true">
   <div class="cyber-skeleton cyber-skeleton--avatar"></div>
-  <div class="cyber-flex-1">
+  <div class="cyber-flex cyber-flex-col cyber-flex-1 cyber-gap-xs">
     <div class="cyber-skeleton cyber-skeleton--title"></div>
     <div class="cyber-skeleton cyber-skeleton--text"></div>
     <div class="cyber-skeleton cyber-skeleton--text"></div>
@@ -727,6 +837,16 @@ const skeleton: ModuleDoc = {
 </div>`,
     },
     {
+      id: 'lines',
+      title: 'Text and a chart, one element each',
+      description:
+        '`cyber-skeleton--lines` is a whole paragraph with a short last line; `--skeleton-lines` sets how many. `cyber-skeleton--chart` stands in for bars.',
+      html: `<div class="cyber-card" aria-hidden="true">
+  <div class="cyber-skeleton cyber-skeleton--lines" style="--skeleton-lines: 4"></div>
+  <div class="cyber-skeleton cyber-skeleton--chart cyber-mt-md"></div>
+</div>`,
+    },
+    {
       id: 'animations',
       title: 'Pulse and static',
       html: `<div class="cyber-flex cyber-flex-col cyber-gap-sm" aria-hidden="true">
@@ -744,11 +864,21 @@ const skeleton: ModuleDoc = {
   ],
 };
 
+const HOURS = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'];
+const LOAD: [string, ...number[]][] = [
+  ['Watson', 41, 38, 62, 71, 80, 77],
+  ['Kabuki', 55, 47, 58, 69, 91, 96],
+  ['Northside', 12, 9, 34, 40, 37, 22],
+  ['Pacifica', 73, 70, 66, 52, 61, 88],
+  ['Heywood', 28, 25, 49, 57, 63, 44],
+  ['Badlands', 4, 3, 11, 16, 13, 6],
+];
+
 const tables: ModuleDoc = {
   slug: 'tables',
   name: 'Tables',
   summary:
-    'Data tables with striped, bordered and compact variants, sortable headers and a scrolling wrapper.',
+    'Data tables that sort, scroll with the header and the first column in place, select and open rows, and turn into blocks on a phone.',
   behaviour: 'no-js',
   thumbnail: `<table class="cyber-table cyber-table--striped">
   <thead><tr><th>Runner</th><th>Node</th></tr></thead>
@@ -816,6 +946,82 @@ const tables: ModuleDoc = {
   </tbody>
 </table>`,
     },
+    {
+      id: 'pinned',
+      title: 'Header and first column stay',
+      description:
+        '`cyber-table--sticky` keeps the header while the wrapper scrolls down, `cyber-table--pinned` the first column while it scrolls sideways. The wrapper scrolls down once it has a `--table-height`. If the first column is wider than 8rem, set `--table-pin` on the wrapper to its width, so that it never covers what has the focus.',
+      html: `<div class="cyber-table-wrapper" style="--table-height: 14rem" tabindex="0" role="region" aria-label="Load per sector and hour">
+  <table class="cyber-table cyber-table--compact cyber-table--bordered cyber-table--sticky cyber-table--pinned">
+    <caption class="cyber-sr-only">Load per sector and hour</caption>
+    <thead>
+      <tr><th scope="col">Sector</th>${HOURS.map((hour) => `<th scope="col" class="cell-number">${hour}</th>`).join('')}</tr>
+    </thead>
+    <tbody>
+${LOAD.map(
+  ([sector, ...load]) =>
+    `      <tr><th scope="row">${sector}</th>${load.map((value) => `<td class="cell-number">${value}%</td>`).join('')}</tr>`
+).join('\n')}
+    </tbody>
+  </table>
+</div>`,
+    },
+    {
+      id: 'rows',
+      title: 'Rows to select and to open',
+      description:
+        'With `cyber-table--selectable` a checked box in the first cell lights its row. A `<details class="cyber-table__toggle">` that holds only its `<summary>` shows and hides the row after it, a `cyber-table__detail`. No script for either.',
+      html: `<table class="cyber-table cyber-table--selectable">
+  <caption class="cyber-sr-only">Relays</caption>
+  <thead>
+    <tr><th scope="col"><span class="cyber-sr-only">Select</span></th><th scope="col">Relay</th><th scope="col">Status</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><input type="checkbox" aria-label="Select relay-04" checked></td>
+      <th scope="row"><details class="cyber-table__toggle" open><summary>relay-04</summary></details></th>
+      <td><span class="cell-status cell-status--active">Active</span></td>
+    </tr>
+    <tr class="cyber-table__detail">
+      <td colspan="3">Last handshake at 02:14. The key rotates in 11 minutes.</td>
+    </tr>
+    <tr>
+      <td><input type="checkbox" aria-label="Select relay-11"></td>
+      <th scope="row"><details class="cyber-table__toggle"><summary>relay-11</summary></details></th>
+      <td><span class="cell-status cell-status--error">Dropped</span></td>
+    </tr>
+    <tr class="cyber-table__detail">
+      <td colspan="3">Lost power at 01:52. A runner is on the way.</td>
+    </tr>
+  </tbody>
+</table>`,
+    },
+    {
+      id: 'stacked',
+      title: 'A block per row where it is narrow',
+      description:
+        'In a wrapper narrower than 36rem, as here, `cyber-table--stacked` sets every row as a block and puts the `data-label` of a cell beside its value. Wider, it is a table like the others. The roles keep it a table for screen readers: some browsers go by the layout.',
+      html: `<div class="cyber-table-wrapper" style="max-width: 24rem">
+  <table class="cyber-table cyber-table--stacked" role="table">
+    <caption>Last sweep 02:14</caption>
+    <thead role="rowgroup">
+      <tr role="row"><th role="columnheader" scope="col">Relay</th><th role="columnheader" scope="col">Region</th><th role="columnheader" scope="col">Status</th></tr>
+    </thead>
+    <tbody role="rowgroup">
+      <tr role="row">
+        <th role="rowheader" scope="row">relay-04</th>
+        <td role="cell" data-label="Region">Watson</td>
+        <td role="cell" data-label="Status"><span class="cell-status cell-status--active">Active</span></td>
+      </tr>
+      <tr role="row">
+        <th role="rowheader" scope="row">relay-11</th>
+        <td role="cell" data-label="Region">Kabuki</td>
+        <td role="cell" data-label="Status"><span class="cell-status cell-status--pending">Pending</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>`,
+    },
   ],
   accessibility: [
     'Give every table a `<caption>`. Hide it with `cyber-sr-only` if a visible heading already says the same.',
@@ -823,6 +1029,9 @@ const tables: ModuleDoc = {
     'A wrapper that scrolls needs `tabindex="0"`, `role="region"` and an `aria-label`, so keyboard users can scroll it.',
     'Sortable headers hold a `<button>`, and the `<th>` carries `aria-sort`.',
     'Status cells say the status in text. The dot is extra.',
+    'A checkbox that selects a row names it: `aria-label="Select relay-04"`.',
+    'The `<summary>` that opens a row holds the name of the row, so the button says what it opens.',
+    'A header that sticks to the page instead of a wrapper needs `--table-top`, the height of the bar above it.',
   ],
   aria: [
     {
@@ -835,13 +1044,26 @@ const tables: ModuleDoc = {
       on: '`cyber-table-wrapper`',
       why: 'Makes the scroll area reachable and named.',
     },
+    {
+      attribute: 'role="table"`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell',
+      on: 'Every part of a `cyber-table--stacked`',
+      why: 'Keeps the table a table where its rows are laid out as blocks.',
+    },
+  ],
+  keyboard: [
+    { keys: 'Arrow keys', action: 'Scroll the focused wrapper.' },
+    {
+      keys: 'Enter / Space',
+      action: 'On the name of a row that opens, shows or hides its details.',
+    },
   ],
 };
 
 const tabs: ModuleDoc = {
   slug: 'tabs',
   name: 'Tabs',
-  summary: 'Tab strips with underline, pill, vertical and full-width variants, plus panels.',
+  summary:
+    'Tab strips with underline, pill, vertical and full-width variants, plus panels, with or without a script.',
   behaviour: 'needs-js',
   examples: [
     {
@@ -891,6 +1113,26 @@ tablist.addEventListener('keydown', (event) => {
 });`,
     },
     {
+      id: 'radio',
+      title: 'Without a script',
+      description:
+        'In `cyber-tabs--radio` every tab is a radio button and its panel comes right after it. The browser does the rest, arrow keys included. A screen reader says "radio button, 1 of 3", not "tab". The variants work here too: this one is `cyber-tabs--vertical`.',
+      html: `<div class="cyber-tabs cyber-tabs--radio cyber-tabs--vertical" role="radiogroup" aria-label="Deck settings">
+  <label class="cyber-tab"><input type="radio" name="deck-settings" checked>Uplink</label>
+  <div class="cyber-tabs__panel">
+    <p>Five hops, out through Kabuki. <a href="#radio">Change the route</a></p>
+  </div>
+  <label class="cyber-tab"><input type="radio" name="deck-settings">Cooling</label>
+  <div class="cyber-tabs__panel">
+    <p>Fans follow the load. Core at 61 degrees.</p>
+  </div>
+  <label class="cyber-tab"><input type="radio" name="deck-settings">Daemons <span class="cyber-tab__badge">4</span></label>
+  <div class="cyber-tabs__panel">
+    <p>Four loaded, two slots free.</p>
+  </div>
+</div>`,
+    },
+    {
       id: 'pills',
       title: 'Pills, colours and badges',
       description:
@@ -918,6 +1160,7 @@ tablist.addEventListener('keydown', (event) => {
     'Only the selected tab is in the Tab order. Arrow keys move between tabs (roving `tabindex`).',
     'Panels that are not shown carry the `hidden` attribute. Each panel is labelled by its tab with `aria-labelledby`.',
     'Make a panel focusable with `tabindex="0"` when it has no focusable content of its own.',
+    'Without a script the strip is a `role="radiogroup"` with a name, holding native radio buttons. Do not add tab roles to it: they promise what the page does not do.',
   ],
   aria: [
     {
@@ -959,7 +1202,8 @@ const accordion: ModuleDoc = {
     {
       id: 'basic',
       title: 'One open at a time',
-      description: 'Sibling `<details>` that share a `name` close each other.',
+      description:
+        'Sibling `<details>` that share a `name` close each other. The height moves with them in browsers that can animate to it (Chrome and Edge 131 and later); elsewhere a section opens at once.',
       html: `<div class="cyber-accordion">
   <details class="cyber-accordion__item" name="deck-faq" open>
     <summary class="cyber-accordion__trigger">Does it need JavaScript?</summary>
@@ -980,11 +1224,11 @@ const accordion: ModuleDoc = {
       title: 'Spaced, with an accent',
       html: `<div class="cyber-accordion cyber-accordion--spaced cyber-accordion--magenta">
   <details class="cyber-accordion__item">
-    <summary class="cyber-accordion__trigger">Incident 0451</summary>
+    <summary class="cyber-accordion__trigger"><h3>Incident 0451</h3></summary>
     <div class="cyber-accordion__content">Firewall breach on node 12, contained at 04:12.</div>
   </details>
   <details class="cyber-accordion__item">
-    <summary class="cyber-accordion__trigger">Incident 0452</summary>
+    <summary class="cyber-accordion__trigger"><h3>Incident 0452</h3></summary>
     <div class="cyber-accordion__content">Relay 04 lost power for 9 seconds.</div>
   </details>
 </div>`,
@@ -992,7 +1236,7 @@ const accordion: ModuleDoc = {
   ],
   accessibility: [
     '`<details>` and `<summary>` announce the expanded state themselves. Do not add `aria-expanded`.',
-    'If the accordion sits under a heading, put a heading inside the `<summary>` to keep the page outline.',
+    'If the accordion sits under a heading, put a heading inside the `<summary>` to keep the page outline. It looks the same as text.',
     'Keep interactive controls out of the `<summary>`. A click there toggles the section.',
   ],
   keyboard: [
@@ -1081,6 +1325,7 @@ items.forEach((item) => item.addEventListener('click', () => {
     'The trigger carries `aria-haspopup="menu"` and `aria-expanded`, kept in step with the open class.',
     'Esc closes the menu and returns focus to the trigger. Arrow keys move between items.',
     '`cyber-dropdown--css-only` opens while focus is inside it. It closes as soon as focus leaves, so treat it as a convenience, not as the only way to reach its links.',
+    'Inside something that scrolls, such as a dialog or a table, the menu is cut off at its edge. Use a popover with `cyber-popover--menu` there: it takes the same rows, opens above everything and closes on Esc.',
   ],
   aria: [
     { attribute: 'aria-expanded', on: 'Trigger button', why: 'Announces open or closed.' },
@@ -1133,6 +1378,18 @@ const tooltip: ModuleDoc = {
   </span>
 </div>`,
     },
+    {
+      id: 'top-layer',
+      title: 'Never cut off',
+      description:
+        'Two more attributes, `popover="hint"` on the bubble and `interestfor` on the button, put it in the top layer. There it flips and moves to stay on the screen, and Esc closes it. Browsers without `interestfor` show the tooltip from above.',
+      html: `<div class="cyber-p-sm" style="overflow: hidden; border: 1px dashed var(--color-border-strong)">
+  <span class="cyber-tooltip">
+    <button class="cyber-btn cyber-btn--sm" type="button" interestfor="purge-tip" aria-describedby="purge-tip">Purge</button>
+    <span class="cyber-tooltip__content" role="tooltip" id="purge-tip" popover="hint">Clears the trace log of this sector. Nothing else is touched.</span>
+  </span>
+</div>`,
+    },
   ],
   accessibility: [
     'A tooltip adds a hint. Never put essential information or interactive content in one.',
@@ -1160,7 +1417,7 @@ const modal: ModuleDoc = {
   slug: 'modal',
   name: 'Modal',
   summary: 'Dialog styling for the native dialog element, or for a backdrop you open with a class.',
-  behaviour: 'needs-js',
+  behaviour: 'fallback-js',
   thumbnail: `<div class="cyber-modal__header">
   <span class="cyber-modal__title">Purge cache?</span>
 </div>
@@ -1170,33 +1427,28 @@ const modal: ModuleDoc = {
       id: 'dialog',
       title: 'Native dialog',
       description:
-        'Preferred. `showModal()` traps focus, closes on Esc and makes the page behind inert. You only return focus to the trigger.',
-      html: `<button class="cyber-btn" type="button" id="purge-open">Purge cache</button>
+        'Preferred. `command` opens it and a `method="dialog"` form closes it, both without script. The browser keeps focus inside, closes on Esc, makes the page behind inert and returns focus to the button.',
+      html: `<button class="cyber-btn" type="button" commandfor="purge-dialog" command="show-modal">Purge cache</button>
 
 <dialog class="cyber-dialog" id="purge-dialog" aria-labelledby="purge-title">
-  <div class="cyber-modal__header">
+  <form class="cyber-modal__header" method="dialog">
     <h2 class="cyber-modal__title" id="purge-title">Purge cache?</h2>
-    <button class="cyber-modal__close" type="button" aria-label="Close" data-close></button>
-  </div>
+    <button class="cyber-modal__close" aria-label="Close"></button>
+  </form>
   <div class="cyber-modal__body">
     <p>This clears 1.2 GB of session data on relay 04. Active sessions stay connected.</p>
   </div>
-  <div class="cyber-modal__footer">
-    <button class="cyber-btn cyber-btn--ghost" type="button" data-close autofocus>Cancel</button>
-    <button class="cyber-btn cyber-btn--magenta" type="button" data-close>Purge cache</button>
-  </div>
+  <form class="cyber-modal__footer" method="dialog">
+    <button class="cyber-btn cyber-btn--ghost" value="cancel" autofocus>Cancel</button>
+    <button class="cyber-btn cyber-btn--magenta" value="purge">Purge cache</button>
+  </form>
 </dialog>`,
-      js: `const dialog = document.querySelector('#purge-dialog');
-const opener = document.querySelector('#purge-open');
-
-opener.addEventListener('click', () => dialog.showModal());
-
-dialog.querySelectorAll('[data-close]').forEach((button) => {
-  button.addEventListener('click', () => dialog.close());
-});
-
-// Esc and the buttons both end here: hand focus back.
-dialog.addEventListener('close', () => opener.focus());`,
+      js: `// Only for browsers without \`command\` on buttons.
+if (!('command' in HTMLButtonElement.prototype)) {
+  const dialog = document.querySelector('#purge-dialog');
+  const button = document.querySelector('[commandfor="purge-dialog"]');
+  button.addEventListener('click', () => dialog.showModal());
+}`,
     },
     {
       id: 'class',
@@ -1244,10 +1496,10 @@ modal.addEventListener('keydown', (event) => {
     },
   ],
   accessibility: [
-    'Use `<dialog>` with `showModal()` when you can. Focus containment, Esc and the inert page come for free.',
+    'Use `<dialog>` when you can, opened as a modal: `command="show-modal"` or `showModal()`. Focus containment, Esc and the inert page come for free.',
     'Name the dialog with `aria-labelledby` pointing at its title.',
     'On open, focus goes to the first field, or to the safe choice in a destructive confirmation (Cancel above).',
-    'On close, return focus to the control that opened the dialog.',
+    'On close, focus returns to the control that opened the dialog. The class toggle leaves that to you.',
     'With the class toggle you also have to keep Tab inside the dialog. The example above does not, which is one more reason to prefer `<dialog>`.',
     'Open a modal only when the task needs an interruption.',
   ],
@@ -1275,15 +1527,39 @@ const nav: ModuleDoc = {
   name: 'Navigation',
   summary:
     'A sticky top bar with brand, links and actions that folds into a menu on small screens.',
-  behaviour: 'needs-js',
+  behaviour: 'no-js',
   examples: [
     {
       id: 'bar',
       title: 'Navigation bar',
       description:
-        'The toggle button appears on narrow screens. Its script flips one class and one attribute, and closes the menu on Esc.',
-      html: `<nav class="cyber-nav" aria-label="Example" id="example-nav">
+        'The toggle button appears on narrow screens and opens the menu, a native `popover`: Esc, a click outside and the state on the button come with it. Where the browser has no `popover` the menu stays open. A link to a section of the same page leaves the menu open, hence the `onclick`.',
+      html: `<nav class="cyber-nav" aria-label="Netwatch">
   <a class="cyber-nav__brand" href="#bar">Netwatch</a>
+  <button class="cyber-nav__toggle" type="button" popovertarget="netwatch-menu" aria-label="Menu">
+    <span class="cyber-nav__toggle-bar"></span>
+    <span class="cyber-nav__toggle-bar"></span>
+    <span class="cyber-nav__toggle-bar"></span>
+  </button>
+  <div class="cyber-nav__menu" id="netwatch-menu" popover onclick="if (event.target.closest('a')) this.hidePopover()">
+    <ul class="cyber-nav__links">
+      <li><a class="cyber-nav__link" href="#bar" aria-current="page">Dashboard</a></li>
+      <li><a class="cyber-nav__link" href="#bar">Sessions</a></li>
+      <li><a class="cyber-nav__link" href="#bar">Logs</a></li>
+    </ul>
+    <div class="cyber-nav__actions">
+      <span class="cyber-status"><span class="cyber-status__dot"></span>Online</span>
+    </div>
+  </div>
+</nav>`,
+    },
+    {
+      id: 'script',
+      title: 'With a script of your own',
+      description:
+        'Without `popover` the menu opens inside the bar and pushes the page down. The script flips one class and one attribute, and closes the menu on Esc.',
+      html: `<nav class="cyber-nav" aria-label="Example" id="example-nav">
+  <a class="cyber-nav__brand" href="#script">Netwatch</a>
   <button class="cyber-nav__toggle" type="button" aria-expanded="false" aria-controls="example-nav-menu" aria-label="Menu">
     <span class="cyber-nav__toggle-bar"></span>
     <span class="cyber-nav__toggle-bar"></span>
@@ -1291,9 +1567,9 @@ const nav: ModuleDoc = {
   </button>
   <div class="cyber-nav__menu" id="example-nav-menu">
     <ul class="cyber-nav__links">
-      <li><a class="cyber-nav__link" href="#bar" aria-current="page">Dashboard</a></li>
-      <li><a class="cyber-nav__link" href="#bar">Sessions</a></li>
-      <li><a class="cyber-nav__link" href="#bar">Logs</a></li>
+      <li><a class="cyber-nav__link" href="#script" aria-current="page">Dashboard</a></li>
+      <li><a class="cyber-nav__link" href="#script">Sessions</a></li>
+      <li><a class="cyber-nav__link" href="#script">Logs</a></li>
     </ul>
     <div class="cyber-nav__actions">
       <span class="cyber-status"><span class="cyber-status__dot"></span>Online</span>
@@ -1330,7 +1606,7 @@ nav.addEventListener('keydown', (event) => {
   accessibility: [
     'Use a `<nav>` element with an `aria-label`, so it is a named landmark.',
     'Mark the current page with `aria-current="page"`. It styles the link too.',
-    'The toggle is a `<button>` with `aria-expanded` and `aria-controls`. Its three bars are decoration, so it needs an `aria-label`.',
+    'The three bars of the toggle are decoration, so it needs an `aria-label`. With `popovertarget` the browser announces whether the menu is open; a script sets `aria-expanded` itself.',
     'A sticky bar can cover focused elements. Set `scroll-padding-top` on `html` to its height.',
     'Start the page with a "Skip to content" link before the bar.',
   ],
@@ -1343,8 +1619,8 @@ nav.addEventListener('keydown', (event) => {
     },
     {
       attribute: 'aria-expanded` + `aria-controls',
-      on: '`cyber-nav__toggle`',
-      why: 'Ties the button to the menu it opens.',
+      on: '`cyber-nav__toggle`, with a script',
+      why: 'Ties the button to the menu it opens. `popovertarget` does both by itself.',
     },
   ],
   keyboard: [
@@ -1378,6 +1654,20 @@ const breadcrumb: ModuleDoc = {
     <li class="cyber-breadcrumb__item"><a class="cyber-breadcrumb__link" href="#chevron">Incidents</a></li>
     <li class="cyber-breadcrumb__item"><a class="cyber-breadcrumb__link" href="#chevron">2077</a></li>
     <li class="cyber-breadcrumb__item" aria-current="page">Incident 0451</li>
+  </ol>
+</nav>`,
+    },
+    {
+      id: 'truncate',
+      title: 'On one line',
+      description:
+        '`cyber-breadcrumb--truncate` shortens long names until the trail fits. The one under the pointer or the focus shows whole, and screen readers get every name in full.',
+      html: `<nav class="cyber-breadcrumb cyber-breadcrumb--truncate" style="max-width: 24rem" aria-label="Shard location">
+  <ol class="cyber-breadcrumb__list">
+    <li class="cyber-breadcrumb__item"><a class="cyber-breadcrumb__link" href="#truncate">Deck</a></li>
+    <li class="cyber-breadcrumb__item"><a class="cyber-breadcrumb__link" href="#truncate">Watson northside industrial district</a></li>
+    <li class="cyber-breadcrumb__item"><a class="cyber-breadcrumb__link" href="#truncate">Confiscated shards, third floor</a></li>
+    <li class="cyber-breadcrumb__item" aria-current="page">Shard 7</li>
   </ol>
 </nav>`,
     },
@@ -1427,6 +1717,25 @@ const pagination: ModuleDoc = {
     <li><a class="cyber-pagination__link" href="#sizes" aria-current="page" aria-label="Page 5">5</a></li>
     <li><a class="cyber-pagination__link" href="#sizes" aria-label="Page 6">6</a></li>
     <li><a class="cyber-pagination__link" href="#sizes" aria-label="Next page">&gt;</a></li>
+  </ul>
+</nav>`,
+    },
+    {
+      id: 'collapse',
+      title: 'Short on a phone',
+      description:
+        'With less than 30rem of room, as here, `cyber-pagination--collapse` keeps the first and the last item, the current page and the pages next to it. With more, all of these are there.',
+      html: `<nav class="cyber-pagination cyber-pagination--collapse" style="max-width: 24rem" aria-label="Archive pages">
+  <ul class="cyber-pagination__list">
+    <li><a class="cyber-pagination__link" href="#collapse" aria-label="Previous page">&lt;</a></li>
+    <li><a class="cyber-pagination__link" href="#collapse" aria-label="Page 1">1</a></li>
+    <li><span class="cyber-pagination__ellipsis">…</span></li>
+    <li><a class="cyber-pagination__link" href="#collapse" aria-label="Page 7">7</a></li>
+    <li><a class="cyber-pagination__link" href="#collapse" aria-current="page" aria-label="Page 8">8</a></li>
+    <li><a class="cyber-pagination__link" href="#collapse" aria-label="Page 9">9</a></li>
+    <li><span class="cyber-pagination__ellipsis">…</span></li>
+    <li><a class="cyber-pagination__link" href="#collapse" aria-label="Page 42">42</a></li>
+    <li><a class="cyber-pagination__link" href="#collapse" aria-label="Next page">&gt;</a></li>
   </ul>
 </nav>`,
     },
@@ -1613,4 +1922,5 @@ export const COMPONENT_DOCS: ModuleDoc[] = [
   hud,
   ...STRUCTURE_DOCS,
   ...CONTENT_DOCS,
+  ...LIVE_DOCS,
 ];

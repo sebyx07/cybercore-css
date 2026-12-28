@@ -172,7 +172,7 @@ function CommandPalette({ onClose }: CommandPaletteProps) {
         </span>
       </div>
       <p className="cyber-sr-only" role="status">
-        {hits.length === 0 ? 'No results' : `${total} results`}
+        {hits.length === 0 ? 'No results' : `${total} ${total === 1 ? 'result' : 'results'}`}
       </p>
     </dialog>
   );

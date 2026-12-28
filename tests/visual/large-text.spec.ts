@@ -1,0 +1,54 @@
+// Text at twice the usual size, set in the browser, on a phone: WCAG 1.4.4 and 1.4.10. Only layout
+// tells whether a row that gets too narrow folds, or squeezes its words to a letter per line.
+import { expect, test } from '@playwright/test';
+
+const PAGES: [route: string, words: string, widths?: number[]][] = [
+  ['components/tree/', '.cyber-tree__label'],
+  ['components/chat/', '.cyber-chat__attachment'],
+  ['components/gauge/', '.cyber-gauge__label'],
+  ['components/stat/', '.cyber-stat--tile .cyber-stat__label'],
+  ['templates/comms/page.html', '.cyber-tree__label, .cyber-chat__attachment'],
+  // At 320 and 200% its header has the room of 160px for a menu button, a brand and an account
+  ['templates/ops-dashboard/page.html', '.cyber-stat__label', [390]],
+];
+
+for (const [route, words, widths = [390, 320]] of PAGES) {
+  for (const width of widths) {
+    test(`${route} fits a screen of ${width}px at 200% text`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const browser = await page.context().newCDPSession(page);
+      await browser.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 32 } });
+      await page.goto(`./${route}`);
+      await expect(page.locator(words).first()).toBeAttached();
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+        '32px'
+      );
+
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      ).toBeLessThanOrEqual(0);
+
+      // At 200% this is like 160px: words of any length may have to break
+      if (width === 320) return;
+
+      // A word of up to five letters fits everywhere; one on two lines was squeezed
+      const split = await page.locator(words).evaluateAll((labels) =>
+        labels.flatMap((label) => {
+          const found: string[] = [];
+          const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+          for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+            for (const word of (node.textContent ?? '').matchAll(/\b[a-z0-9]{2,5}\b/gi)) {
+              const range = document.createRange();
+              range.setStart(node, word.index);
+              range.setEnd(node, word.index + word[0].length);
+              const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)));
+              if (lines.size > 1) found.push(word[0]);
+            }
+          }
+          return found;
+        })
+      );
+      expect(split).toEqual([]);
+    });
+  }
+}

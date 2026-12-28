@@ -24,11 +24,10 @@ import {
 import { search } from '../demo/src/lib/search';
 import { classesIn } from '../demo/src/lib/snippet-classes';
 import { FONTS_SNIPPET } from '../demo/src/site';
-import { readCybercoreMeta } from '../demo/vite/cybercore-meta';
 import { docsData } from '../demo/vite/docs-data';
-import { readManifest } from '../scripts/artifacts/sources';
+import { meta } from './demo-meta';
+import { readManifest } from './sass';
 
-const meta = readCybercoreMeta(resolve(import.meta.dirname, '..'), () => {});
 const { docs } = DOCS_BUNDLE;
 const entries = [
   ...buildEntries('components', docs.components, meta.modules),
@@ -131,7 +130,16 @@ describe('home page hero', () => {
 describe('home page news', () => {
   it('links to pages that exist and previews only the default bundle', () => {
     for (const item of WHATS_NEW) {
-      for (const link of item.links) expect(paths, link.to).toContain(pathOf(link.to));
+      for (const link of item.links) {
+        expect(paths, link.to).toContain(pathOf(link.to));
+        const [path, example] = link.to.split('#');
+        const page = entries.find(({ group, slug }) => `/${group}/${slug}` === path);
+        if (example)
+          expect(
+            page?.doc?.examples.map(({ id }) => id),
+            link.to
+          ).toContain(example);
+      }
       const html = 'html' in item.preview ? item.preview.html : '';
       expect(classesOf(html).filter((name) => !bundle.has(name))).toEqual([]);
     }
@@ -154,6 +162,10 @@ describe('search', () => {
     ['shield-check', '/icons?q=shield-check'],
     ['install', '/docs#install'],
     ['sign in', '/templates/sign-in'],
+    ['select', '/components/inputs'],
+    ['dialog', '/components/modal'],
+    ['date picker', '/components/calendar'],
+    ['llms.txt', '/docs#agents'],
   ])('puts the right hit first for "%s"', (query, to) => {
     expect(first(query)?.to).toBe(to);
   });
@@ -237,6 +249,17 @@ describe('examples', () => {
     expect(dead).toEqual([]);
   });
 
+  it('say what is current on the element that takes the focus, not on a label around it', () => {
+    const silent = pages.flatMap(({ slug, thumbnail = '', examples = [] }) =>
+      [thumbnail, ...examples.map(({ html }) => html)].filter((html) =>
+        /<label[^>]*\saria-current/.test(html)
+      ).length > 0
+        ? [slug]
+        : []
+    );
+    expect(silent).toEqual([]);
+  });
+
   it('link to elements that exist in the theme preview', () => {
     const ids = valuesOf(THEME_PREVIEW, 'id').map((id) => `#${id}`);
     expect(ids).toEqual(expect.arrayContaining(targetsOf(THEME_PREVIEW)));
@@ -314,5 +337,16 @@ describe('dev server', () => {
     const update = plugin?.handleHotUpdate as (context: object) => void;
     update({ file: resolve(root, 'src/scss', file), server });
     expect(sent).toEqual([{ type: 'full-reload' }]);
+  });
+
+  it('watches the templates, which lie outside its root', () => {
+    const watched: string[] = [];
+    const server = { watcher: { add: (path: string) => watched.push(path) } };
+    const root = resolve(import.meta.dirname, '..');
+    const plugin = docsData(resolve(root, 'demo'), root).find(
+      ({ name }) => name === 'cybercore-docs-data'
+    );
+    (plugin?.configureServer as (server: object) => void)(server);
+    expect(watched).toContain(resolve(root, 'examples/templates'));
   });
 });

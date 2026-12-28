@@ -30,4 +30,5 @@ Allow: /
 Sitemap: https://sebyx07.github.io/cybercore-css/sitemap.xml
 
 # LLM context file
-# See: https://sebyx07.github.io/cybercore-css/llms.txt
+# See: https://sebyx07.github.io/cybercore-css/llms.txt (index)
+# and: https://sebyx07.github.io/cybercore-css/llms-full.txt (every component with its markup)

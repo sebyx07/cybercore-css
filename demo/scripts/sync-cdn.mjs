@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Refreshes demo/src/data/cdn.json so the CDN snippets on the site pin a
-// version that is really published, with a Subresource Integrity hash computed
-// from the bytes both CDNs serve. Run after every npm release:
+// Repairs demo/src/data/cdn.json, the CDN snippet of the site: takes the version and the hash from the
+// bytes that both CDNs serve. bin/release writes the file for a release; this is for a snippet that
+// is wrong all the same (`bin/live` says so).
 //
 //   node demo/scripts/sync-cdn.mjs            # version from package.json
 //   node demo/scripts/sync-cdn.mjs 0.4.0      # explicit version

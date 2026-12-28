@@ -13,7 +13,7 @@ import { TEMPLATE_LIST } from '../data/template-list';
 import { WHATS_NEW } from '../data/whats-new';
 import { formatBytes } from '../lib/format';
 import { hashTarget, landOn } from '../lib/hash';
-import { CHARTS_URL, FONTS_SNIPPET } from '../site';
+import { CHANGELOG_URL, CHARTS_URL, FONTS_SNIPPET } from '../site';
 
 const { counts } = hero;
 
@@ -32,8 +32,8 @@ const FIRST_MARKUP = `<section class="cyber-hud" aria-labelledby="relay">
   <button class="cyber-btn" type="button">Run a trace</button>
 </section>`;
 
-// The dashboard is already on the page, in the 1.0 band.
-const FEATURED_TEMPLATES = TEMPLATE_LIST.slice(1, 4);
+// The crew channel is already on the page, in the news.
+const FEATURED_TEMPLATES = TEMPLATE_LIST.filter(({ slug }) => slug !== 'comms').slice(0, 3);
 
 function Install() {
   return (
@@ -79,10 +79,10 @@ function News() {
       <div className="site-wrap">
         <div className="site-band__head">
           <h2 id="new-title" className="site-band__title">
-            New in 1.0
+            New in 1.1
           </h2>
           <p className="site-band__lead">
-            The first release with a frozen API: class names and tokens stay put until 2.0.
+            Nothing you use was renamed or removed: class names and tokens stay put until 2.0.
           </p>
         </div>
         <ul className="site-news">
@@ -121,6 +121,11 @@ function News() {
             </li>
           ))}
         </ul>
+        <p className="site-band__foot">
+          <a href={CHANGELOG_URL} className="site-more">
+            Read the whole changelog
+          </a>
+        </p>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import { EXTRA_EFFECT_DOCS } from './effects-extra';
+import { MOTION_EFFECT_DOCS } from './effects-motion';
 
 import type { ModuleDoc } from './types';
 
@@ -13,7 +14,7 @@ const glitch: ModuleDoc = {
       id: 'basic',
       title: 'Glitch text',
       description:
-        'The effect draws two copies of the text from `data-text`, so repeat the content there.',
+        'The effect slides two copies of the text, from `data-text`, under it. Repeat the content there. The text keeps its colour, whatever that is.',
       html: `<p class="cyber-glitch cyber-font-display cyber-font-bold cyber-uppercase" data-text="Signal lost" style="font-size: var(--text-3xl)">Signal lost</p>`,
     },
     {
@@ -35,7 +36,7 @@ const glitch: ModuleDoc = {
   ],
   accessibility: [
     'The animation stops under `prefers-reduced-motion: reduce`. The text stays.',
-    'Keep `data-text` identical to the visible text. Some screen readers read generated content, and a mismatch would be read aloud.',
+    'Keep `data-text` identical to the visible text, or the copies stick out from under it. Screen readers skip them; only browsers before Firefox 128 and Safari 17.4 may read them aloud.',
     'Use glitch on short display text. Moving body copy is hard to read for everyone, and harder with dyslexia or low vision.',
     'The intense variant flashes. Keep it small and brief, and never on large areas.',
   ],
@@ -76,6 +77,7 @@ const neonBorder: ModuleDoc = {
     'The flow animation stops under reduced motion. The glow stays.',
     'The border is decoration. Do not use its colour as the only sign of state.',
     'The glow bleeds past the box, so leave room around it or it will be clipped by an `overflow: hidden` parent.',
+    'The effect paints on `::before` and `::after`. A card or a button draws its own frame there: put the class on a wrapper.',
   ],
 };
 
@@ -106,6 +108,7 @@ const scanlines: ModuleDoc = {
   accessibility: [
     'Scanlines darken what is under them. Check text contrast with the overlay on, and prefer the fine variant over body text.',
     'The overlay ignores pointer events, so controls underneath still work.',
+    'It paints on `::after`, where a card keeps its corners. Put it on a wrapper to keep both.',
     'Flicker and scroll stop under reduced motion.',
   ],
 };
@@ -128,8 +131,9 @@ const noise: ModuleDoc = {
   ],
   accessibility: [
     'Grain lowers contrast a little. Keep it off long passages of small text.',
-    'The animated variant stops under reduced motion.',
+    'The animated variant stops under reduced motion. High contrast and forced colours take the grain away.',
     'The overlay ignores pointer events.',
+    'It paints on `::before`, where a card or a button draws its frame. Put it on a wrapper around those.',
   ],
 };
 
@@ -151,6 +155,7 @@ const datastream: ModuleDoc = {
   accessibility: [
     'The stream is decoration and loops forever, so it stops under reduced motion.',
     'It does not tell assistive tech anything. Report real progress with a progress bar or a status message.',
+    'It paints on `::before`. For a card or a button, which draw their own frame there, put it on a wrapper.',
   ],
 };
 
@@ -161,4 +166,5 @@ export const EFFECT_DOCS: ModuleDoc[] = [
   noise,
   datastream,
   ...EXTRA_EFFECT_DOCS,
+  ...MOTION_EFFECT_DOCS,
 ];

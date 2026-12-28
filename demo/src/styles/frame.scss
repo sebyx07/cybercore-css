@@ -1,4 +1,6 @@
-// The stylesheet inside a playground frame: the whole framework, Sass-only
+// The stylesheet inside a playground frame: the whole framework, on-demand
 // modules included, and nothing of the site's own.
 @use "../../../src/scss/core";
-@use "all-modules";
+@use "../../../src/scss/components";
+@use "../../../src/scss/effects";
+@use "../../../src/scss/utilities";

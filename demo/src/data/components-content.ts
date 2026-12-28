@@ -416,7 +416,7 @@ const code: ModuleDoc = {
   slug: 'code',
   name: 'Code',
   summary:
-    'A code frame with a header, line numbers that are never copied, highlighted lines and diffs.',
+    'A code frame with a header, line numbers that are never copied, highlighted lines, diffs and folded lines.',
   behaviour: 'no-js',
   thumbnail: `<figure class="cyber-code cyber-code--numbered">
   <figcaption class="cyber-code__header">breach.py</figcaption>
@@ -454,13 +454,25 @@ const code: ModuleDoc = {
 </figure>`,
     },
     {
+      id: 'excerpt',
+      title: 'An excerpt, with long lines folded',
+      description:
+        '`--code-start` is the number of the first line. `cyber-code--wrap` folds a line that is too long, and goes on under its start instead of under the number.',
+      html: `<figure class="cyber-code cyber-code--numbered cyber-code--wrap" style="--code-start: 212">
+  <figcaption class="cyber-code__header">trace.log</figcaption>
+  <pre class="cyber-code__body" tabindex="0"><code><span class="cyber-code__line">02:14:07 handshake with relay-04 done in 24 ms</span>
+<span class="cyber-code__line cyber-code__line--highlight">02:14:09 <span class="syntax-keyword">warn</span> relay-11 answered from an address outside its sector: 10.77.4.19 instead of 10.42.0.11, retrying over the harbour route</span>
+<span class="cyber-code__line">02:14:12 route restored</span></code></pre>
+</figure>`,
+    },
+    {
       id: 'inline',
       title: 'Inline',
       html: `<p>Set <code class="cyber-code--inline">hops = 5</code> before you touch anything owned by a corp.</p>`,
     },
   ],
   accessibility: [
-    'A long line scrolls inside the frame. `tabindex="0"` on `cyber-code__body` lets the keyboard reach that scroll.',
+    'A long line scrolls inside the frame. `tabindex="0"` on `cyber-code__body` lets the keyboard reach that scroll; with `cyber-code--wrap` nothing scrolls, and it can go.',
     'Put the file name in the `<figcaption>`, which names the figure.',
     'Added and removed lines carry a sign as well as a colour. Say "added" or "removed" in the text around it when the difference matters.',
   ],

@@ -1,10 +1,8 @@
 // The theme builder's engine (demo/src/lib/theme-config.ts) against the real framework tokens:
 // what a shared link may do, that a theme survives its own URL, and that the contrast it reports
 // is the contrast the exported CSS has.
-import { join, resolve } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { themeSource } from '../demo/src/data/site-data';
@@ -23,12 +21,11 @@ import {
   themeFontsHref,
 } from '../demo/src/lib/theme-config';
 import { FONTS_HREF } from '../demo/src/site';
-import { readCybercoreMeta } from '../demo/vite/cybercore-meta';
-import { SCSS } from '../scripts/artifacts/sources';
 
 import type { LinearRgb } from '../demo/src/lib/color';
+import { compileModule } from './sass';
+import { meta } from './demo-meta';
 
-const meta = readCybercoreMeta(resolve(import.meta.dirname, '..'), () => {});
 const source = themeSource(meta);
 const parse = (query: string) => parseTheme(new URLSearchParams(query), source);
 
@@ -41,7 +38,7 @@ function rgb(hex: string): LinearRgb {
 /** Every value a component gives a property of one of its parts. */
 function declared(module: string, part: string, prop: string): string[] {
   const values: string[] = [];
-  const { css } = sass.compile(join(SCSS, `components/_${module}.scss`));
+  const css = compileModule(`components/${module}`);
   postcss.parse(css).walkRules((rule) => {
     if (!rule.selectors.includes(part)) return;
     rule.walkDecls(prop, (decl) => void values.push(decl.value));
