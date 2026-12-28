@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 
 import { shell } from '../lib/shell';
 import { usePageMeta } from '../lib/usePageMeta';
-import { CHANGELOG_URL, CHARTS_URL, MAINTAINER_URL, NPM_URL, REPO_URL } from '../site';
+import { CHANGELOG_URL, CHARTS_URL, MAINTAINER_URL, NPM_URL, OWNER_URL, REPO_URL } from '../site';
 
 import RoutedPage from './RoutedPage';
 import SearchButton from './SearchButton';
@@ -144,6 +144,9 @@ function Layout() {
               </li>
               <li>
                 <a href={CHARTS_URL}>cybercore-charts</a>
+              </li>
+              <li>
+                <a href={OWNER_URL}>sebyx07.com</a>
               </li>
             </ul>
           </nav>

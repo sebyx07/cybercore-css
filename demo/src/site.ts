@@ -18,6 +18,7 @@ export const CHANGELOG_URL = `${REPO_URL}/blob/main/CHANGELOG.md`;
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const CHARTS_URL = 'https://sebyx07.github.io/cybercore-charts';
 export const MAINTAINER_URL = 'https://developerz.ai';
+export const OWNER_URL = 'https://sebyx07.com/projects/cybercore-css';
 
 /**
  * The three families the framework's tokens name, plus Orbitron, which
