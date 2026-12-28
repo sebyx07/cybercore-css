@@ -4,10 +4,31 @@
 // A11y: give the table a <caption>, mark sortable columns with `aria-sort`
 // and put a <button> inside the <th> so sorting works from the keyboard.
 // A scrolling wrapper needs `tabindex="0"`, `role="region"` and a label.
+// `--sticky` keeps the header, `--pinned` the first column (both opaque; on a
+// surface of another colour set `--table-surface`). A wrapper with a
+// `--table-height` scrolls down as well; paper ignores it, unlike a `max-height`
+// in `style`. Without a wrapper the header sticks to the page: `--table-top` is
+// the height of what is above it there. A pinned column wider than 8rem: set
+// `--table-pin` on the wrapper, so that no link stays under it when it has focus.
+// `--selectable`: a checkbox in the first cell lights its row.
+// `--stacked`, in a wrapper narrower than 36rem: every row becomes a block with
+// the `data-label` of each cell beside its value. Some browsers forget what such
+// a table is, so spell the roles out (table, rowgroup, row, cell …).
+// A row that opens, without script:
+//   <tr><th scope="row"><details class="cyber-table__toggle">
+//     <summary>relay-04</summary></details></th>…</tr>
+//   <tr class="cyber-table__detail"><td colspan="4">…</td></tr>
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
 @use "kit";
+
+// What shows between the stripes and under a tint. A pinned table fills it in.
+$table-surface: var(--table-surface, transparent);
+$table-head: var(--table-head, var(--color-bg-tertiary));
+
+// Read by the elements: one of them may be used without the block around it
+$table-accent: var(--table-accent, var(--color-accent));
 
 @layer components {
   .cyber-table {
@@ -49,7 +70,7 @@
       border-bottom: 2px solid var(--table-accent);
       white-space: nowrap;
       color: var(--table-accent);
-      background: var(--color-bg-tertiary);
+      background: $table-head;
 
       // Sortable column: `aria-sort` on the <th>, `data-sortable` also works
       &[aria-sort],
@@ -67,6 +88,7 @@
           border-left: 4px solid transparent;
           opacity: 35%;
           transition: opacity var(--duration-fast) ease;
+          forced-color-adjust: none; // forced colours would paint the clear borders too
           margin-inline-start: var(--space-2xs);
           vertical-align: middle;
         }
@@ -110,11 +132,17 @@
     // Body + footer
     // --------------------------------------------------------
 
-    tbody {
-      tr {
-        transition: background-color var(--duration-fast) ease;
-      }
+    // Stripes and hover weigh less than the state of a row, which has to win
+    :where(tbody tr) {
+      background: $table-surface;
+      transition: background-color var(--duration-fast) ease;
 
+      @include kit.hover {
+        background: color-mix(in srgb, var(--table-accent) 6%, $table-surface);
+      }
+    }
+
+    tbody {
       td,
       th {
         border-bottom: 1px solid var(--color-border-default);
@@ -124,10 +152,6 @@
         font-weight: 600;
         color: var(--color-text-primary);
       }
-
-      tr:hover {
-        background: color-mix(in srgb, var(--table-accent) 6%, transparent);
-      }
     }
 
     tfoot {
@@ -136,7 +160,7 @@
         border-top: 2px solid var(--color-border-default);
         font-weight: 600;
         color: var(--color-text-primary);
-        background: var(--color-bg-tertiary);
+        background: $table-head;
       }
     }
 
@@ -144,11 +168,11 @@
     // Variants
     // --------------------------------------------------------
 
-    &--striped tbody tr:nth-child(even) {
-      background: color-mix(in srgb, var(--cyber-chrome-500) 6%, transparent);
+    &--striped :where(:nth-child(even of :not(.cyber-table__detail))):where(tr) {
+      background: color-mix(in srgb, var(--cyber-chrome-500) 6%, $table-surface);
 
-      &:hover {
-        background: color-mix(in srgb, var(--table-accent) 9%, transparent);
+      @include kit.hover {
+        background: color-mix(in srgb, var(--table-accent) 9%, $table-surface);
       }
     }
 
@@ -173,11 +197,62 @@
       }
     }
 
-    // Header stays put while the wrapper scrolls vertically
-    &--sticky thead th {
-      position: sticky;
-      top: 0;
-      z-index: 1;
+    // Cells that stay put while the wrapper scrolls. They take their borders along
+    // only when no cell shares one with its neighbour.
+    &--sticky,
+    &--pinned {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    &--bordered:is(.cyber-table--sticky, .cyber-table--pinned) {
+      border: 0 solid var(--color-border-default);
+      border-block-start-width: 1px;
+      border-inline-start-width: 1px;
+
+      :is(th, td) {
+        border-block-start-width: 0;
+        border-inline-start-width: 0;
+      }
+    }
+
+    &--sticky {
+      thead th {
+        position: sticky;
+        top: var(--table-top, 0);
+        z-index: 2;
+      }
+
+      // Room for the header when the focus moves up. Not padding on the wrapper: a
+      // button in the header would scroll the rows, and there may be no wrapper.
+      tbody :where(a, button, input, select, textarea, summary, [tabindex]) {
+        scroll-margin-block-start: calc(var(--table-top, 0px) + 3.5rem);
+      }
+    }
+
+    &--pinned {
+      --table-surface: var(--color-bg-secondary);
+
+      tr > :first-child {
+        position: sticky;
+        z-index: 1;
+        border-inline-end: 1px solid var(--color-border-strong);
+        inset-inline-start: 0;
+      }
+
+      tbody tr > :first-child {
+        background: inherit;
+      }
+
+      thead tr > :first-child {
+        z-index: 3;
+      }
+    }
+
+    // No wider than the box
+    &--selectable :where(tr:not(.cyber-table__detail)) > :first-child {
+      width: 1px;
+      white-space: nowrap;
     }
 
     &--magenta {
@@ -256,14 +331,64 @@
       background: kit.tint(var(--table-accent), 9%);
 
       > :first-child {
-        box-shadow: inset 3px 0 0 var(--table-accent);
+        box-shadow: inset var(--table-bar, 3px) 0 0 var(--table-accent);
       }
     }
 
+    &:dir(rtl) {
+      --table-bar: -3px;
+    }
+
+    &--selectable tr:has(> :first-child input:checked),
     tr.row-selected,
     tr[aria-selected="true"] {
       color: var(--color-text-primary);
       background: kit.tint(var(--table-accent), 14%);
+    }
+
+    // --------------------------------------------------------
+    // Rows that open: a <details> with nothing but its <summary>, and the row after
+    // --------------------------------------------------------
+
+    &__toggle summary {
+      display: inline-flex;
+      gap: var(--space-2xs);
+      align-items: center;
+      min-height: 1.5rem;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::before {
+        @include kit.mask-icon(kit.$icon-chevron, 0.75rem);
+
+        content: "";
+        color: $table-accent;
+        transition: rotate var(--duration-fast) ease;
+      }
+
+      &:dir(rtl)::before {
+        rotate: 180deg;
+      }
+
+      &:focus-visible {
+        @include kit.focus-ring($table-accent);
+      }
+    }
+
+    &__toggle[open] summary::before {
+      rotate: 90deg;
+    }
+
+    &__detail > td {
+      background: var(--color-bg-inset);
+    }
+
+    tr:not(:has(> * > .cyber-table__toggle[open])) + &__detail {
+      display: none;
     }
   }
 
@@ -275,6 +400,7 @@
   .cyber-table-wrapper {
     @include kit.scrollbar;
 
+    max-height: var(--table-height, none);
     border: 1px solid var(--color-border-default);
     overflow: auto;
     background:
@@ -292,11 +418,82 @@
       @include kit.focus-ring;
     }
 
-    // Header cells would hide the shadows otherwise
-    .cyber-table thead th,
-    .cyber-table tfoot td,
-    .cyber-table tfoot th {
-      background: color-mix(in srgb, var(--color-bg-tertiary) 80%, transparent);
+    // Header cells would hide the shadows otherwise. Those that stay put have rows
+    // passing below them instead.
+    > .cyber-table:not(.cyber-table--sticky, .cyber-table--pinned) {
+      --table-head: color-mix(in srgb, var(--color-bg-tertiary) 80%, transparent);
+    }
+
+    // Room for the first column. Chrome leaves a control with a margin where it is.
+    &:has(> .cyber-table--pinned) {
+      scroll-padding-inline-start: var(--table-pin, 8rem);
+    }
+
+    // Measured by the rows below. The box takes its width from the parent then.
+    &:has(> .cyber-table--stacked) {
+      width: 100%;
+      container: cyber-table / inline-size;
+    }
+  }
+
+  // --------------------------------------------------------
+  // Narrow: a block per row, a label beside each value
+  // --------------------------------------------------------
+
+  @container cyber-table (width < 36rem) {
+    .cyber-table--stacked {
+      &,
+      :is(tbody, tfoot, tr, caption) {
+        display: block;
+      }
+
+      // Out of sight, not out of the table: screen readers still read the headers
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      tr:not(.cyber-table__detail) {
+        border-bottom: 1px solid var(--color-border-strong);
+        padding-block: var(--space-2xs);
+      }
+
+      // A value with no room beside its label goes below it
+      tr:not(.cyber-table__detail) > * {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-xs);
+        align-items: baseline;
+        justify-content: flex-end;
+        width: auto;
+        padding: var(--space-3xs) var(--space-sm);
+        border: 0;
+        text-align: end;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      // The name of the row leads it
+      tr:not(.cyber-table__detail) > th {
+        justify-content: flex-start;
+        text-align: start;
+        color: var(--table-accent);
+      }
+
+      [data-label]::before {
+        @include kit.label-text(kit.$text-xs, 0.08em);
+
+        content: attr(data-label);
+        content: attr(data-label) / ""; // the header says it already
+        flex: none;
+        max-width: 50%;
+        text-align: start;
+        color: var(--color-text-secondary);
+        margin-inline-end: auto;
+      }
     }
   }
 
@@ -310,6 +507,26 @@
     @include cyber.when-reduced-motion {
       &::before {
         animation: none;
+      }
+    }
+  }
+
+  // Paper does not scroll: what is too wide has to fold
+  @media print {
+    .cyber-table-wrapper {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // Tints are gone here
+  @media (forced-colors: active) {
+    .cyber-table {
+      tr.row-highlight,
+      tr.row-selected,
+      tr[aria-selected="true"],
+      &--selectable tr:has(> :first-child input:checked) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
       }
     }
   }

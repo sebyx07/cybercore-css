@@ -23,6 +23,11 @@ $card-border: var(--card-border, var(--color-border-default));
     --card-padding: var(--space-md);
     --card-cut: #{kit.cut(20px)};
 
+    // What these paint over their own lines is the colour of the page without it
+    --hud-label-bg: var(--card-bg);
+    --divider-bg: var(--card-bg);
+    --empty-bg: var(--card-bg);
+
     // Frame wiring
     --frame-cut: var(--card-cut);
     --frame-border-color: var(--card-border);
@@ -60,6 +65,11 @@ $card-border: var(--card-border, var(--color-border-default));
       margin-bottom: var(--space-md);
       padding-bottom: var(--space-sm);
       border-bottom: 1px solid $card-border;
+
+      // A wrapper around title and subtitle, too, breaks a word wider than the card
+      > * {
+        max-width: 100%;
+      }
     }
 
     &__icon {
@@ -277,6 +287,16 @@ $card-border: var(--card-border, var(--color-border-default));
           transform: none;
         }
       }
+    }
+  }
+
+  // Every edge is the same system colour here
+  @media (forced-colors: active) {
+    .cyber-card--active,
+    .cyber-card[aria-current="true"],
+    .cyber-card[aria-selected="true"] {
+      --frame-border-color: Highlight;
+      --frame-border-width: 3px;
     }
   }
 }

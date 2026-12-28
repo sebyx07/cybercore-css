@@ -1,0 +1,331 @@
+// ============================================================
+// Warp Effect - view transitions in the look of the rest: what is on the screen
+// jumps to light, and the next state drops out of it
+//   <html class="cyber-warp">                    the whole page
+//   <main class="cyber-warp cyber-warp--slice">  one element of it, on its own
+// Between two states of a page your script asks for the transition:
+//   document.startViewTransition(() => update())
+// Between two pages of a site there is no script. Both pages load this file and
+// have, in a stylesheet of their own:
+//   @view-transition { navigation: auto; }
+// An element goes from one page to the next when it carries the same
+// `view-transition-name` on both, a name no other element has.
+// The pictures of a transition hang from the root: set --warp-duration and
+// --warp-color on <html>. Without view transitions the change is immediate.
+// ============================================================
+
+@use "sass:list";
+@use "sass:math";
+@use "../abstracts/mixins" as cyber;
+
+$warp-duration: var(--warp-duration, var(--duration-slow));
+$warp-color: var(--warp-color, var(--color-accent));
+
+// Height of the beam of `--wipe`: the gap it leaves between the two pictures
+$warp-beam: 0.625rem;
+
+// How `--slice` tears the picture: when, how far the bands jump aside, and which
+// bands of the next state are there, from top to bottom in percent. What is
+// between them still shows the last state.
+$warp-slices: (
+  (12%, 1%, (18 27, 61 66)),
+  (28%, -0.8%, (4 11, 33 52, 74 79)),
+  (46%, 1.2%, (0 24, 38 45, 58 83)),
+  (64%, -0.5%, (0 41, 49 88, 95 100))
+);
+
+// A mask that shows $inside in the bands and $outside between them
+@function -bands($bands, $inside, $outside) {
+  $stops: ();
+
+  @each $band in $bands {
+    $stops: list.append($stops, $outside 0 list.nth($band, 1) * 1%, $separator: comma);
+    $stops: list.append($stops, $inside 0 list.nth($band, 2) * 1%);
+  }
+
+  @return linear-gradient(#{list.append($stops, $outside 0)});
+}
+
+@layer components {
+  @property --warp-lines {
+    inherits: false;
+    initial-value: 0;
+    syntax: "<length>";
+  }
+
+  .cyber-warp {
+    view-transition-class: cyber-warp;
+
+    @each $name in (slice, wipe, power, interlace, cut) {
+      &--#{$name} {
+        view-transition-class: cyber-warp cyber-warp--#{$name};
+      }
+    }
+  }
+
+  // Without weight, for a name of your own. The root has one already.
+  :where(.cyber-warp:not(:root)) {
+    view-transition-name: match-element;
+  }
+
+  // The layer of pictures covers the page: what is not in a picture can be used
+  // all the same
+  :root:is(.cyber-warp, :has(.cyber-warp))::view-transition {
+    pointer-events: none;
+  }
+
+  // What shows where no picture is
+  :root.cyber-warp::view-transition {
+    background: var(--color-bg-inset);
+  }
+
+  ::view-transition-group(*.cyber-warp) {
+    animation-duration: $warp-duration;
+    animation-timing-function: var(--ease-out-expo);
+  }
+
+  ::view-transition-old(*.cyber-warp),
+  ::view-transition-new(*.cyber-warp) {
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(*.cyber-warp) {
+    animation: cyber-warp-old $warp-duration var(--ease-in) both;
+  }
+
+  ::view-transition-new(*.cyber-warp) {
+    animation: cyber-warp-new $warp-duration var(--ease-out-expo) both;
+  }
+
+  @keyframes cyber-warp-old {
+    50%,
+    100% {
+      opacity: 0%;
+      transform: scale(1.18, 1.04);
+      filter: brightness(1.8) blur(6px);
+    }
+  }
+
+  @keyframes cyber-warp-new {
+    0%,
+    30% {
+      opacity: 0%;
+      transform: scale(0.9, 0.98);
+      filter: brightness(1.8) blur(6px);
+    }
+  }
+
+  // An element may change its size. Both pictures then fill the box between them,
+  // unscaled, so that one cut goes through both.
+  ::view-transition-old(*.cyber-warp--slice),
+  ::view-transition-new(*.cyber-warp--slice),
+  ::view-transition-old(*.cyber-warp--wipe),
+  ::view-transition-new(*.cyber-warp--wipe) {
+    height: 100%;
+    object-fit: none;
+    object-position: 0 0;
+  }
+
+  // ----------------------------------------------------------
+  // Slice: the next state arrives in torn bands
+  // ----------------------------------------------------------
+
+  ::view-transition-old(*.cyber-warp--slice) {
+    animation: cyber-warp-slice-old $warp-duration step-end both;
+  }
+
+  ::view-transition-new(*.cyber-warp--slice) {
+    animation: cyber-warp-slice-new $warp-duration step-end both;
+  }
+
+  @keyframes cyber-warp-slice-old {
+    @each $at, $shift, $bands in $warp-slices {
+      #{$at} {
+        transform: translateX(-$shift);
+        filter: hue-rotate(math.div($shift, 1%) * -30deg) saturate(1.6);
+        mask-image: -bands($bands, transparent, #000);
+      }
+    }
+
+    82%,
+    100% {
+      mask-image: linear-gradient(transparent, transparent);
+    }
+  }
+
+  @keyframes cyber-warp-slice-new {
+    0% {
+      mask-image: linear-gradient(transparent, transparent);
+    }
+
+    @each $at, $shift, $bands in $warp-slices {
+      #{$at} {
+        transform: translateX($shift);
+        filter: hue-rotate(math.div($shift, 1%) * 60deg) saturate(1.6);
+        mask-image: -bands($bands, #000, transparent);
+      }
+    }
+
+    82%,
+    100% {
+      transform: none;
+      filter: none;
+      mask-image: none;
+    }
+  }
+
+  // ----------------------------------------------------------
+  // Wipe: a scanline runs down and writes the next state behind it. The beam is
+  // painted under the pictures, which leave a gap for it.
+  // ----------------------------------------------------------
+
+  ::view-transition-image-pair(*.cyber-warp--wipe) {
+    background: linear-gradient(
+        color-mix(in srgb, #{$warp-color} 25%, var(--color-bg-inset)),
+        $warp-color 80%,
+        white
+      )
+      0 0 / 100% $warp-beam no-repeat;
+    animation: cyber-warp-wipe-beam $warp-duration var(--ease-in-out) both;
+  }
+
+  ::view-transition-old(*.cyber-warp--wipe) {
+    animation: cyber-warp-wipe-old $warp-duration var(--ease-in-out) both;
+  }
+
+  ::view-transition-new(*.cyber-warp--wipe) {
+    animation: cyber-warp-wipe-new $warp-duration var(--ease-in-out) both;
+  }
+
+  @keyframes cyber-warp-wipe-beam {
+    from {
+      background-position: 0 (-$warp-beam);
+    }
+
+    to {
+      background-position: 0 calc(100% + #{$warp-beam});
+    }
+  }
+
+  @keyframes cyber-warp-wipe-old {
+    from {
+      clip-path: inset(0);
+    }
+
+    to {
+      clip-path: inset(calc(100% + #{$warp-beam}) 0 0);
+    }
+  }
+
+  @keyframes cyber-warp-wipe-new {
+    from {
+      clip-path: inset(0 0 calc(100% + #{$warp-beam}));
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  // ----------------------------------------------------------
+  // Power: switched off and on again. Bright only while it is a line.
+  // ----------------------------------------------------------
+
+  ::view-transition-old(*.cyber-warp--power) {
+    animation: cyber-warp-power-old $warp-duration var(--ease-in) both;
+  }
+
+  ::view-transition-new(*.cyber-warp--power) {
+    animation: cyber-warp-power-new $warp-duration var(--ease-out-expo) both;
+  }
+
+  @keyframes cyber-warp-power-old {
+    30% {
+      filter: brightness(1.5);
+    }
+
+    40% {
+      opacity: 100%;
+      transform: scale(1, 0.005);
+      filter: brightness(20);
+    }
+
+    50%,
+    100% {
+      opacity: 0%;
+      transform: scale(0, 0.005);
+      filter: brightness(20);
+    }
+  }
+
+  @keyframes cyber-warp-power-new {
+    0%,
+    49% {
+      opacity: 0%;
+      transform: scale(0, 0.005);
+      filter: brightness(20);
+    }
+
+    50% {
+      opacity: 100%;
+    }
+
+    62% {
+      transform: scale(1, 0.005);
+      filter: brightness(20);
+    }
+
+    72% {
+      filter: brightness(1.5);
+    }
+  }
+
+  // ----------------------------------------------------------
+  // Interlace: the next state fills in between the lines of the last one
+  // ----------------------------------------------------------
+
+  ::view-transition-old(*.cyber-warp--interlace) {
+    animation: cyber-warp-interlace $warp-duration linear both;
+    mask: linear-gradient(transparent var(--warp-lines), #000 0) 0 0 / 100% 8px;
+  }
+
+  ::view-transition-new(*.cyber-warp--interlace) {
+    animation: cyber-warp-interlace $warp-duration linear both;
+    mask: linear-gradient(#000 var(--warp-lines), transparent 0) 0 0 / 100% 8px;
+  }
+
+  @keyframes cyber-warp-interlace {
+    to {
+      --warp-lines: 8px;
+    }
+  }
+
+  // ----------------------------------------------------------
+  // Cut: no transition at all, for a page of which only one part should move. The
+  // rest is not even pictured, so it stays in use. Reduced motion turns every other
+  // one into it.
+  // ----------------------------------------------------------
+
+  ::view-transition-group(*.cyber-warp--cut),
+  ::view-transition-new(*.cyber-warp--cut) {
+    animation: none;
+  }
+
+  ::view-transition-old(*.cyber-warp--cut) {
+    display: none;
+  }
+
+  :root.cyber-warp--cut {
+    view-transition-name: none;
+  }
+
+  .cyber-warp {
+    @include cyber.when-reduced-motion {
+      view-transition-class: cyber-warp cyber-warp--cut;
+
+      &:root {
+        view-transition-name: none;
+      }
+    }
+  }
+}

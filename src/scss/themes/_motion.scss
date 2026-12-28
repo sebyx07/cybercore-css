@@ -42,6 +42,12 @@ $awaited: ".cyber-modal, .cyber-modal__dialog, .cyber-dropdown__menu";
     transition-duration: 0s;
   }
 
+  // On its own: a browser that does not know it would drop the whole list
+  &::details-content {
+    transition-delay: 0s;
+    transition-duration: 0s;
+  }
+
   &:is(#{$awaited}) {
     transition-duration: 0.01ms;
   }

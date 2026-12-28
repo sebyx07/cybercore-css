@@ -5,19 +5,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
-import { readManifest, ROOT, SCSS } from '../scripts/artifacts/sources.ts';
 import { tokensFor } from './css-color';
 import { compounds, conditions, specificity } from './css-selectors';
+import { compileModule, readManifest, ROOT, SCSS } from './sass.ts';
 
 const { modules: MODULES, core: CORE } = readManifest();
 const compiled = new Map(
-  [...CORE, ...MODULES].map((module) => [
-    module,
-    postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css),
-  ])
+  [...CORE, ...MODULES].map((module) => [module, postcss.parse(compileModule(module))])
 );
 const rootOf = (module: string) => compiled.get(module) ?? expect.fail(`no module ${module}`);
 
@@ -188,9 +184,7 @@ describe('panels taller than the screen', () => {
       const token = /^var\((--[\w-]+)\)/.exec(value)?.[1] ?? expect.fail(value);
       return Number(/, ([\d.]+)rem\)$/.exec(tokens.get(token) ?? '')?.[1]);
     };
-    const tokens = tokensFor(sass.compileString('@use "core";', { loadPaths: [SCSS] }).css, [
-      ':root',
-    ]);
+    const tokens = tokensFor(compileModule('core'), [':root']);
     const item = styleOfSelector('components/dropdown', '.cyber-dropdown__item');
     const lineHeight = Number(styleOfSelector('core/base', 'body')['line-height']);
     const row = 2 * largest(item['font-size']) * lineHeight + 2 * largest(item['padding']);

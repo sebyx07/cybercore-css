@@ -3,12 +3,8 @@
  * Validates icon registry, structure, and rendering
  */
 
-import { join } from 'node:path';
-
-import * as sass from 'sass';
 import { describe, it, expect, vi } from 'vitest';
 
-import { SCSS } from '../scripts/artifacts/sources.ts';
 import {
   icons,
   getIcon,
@@ -29,6 +25,7 @@ import {
   getAllIconNames,
 } from '../src/icons';
 import * as individual from '../src/icons/individual';
+import { compileModule } from './sass.ts';
 
 describe('Icon Registry', () => {
   it('should have icons registered', () => {
@@ -206,7 +203,7 @@ describe('Icon Rendering', () => {
   });
 
   it('falls back to the colours of the framework when its stylesheet is not there', () => {
-    const { css } = sass.compile(join(SCSS, 'cybercore.scss'));
+    const css = compileModule('cybercore');
     for (const color of ['cyan', 'magenta', 'yellow', 'green'] as const) {
       const token = css.match(new RegExp(`--cyber-${color}-500: (#[0-9a-f]{6})`))?.[1];
       expect(token).toBeDefined();

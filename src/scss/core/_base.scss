@@ -34,4 +34,9 @@
     color: var(--cyber-cyan-400);
     background: var(--color-bg-tertiary);
   }
+
+  // One box around all lines, not a piece of one on each
+  pre code {
+    display: inline-block;
+  }
 }

@@ -31,6 +31,10 @@
     color: var(--badge-text);
     vertical-align: middle;
 
+    @include kit.large-text {
+      white-space: normal;
+    }
+
     // On a filled badge the link colour is the fill
     a:not([class]) {
       color: inherit;

@@ -49,6 +49,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
       gap: var(--space-sm);
+      overflow-wrap: anywhere;
 
       > div {
         display: block;

@@ -1,12 +1,10 @@
 // An endless animation runs for as long as the page is open. One that only moves or fades a layer
 // is cheap; one that changes anything else repaints on every frame, unless it moves in steps.
-import { join } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
-import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
+import { compileModule, readManifest } from './sass.ts';
 
 const FREE = new Set([
   ...['transform', 'translate', 'rotate', 'scale', 'opacity'], // the compositor's work
@@ -38,8 +36,7 @@ const KNOWN = {
   'utilities/icons': ['cyber-icon-glitch: filter'],
 };
 
-const compile = (module: string) =>
-  postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
+const compile = (module: string) => postcss.parse(compileModule(module));
 
 /** Endless animations of a module that repaint every frame: keyframes and what they change. */
 function repaints(module: string): string[] {

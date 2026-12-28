@@ -19,6 +19,7 @@
     position: relative;
     width: fit-content;
     max-width: 100%;
+    height: fit-content; // not stretched by a grid or flex row: the cursor stands at the bottom
     font-family: var(--font-mono);
     letter-spacing: 0;
     animation: cyber-typing var(--typing-time) steps(var(--typing-chars)) var(--typing-delay, 0s)

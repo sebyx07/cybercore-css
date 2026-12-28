@@ -13,6 +13,8 @@
 // `role="status"` for routine news, `role="alert"` for errors. A toast that
 // disappears on a timer must pause on hover/focus (`.cyber-toast__timer` does)
 // and must never hold the only copy of important information.
+// An open modal dialog covers the region and makes it inert. Give the dialog a
+// region of its own with `popover="manual"` and call `showPopover()` on it.
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -32,7 +34,15 @@ $toast-duration: var(--toast-duration, 5s);
     flex-direction: column;
     gap: var(--space-xs);
     width: min(24rem, calc(100vw - var(--space-sm) * 2));
+
+    // `popover="manual"` brings a frame of its own, in the middle of the screen
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
     pointer-events: none;
+    inset: auto;
     inset-block-end: var(--space-sm);
     inset-inline-end: var(--space-sm);
 
@@ -72,11 +82,16 @@ $toast-duration: var(--toast-duration, 5s);
     font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--color-text-secondary);
+    transition:
+      opacity var(--duration-fast) ease,
+      transform var(--duration-fast) ease,
+      display var(--duration-fast);
     animation: cyber-toast-in var(--duration-normal) var(--ease-out-expo);
     filter: drop-shadow(0 0.5rem 1rem color-mix(in srgb, var(--cyber-void-900) 75%, transparent))
       drop-shadow(0 0 kit.glow(0.6rem) color-mix(in srgb, var(--toast-color) 22%, transparent));
     padding-inline: calc(var(--space-md) + 1.25rem + var(--space-xs))
       calc(var(--space-md) + 1.75rem);
+    transition-behavior: allow-discrete;
 
     // Status glyph
     &::after {
@@ -93,6 +108,12 @@ $toast-duration: var(--toast-duration, 5s);
 
     &:dir(rtl) {
       --frame-bg-position: 100% 0;
+    }
+
+    // `toast.hidden = true` sends it off; remove it after that
+    &[hidden] {
+      opacity: 0%;
+      transform: translateX(1rem);
     }
 
     &__title {

@@ -1,19 +1,16 @@
 // One override has to reach everything it is documented to reach: an accent theme every accent
 // colour, a font token every use of the font, an effect token the effect, --cut-scale every corner.
-import { join } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
-import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
 import { contrast, splitArgs, tokensFor } from './css-color';
+import { compile as compileSass, compileModule, readManifest } from './sass.ts';
 
 const { modules: MODULES } = readManifest();
 const PAINTED = MODULES.filter((name) => !name.startsWith('utilities/'));
-const compile = (module: string) =>
-  postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
-const core = sass.compileString('@use "core";', { loadPaths: [SCSS] }).css;
+const compile = (module: string) => postcss.parse(compileModule(module));
+const core = compileModule('core');
 
 /** The raw colours a value ends in, with every custom property followed to its definition. */
 function leaves(value: string, tokens: Map<string, string>): string[] {
@@ -183,9 +180,7 @@ describe('--cut-scale', () => {
     expect(cuts.length).toBeGreaterThan(15);
     // Scaled inside the frame, a page's own `--btn-cut: 4px` would change as well, and a plain 0
     // would be no length
-    const { css } = sass.compileString('@use "components/kit"; .x { @include kit.cut-frame; }', {
-      loadPaths: [SCSS],
-    });
+    const css = compileSass('@use "components/kit"; .x { @include kit.cut-frame; }');
     expect(css).not.toContain('--cut-scale');
   });
 });

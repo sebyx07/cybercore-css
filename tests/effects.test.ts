@@ -1,21 +1,18 @@
 // Decorative effects: what they must never do. Overlays that swallow clicks, loops that ignore
 // reduced motion, flashes, and scroll-driven content that stays hidden where the browser cannot
 // drive it. Covers the effects from beam to crt; print rules are at the end.
-import { join } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { contrast, resolveColour, tokensFor } from './css-color';
+import { compileModule } from './sass';
 
-const SCSS = join(__dirname, '../src/scss');
 const NAMES = ['beam', 'reveal', 'marquee', 'typing', 'hologram', 'grid-floor', 'crt'] as const;
 type Name = (typeof NAMES)[number];
 
-const parse = (path: string) => postcss.parse(sass.compile(join(SCSS, path)).css);
 const modules = Object.fromEntries(
-  NAMES.map((name) => [name, parse(`effects/_${name}.scss`)])
+  NAMES.map((name) => [name, postcss.parse(compileModule(`effects/${name}`))])
 ) as Record<Name, postcss.Root>;
 
 /** Conditional at-rules around a node, outermost first, without `@layer`. */
@@ -131,7 +128,7 @@ describe('hologram', () => {
       .join('')}`;
 
   it('keeps its default text at 4.5:1 under the tint, over the light of the emitter', () => {
-    const css = sass.compile(join(SCSS, 'cybercore.scss')).css;
+    const css = compileModule('cybercore');
     const themes = [
       ...new Set([...css.matchAll(/\[data-theme=(\w+)\] \{/g)].map((m) => m[1] ?? '')),
     ];
@@ -295,7 +292,7 @@ describe('typing', () => {
 });
 
 describe('print', () => {
-  const css = sass.compile(join(SCSS, 'cybercore.scss')).css;
+  const css = compileModule('cybercore');
   const themes = [
     ...new Set([...css.matchAll(/^\s*\[data-theme=([\w-]+)\] \{$/gm)].map((m) => m[1] ?? '')),
   ];
@@ -320,14 +317,14 @@ describe('print', () => {
   });
 
   it('leaves room for the page to disagree: no !important', () => {
-    parse('themes/_print.scss').walkDecls((decl) => {
+    postcss.parse(compileModule('themes/print')).walkDecls((decl) => {
       expect(decl.important, decl.prop).toBeFalsy();
     });
   });
 
   it('drops the light: shadows, filters and motion', () => {
     const sweep: Record<string, string> = {};
-    parse('themes/_print.scss').walkRules((rule) => {
+    postcss.parse(compileModule('themes/print')).walkRules((rule) => {
       if (!rule.selectors.some((selector) => selector.endsWith(' *'))) return;
       expect(conditions(rule)).toEqual(['@media print']);
       rule.walkDecls((decl) => void (sweep[decl.prop] = decl.value));

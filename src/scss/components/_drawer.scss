@@ -66,6 +66,7 @@
 
     &:not([open]) {
       display: none;
+      pointer-events: none; // the page takes clicks again before it is out
     }
 
     &[open] {

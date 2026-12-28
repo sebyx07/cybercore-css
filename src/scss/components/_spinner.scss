@@ -283,6 +283,21 @@
     }
   }
 
+  // Drawn with backgrounds and with clear borders, and forced colours drop the
+  // first and paint the second
+  @media (forced-colors: active) {
+    .cyber-spinner,
+    .cyber-spinner-dots,
+    .cyber-spinner-bars {
+      --spinner-color-primary: CanvasText;
+      --spinner-color-secondary: CanvasText;
+      --dot-color: CanvasText;
+      --bar-color: CanvasText;
+
+      forced-color-adjust: none;
+    }
+  }
+
   // Loading overlay
   .cyber-spinner-overlay {
     position: absolute;

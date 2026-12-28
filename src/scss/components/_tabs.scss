@@ -9,6 +9,13 @@
 // The selected tab is `aria-selected="true"` or `.cyber-tab--active`.
 // A11y: one Tab stop for the strip, arrow keys move between tabs (roving
 // tabindex), panels not shown carry the `hidden` attribute.
+// Without a script, `--radio`: each tab is a radio button, its panel comes next.
+// <div class="cyber-tabs cyber-tabs--radio" role="radiogroup" aria-label="Sections">
+//   <label class="cyber-tab"><input type="radio" name="deck" checked> One</label>
+//   <div class="cyber-tabs__panel">…</div>
+//   <label class="cyber-tab"><input type="radio" name="deck"> Two</label>
+//   <div class="cyber-tabs__panel">…</div>
+// </div>
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -138,7 +145,9 @@ $tab-color: var(--tab-color, var(--color-accent));
         }
 
         &--active,
-        &[aria-selected="true"] {
+        &[aria-selected="true"],
+        &[aria-current="page"],
+        &:has(> :checked) {
           --frame-border-color: var(--tab-color);
           --frame-bg: color-mix(in srgb, var(--tab-color) 12%, var(--color-bg-secondary));
 
@@ -154,6 +163,60 @@ $tab-color: var(--tab-color, var(--color-accent));
 
       .cyber-tab {
         flex: 1 0 auto;
+      }
+    }
+
+    // The panels stand between the tabs in the markup and below them on screen, so
+    // the row wraps at any width
+    &--radio {
+      flex-wrap: wrap;
+      border: 0;
+      overflow: visible;
+
+      > .cyber-tabs__panel {
+        flex: 0 0 100%;
+        order: 1;
+        padding-block: var(--space-md);
+      }
+
+      &:not(.cyber-tabs--pills) > .cyber-tabs__panel {
+        margin-top: -2px;
+        border-top: 1px solid var(--color-border-default);
+      }
+
+      > :has(> input:checked) + .cyber-tabs__panel {
+        display: block;
+        animation: cyber-tab-in var(--duration-normal) var(--ease-out-expo);
+      }
+    }
+
+    // Under each other on a small screen, the panel last
+    &--radio.cyber-tabs--vertical {
+      flex-wrap: nowrap;
+    }
+
+    // Beside the tabs. The last row takes the length of the panel, so a long one
+    // does not pull the tabs apart: room for twelve.
+    @media (width > 768px) {
+      &--radio.cyber-tabs--vertical {
+        display: grid;
+        grid-template-rows: repeat(12, auto) 1fr;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0; // it would count for rows without a tab as well
+
+        > .cyber-tab {
+          grid-column: 1;
+          margin-bottom: 2px;
+        }
+
+        > .cyber-tabs__panel {
+          grid-row: 1 / -1;
+          grid-column: 2;
+          margin: 0;
+          padding: 0 var(--space-md);
+          border: 0;
+          border-inline-start: 1px solid var(--color-border-default);
+        }
       }
     }
   }
@@ -202,18 +265,34 @@ $tab-color: var(--tab-color, var(--color-accent));
       inset: auto 0 0;
     }
 
-    &:focus-visible {
+    &:focus-visible,
+    &[aria-current="page"]:focus-visible:not(:hover),
+    &:has(> :focus-visible) {
       @include kit.focus-ring(var(--tab-color), -3px);
 
       z-index: 1;
       color: var(--color-text-primary);
     }
 
+    // The radio covers its label: invisible, still there for touch and AT
+    > input {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      opacity: 0%;
+      cursor: inherit;
+      inset: 0;
+    }
+
     // Listed with :hover so a selected tab keeps its colour under the pointer
     &--active,
     &--active:hover,
     &[aria-selected="true"],
-    &[aria-selected="true"]:hover {
+    &[aria-selected="true"]:hover,
+    &[aria-current="page"],
+    &[aria-current="page"]:hover,
+    &:has(> :checked),
+    &:has(> :checked):hover {
       color: var(--tab-color);
       background: var(--color-bg-tertiary);
 
@@ -223,6 +302,7 @@ $tab-color: var(--tab-color, var(--color-accent));
     }
 
     &:disabled,
+    &:has(> :disabled),
     &[aria-disabled="true"],
     &--disabled {
       opacity: 50%;
@@ -273,7 +353,8 @@ $tab-color: var(--tab-color, var(--color-accent));
 
   .cyber-tabs__panel {
     &--active,
-    &[role="tabpanel"] {
+    &[role="tabpanel"],
+    .cyber-tabs--radio > & {
       @include cyber.when-reduced-motion {
         animation: none;
       }
@@ -286,7 +367,9 @@ $tab-color: var(--tab-color, var(--color-accent));
       border: 1px solid ButtonBorder;
 
       &--active,
-      &[aria-selected="true"] {
+      &[aria-selected="true"],
+      &[aria-current="page"],
+      &:has(> :checked) {
         border-color: Highlight;
         border-bottom-width: 4px;
       }

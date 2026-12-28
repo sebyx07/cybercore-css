@@ -33,7 +33,7 @@ $neutrals: (
 
       color-scheme: light;
 
-      @each $step in (200, 300, 400, 500, 700, 900) {
+      @each $step in (200, 300, 400, 500, 600, 700, 800, 900, 950) {
         --cyber-void-#{$step}: #fff;
       }
 
@@ -98,6 +98,9 @@ $neutrals: (
     .cyber-scanlines::after,
     .cyber-datastream::before,
     .cyber-beam::before,
+    .cyber-neon-border::before,
+    .cyber-heading::before,
+    .cyber-heading::after,
     .cyber-glitch::before,
     .cyber-glitch::after {
       display: none;

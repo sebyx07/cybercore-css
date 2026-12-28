@@ -1,20 +1,16 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'fs';
-import { join } from 'path';
 
 import postcss from 'postcss';
 
-import { buildCss, outputDir } from './build-css';
-
-const DIST_DIR = outputDir();
+import { readManifest } from '../scripts/artifacts/sources.ts';
+import { conditions } from './css-selectors';
+import { compileModule } from './sass';
 
 let css: string;
 
 describe('CSS Output Classes', () => {
   beforeAll(() => {
-    // Ensure CSS is built
-    buildCss(DIST_DIR, 'expanded');
-    css = readFileSync(join(DIST_DIR, 'cybercore.css'), 'utf-8');
+    css = compileModule('cybercore');
   });
 
   describe('Core Components', () => {
@@ -127,15 +123,30 @@ describe('CSS Output Classes', () => {
   });
 
   describe('Browser floor', () => {
-    // A browser drops a whole rule when one selector in its list is unknown to it. Pseudo-classes
-    // newer than the README's floor (Chrome 111, Safari 16.2) get a rule of their own, so the
+    // A browser drops a whole rule when one selector in its list is unknown to it. Selectors newer
+    // than the README's floor (Chrome 111, Firefox 121, Safari 16.2) get a rule of their own, so the
     // rest of the list still applies there: `[aria-invalid="true"]` must not need `:user-invalid`.
-    const NEWER_THAN_FLOOR = [':user-invalid', ':popover-open'];
+    const NEWER_THAN_FLOOR = [
+      ':user-invalid',
+      ':popover-open',
+      ':dir(',
+      ':open',
+      ':target-current',
+      '::details-content',
+      '::picker',
+      '::checkmark',
+      '::scroll-',
+      '::view-transition',
+    ];
+    // Inside :is() and :where() an unknown selector is skipped, and the others still count
+    const FORGIVING = /:(?:is|where)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g;
+    const isNew = (selector: string) =>
+      NEWER_THAN_FLOOR.some((name) => selector.replace(FORGIVING, '').includes(name));
 
-    it('never lists a pseudo-class newer than the floor beside older selectors', () => {
+    it.each(readManifest().modules)('%s lists no newer selector beside older ones', (module) => {
       const shared: string[] = [];
-      postcss.parse(css).walkRules((rule) => {
-        const isNew = (selector: string) => NEWER_THAN_FLOOR.some((p) => selector.includes(p));
+      postcss.parse(compileModule(module)).walkRules((rule) => {
+        if (conditions(rule).some((condition) => condition.startsWith('@supports'))) return;
         if (rule.selectors.some(isNew) && !rule.selectors.every(isNew)) shared.push(rule.selector);
       });
       expect(shared).toEqual([]);

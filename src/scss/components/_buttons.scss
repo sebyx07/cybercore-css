@@ -184,6 +184,7 @@
     &--block {
       display: flex;
       width: 100%;
+      white-space: normal; // a label wider than the button folds
     }
 
     // --------------------------------------------------------
@@ -247,6 +248,40 @@
         &:focus-visible {
           z-index: 1;
         }
+      }
+    }
+  }
+
+  .cyber-btn {
+    @include kit.large-text {
+      max-width: 100%;
+      white-space: normal;
+
+      // Text alone also breaks a word wider than the button. In a flex box it
+      // never does.
+      &:not(:has(*)) {
+        display: inline-grid;
+        grid-template-columns: 100%;
+      }
+
+      &--block:not(:has(*)) {
+        display: grid;
+      }
+    }
+  }
+
+  .cyber-btn-group--attached {
+    @include kit.large-text {
+      flex-wrap: wrap;
+      padding: var(--border-medium) 0 0;
+      padding-inline-start: var(--border-medium);
+
+      // Every edge lies on the one before, in a row and below each other
+      .cyber-btn {
+        flex-grow: 1;
+        max-width: calc(100% + var(--border-medium));
+        margin-block-start: calc(var(--border-medium) * -1);
+        margin-inline-start: calc(var(--border-medium) * -1);
       }
     }
   }

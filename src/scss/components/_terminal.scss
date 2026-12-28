@@ -81,6 +81,7 @@ $terminal-border: var(--terminal-border, var(--cyber-green-700));
       overflow: auto;
       line-height: 1.7;
       color: $terminal-text;
+      direction: ltr; // commands read left to right on every page
       overflow-wrap: anywhere;
       tab-size: 2;
 
@@ -150,6 +151,7 @@ $terminal-border: var(--terminal-border, var(--cyber-green-700));
       padding: var(--space-3xs) var(--space-md);
       border-top: 1px solid $terminal-border;
       background: var(--color-bg-tertiary);
+      direction: ltr;
 
       // The row shows focus, since the field itself has no box
       &:focus-within {
@@ -296,6 +298,7 @@ $terminal-border: var(--terminal-border, var(--cyber-green-700));
     line-height: 1.2;
     white-space: pre;
     color: var(--color-accent);
+    direction: ltr;
     text-shadow: 0 0 kit.glow(0.6rem) color-mix(in srgb, var(--color-accent) 70%, transparent);
   }
 

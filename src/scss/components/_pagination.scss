@@ -8,6 +8,8 @@
 //   </ul>
 // </nav>
 // A link without a destination: drop `href` and add `aria-disabled="true"`.
+// `--collapse`, narrower than 30rem: only the first and the last item, the current
+// page and the pages next to it stay, on one line.
 // ============================================================
 
 @use "kit";
@@ -94,6 +96,11 @@ $pagination-size: var(--pagination-size, 2.5rem);
       }
     }
 
+    &--collapse {
+      width: 100%; // as a container it has no width of its own
+      container: cyber-pagination / inline-size;
+    }
+
     &--sm {
       --pagination-size: 2rem;
     }
@@ -112,6 +119,15 @@ $pagination-size: var(--pagination-size, 2.5rem);
 
     &--green {
       --pagination-accent: var(--cyber-green-500);
+    }
+  }
+
+  @container cyber-pagination (width < 30rem) {
+    $here: '[aria-current="page"]';
+
+    .cyber-pagination__list
+      > :not(:first-child, :last-child, :has(#{$here}), :has(+ * #{$here}), :has(#{$here}) + *) {
+      display: none;
     }
   }
 

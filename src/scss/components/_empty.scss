@@ -36,7 +36,7 @@ $empty-color: var(--empty-color, var(--color-accent));
     --empty-ring: color-mix(in srgb, var(--empty-color) 24%, transparent);
 
     display: grid;
-    grid-template-columns: 100%; // breaks a word wider than the box, which 1fr would let out
+    grid-template-columns: 100%; // 1fr would grow with a word wider than the box
     gap: var(--space-sm);
     justify-items: center;
     padding: var(--space-xl) var(--space-md) var(--space-lg);
@@ -56,8 +56,13 @@ $empty-color: var(--empty-color, var(--color-accent));
       linear-gradient(var(--empty-ring) 0 0) 50% / 1px 100% no-repeat,
       linear-gradient(var(--empty-ring) 0 0) 0 calc(var(--space-xl) + 1.5rem) / 100% 1px no-repeat;
 
+    // Breaks a word wider than the box
+    > * {
+      max-width: 100%;
+    }
+
     > p {
-      max-width: 44ch;
+      max-width: min(44ch, 100%);
     }
 
     &__icon {

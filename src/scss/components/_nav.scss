@@ -3,16 +3,20 @@
 // .cyber-nav — sticky top bar with a collapsible mobile menu.
 // <nav class="cyber-nav" aria-label="Main">
 //   <a class="cyber-nav__brand" href="/">Brand</a>
-//   <button class="cyber-nav__toggle" aria-expanded="false" aria-controls="menu"
+//   <button class="cyber-nav__toggle" type="button" popovertarget="menu"
 //           aria-label="Menu"><span class="cyber-nav__toggle-bar"></span>×3</button>
-//   <div class="cyber-nav__menu" id="menu">
+//   <div class="cyber-nav__menu" id="menu" popover>
 //     <ul class="cyber-nav__links">
 //       <li><a class="cyber-nav__link" aria-current="page" href="/">Home</a></li>
 //     </ul>
 //     <div class="cyber-nav__actions">…</div>
 //   </div>
 // </nav>
-// Toggle `.cyber-nav--open` (and `aria-expanded`) from the button.
+// The browser opens the menu, closes it on Esc and says so on the button. Where
+// `popover` is missing (Chrome 111 to 113, Safari 16, Firefox 121 to 124) the menu
+// stays open and the button is gone.
+// With a script instead: no `popover`, no `popovertarget`; toggle
+// `.cyber-nav--open` and the button's `aria-expanded`.
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -21,6 +25,21 @@
 // Read by the elements: one of them may be used without the block around it
 $nav-accent: var(--nav-accent, var(--color-accent));
 $status-color: var(--status-color, var(--cyber-green-500));
+
+// The three bars fold into a cross
+@mixin -cross {
+  &:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  &:nth-child(2) {
+    opacity: 0%;
+  }
+
+  &:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+}
 
 @layer components {
   .cyber-nav {
@@ -63,6 +82,12 @@ $status-color: var(--status-color, var(--cyber-green-500));
     text-transform: uppercase;
     color: $nav-accent;
     text-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $nav-accent 55%, transparent);
+
+    // Only then: with this rule a letter is its smallest width, and a full bar
+    // squeezes the brand before anything else
+    @include kit.large-text {
+      overflow-wrap: anywhere;
+    }
 
     &::before {
       content: "//";
@@ -212,6 +237,10 @@ $status-color: var(--status-color, var(--cyber-green-500));
     color: var(--status-color);
     background: kit.tint(var(--status-color), 12%);
 
+    @include kit.large-text {
+      white-space: normal;
+    }
+
     &--warning {
       --status-color: var(--cyber-yellow-500);
     }
@@ -265,20 +294,13 @@ $status-color: var(--status-color, var(--cyber-green-500));
       display: flex;
     }
 
-    // Bars fold into a cross
-    .cyber-nav--open .cyber-nav__toggle-bar:nth-child(1),
-    .cyber-nav__toggle[aria-expanded="true"] .cyber-nav__toggle-bar:nth-child(1) {
-      transform: translateY(7px) rotate(45deg);
+    .cyber-nav--open .cyber-nav__toggle-bar,
+    .cyber-nav__toggle[aria-expanded="true"] .cyber-nav__toggle-bar {
+      @include -cross;
     }
 
-    .cyber-nav--open .cyber-nav__toggle-bar:nth-child(2),
-    .cyber-nav__toggle[aria-expanded="true"] .cyber-nav__toggle-bar:nth-child(2) {
-      opacity: 0%;
-    }
-
-    .cyber-nav--open .cyber-nav__toggle-bar:nth-child(3),
-    .cyber-nav__toggle[aria-expanded="true"] .cyber-nav__toggle-bar:nth-child(3) {
-      transform: translateY(-7px) rotate(-45deg);
+    .cyber-nav:has(> .cyber-nav__menu:popover-open) .cyber-nav__toggle-bar {
+      @include -cross;
     }
 
     .cyber-nav__links {
@@ -291,6 +313,7 @@ $status-color: var(--status-color, var(--cyber-green-500));
     .cyber-nav__link {
       min-height: 3rem;
       border-bottom: 1px solid var(--color-border-default);
+      overflow-wrap: anywhere;
 
       // Marker moves to the leading edge
       &::before {
@@ -304,6 +327,53 @@ $status-color: var(--status-color, var(--cyber-green-500));
     .cyber-nav__actions {
       flex-wrap: wrap;
       justify-content: space-between;
+    }
+
+    @supports not selector(:popover-open) {
+      .cyber-nav__menu[popover] {
+        display: flex;
+      }
+
+      .cyber-nav__toggle[popovertarget] {
+        display: none;
+      }
+    }
+  }
+
+  // --------------------------------------------------------
+  // The menu as a popover: under the bar, over the page. The screen may get wider
+  // while it is open, so this holds at any width.
+  // --------------------------------------------------------
+
+  .cyber-nav__menu[popover] {
+    color: inherit;
+  }
+
+  .cyber-nav:has(> .cyber-nav__menu[popover]) {
+    anchor-name: --cyber-nav;
+    anchor-scope: --cyber-nav;
+  }
+
+  .cyber-nav__menu:popover-open {
+    position: fixed;
+    display: flex;
+    width: auto;
+    max-height: calc(100dvh - 3.75rem);
+    padding: var(--space-xs) var(--space-sm) var(--space-sm);
+    border: 0;
+    border-bottom: 2px solid $nav-accent;
+    overflow-y: auto;
+    background: var(--color-bg-secondary);
+    transition:
+      opacity var(--duration-fast) ease,
+      translate var(--duration-fast) ease;
+    inset: 3.75rem 0 auto; // the usual height of the bar, for browsers without anchors
+    inset-block-start: anchor(end);
+    position-anchor: --cyber-nav; // named here, so that the menu follows a scrolled bar
+
+    @starting-style {
+      opacity: 0%;
+      translate: 0 -0.5rem;
     }
   }
 
@@ -335,6 +405,16 @@ $status-color: var(--status-color, var(--cyber-green-500));
   .cyber-nav {
     @include cyber.when-more-contrast {
       background: var(--color-bg-secondary);
+    }
+  }
+
+  // Backgrounds are dropped here, and the bars and the marker are nothing else
+  @media (forced-colors: active) {
+    .cyber-nav__toggle-bar,
+    .cyber-nav__link::before {
+      background: ButtonText;
+      box-shadow: none;
+      forced-color-adjust: none;
     }
   }
 }

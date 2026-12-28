@@ -6,6 +6,8 @@
 //     <li class="cyber-breadcrumb__item" aria-current="page">Here</li>
 //   </ol>
 // </nav>
+// `--truncate` keeps the trail on one line, from 16rem of room: names are shortened
+// until they fit, and the one under the pointer or the focus shows whole.
 // ============================================================
 
 @use "kit";
@@ -28,6 +30,7 @@ $breadcrumb-accent: var(--breadcrumb-accent, var(--color-accent));
       margin: 0;
       padding: 0;
       list-style: none;
+      overflow-wrap: anywhere;
     }
 
     &__item {
@@ -74,6 +77,11 @@ $breadcrumb-accent: var(--breadcrumb-accent, var(--color-accent));
       }
     }
 
+    &--truncate {
+      width: 100%; // as a container it has no width of its own
+      container: cyber-breadcrumb / inline-size;
+    }
+
     // Chevron separators
     &--chevron &__item + &__item::before {
       content: ">";
@@ -89,6 +97,35 @@ $breadcrumb-accent: var(--breadcrumb-accent, var(--color-accent));
 
     &--green {
       --breadcrumb-accent: var(--cyber-green-500);
+    }
+  }
+
+  @container cyber-breadcrumb (width >= 16rem) {
+    .cyber-breadcrumb__list {
+      flex-wrap: nowrap;
+    }
+
+    // An equal share for each, and what a short name leaves goes to the long ones
+    .cyber-breadcrumb__item {
+      display: block;
+      flex: 1 1 0;
+      max-width: max-content;
+      overflow: hidden;
+      line-height: 1.5rem;
+      white-space: nowrap; // here, not on the list: pages set `text-wrap` on every <li>
+      text-overflow: ellipsis;
+
+      // Not clipped either, which would cut the focus ring
+      &:is(:hover, :focus-within) {
+        flex: none;
+        max-width: 100%;
+        overflow: visible;
+        white-space: normal; // folds only when it is longer than the whole line
+      }
+    }
+
+    .cyber-breadcrumb__link {
+      display: inline;
     }
   }
 }

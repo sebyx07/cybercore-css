@@ -13,11 +13,17 @@
     padding: 0;
   }
 
+  // `*` takes the margin that centres it. One with a class is placed by that class.
+  :where(dialog:not([class])) {
+    margin: auto;
+  }
+
   html {
-    font-size: 16px;
+    font-size: 100%; // the size the reader chose; the tokens are in rem
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+    text-size-adjust: 100%;
   }
 
   html {

@@ -10,7 +10,8 @@
 //        <div class="cyber-modal__body">…</div>
 //        <div class="cyber-modal__footer">…</div>
 //      </dialog>
-//    Open with `dialog.showModal()`; return focus to the trigger on close.
+//    Open with `<button commandfor="…" command="show-modal">`, or with
+//    `dialog.showModal()`. Focus returns to the button on close.
 // 2. Class toggle: `.cyber-modal` backdrop + `.cyber-modal__dialog`, opened
 //    with `.cyber-modal--open`. Add `role="dialog" aria-modal="true"
 //    aria-labelledby` and manage focus yourself.
@@ -233,6 +234,7 @@ $modal-accent: var(--modal-accent, var(--color-accent));
 
     // The frame mixin sets position: relative, which would unpin a modal dialog
     position: fixed;
+    width: calc(100% - 2 * var(--space-sm)); // off the edges of a phone
     height: fit-content;
     margin: auto;
     padding: 0;
@@ -253,6 +255,40 @@ $modal-accent: var(--modal-accent, var(--color-accent));
 
     &[open] {
       animation: cyber-dialog-in var(--duration-normal) var(--ease-out-expo);
+    }
+
+    // On the way out it has to stay in the top layer: elsewhere it would drop
+    // behind the page, or into a parent that clips it, while it fades
+    @supports (overlay: auto) {
+      transition:
+        opacity var(--duration-normal) var(--ease-out-expo),
+        transform var(--duration-normal) var(--ease-out-expo),
+        display var(--duration-normal),
+        overlay var(--duration-normal);
+      transition-behavior: allow-discrete;
+
+      &:not([open]) {
+        opacity: 0%;
+        transform: translateY(-12px) scale(0.97);
+        pointer-events: none; // the page takes clicks again at once
+      }
+
+      &::backdrop {
+        opacity: 0%;
+        transition:
+          opacity var(--duration-normal) ease,
+          display var(--duration-normal),
+          overlay var(--duration-normal);
+        transition-behavior: allow-discrete;
+      }
+
+      &[open]::backdrop {
+        opacity: 100%;
+
+        @starting-style {
+          opacity: 0%;
+        }
+      }
     }
 
     &--sm {

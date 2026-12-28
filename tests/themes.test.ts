@@ -1,17 +1,14 @@
 // Accent themes, judged by the colours they compute to. A theme that ships unreadable text, an
 // invisible focus ring or a control edge nobody can see fails here.
-import { join } from 'node:path';
-
-import * as sass from 'sass';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { contrast, resolveColour, tokensFor } from './css-color';
+import { compileModule } from './sass';
 
-const SCSS = join(__dirname, '../src/scss');
 const AA_TEXT = 4.5;
 const AA_BOUNDARY = 3;
 
-const css = sass.compile(join(SCSS, 'cybercore.scss')).css;
+const css = compileModule('cybercore');
 const themes = [
   ...new Set([...css.matchAll(/^\s*\[data-theme=([\w-]+)\] \{$/gm)].map((match) => match[1] ?? '')),
 ];

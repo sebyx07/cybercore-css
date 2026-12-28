@@ -2,20 +2,15 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import * as sass from 'sass';
-
-import { buildCss, outputDir } from './build-css';
+import { compileModule } from './sass';
 
 const ROOT_DIR = join(__dirname, '..');
-const DIST_DIR = outputDir();
 
 let css: string;
 
 describe('CSS Custom Properties', () => {
   beforeAll(() => {
-    // Ensure CSS is built
-    buildCss(DIST_DIR, 'expanded');
-    css = readFileSync(join(DIST_DIR, 'cybercore.css'), 'utf-8');
+    css = compileModule('cybercore');
   });
 
   describe('Color Variables', () => {
@@ -208,7 +203,7 @@ describe('CSS Custom Properties', () => {
 
   describe('Type definitions', () => {
     it('list exactly the tokens core/variables defines', () => {
-      const built = sass.compile(join(ROOT_DIR, 'src/scss/core/_variables.scss')).css;
+      const built = compileModule('core/variables');
       const tokens = new Set(built.match(/^\s+--[\w-]+(?=:)/gm)?.map((name) => name.trim()));
       const dts = readFileSync(join(ROOT_DIR, 'src/cybercore.d.ts'), 'utf-8');
       const typed = new Set(dts.match(/(?<=^\s+')--[\w-]+(?=': string;)/gm));

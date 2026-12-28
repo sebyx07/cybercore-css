@@ -64,7 +64,7 @@
 
       <main class="cyber-app__main" id="main">
         <div class="cyber-flex cyber-flex-wrap cyber-items-end cyber-justify-between cyber-gap-sm cyber-mb-lg">
-          <div>
+          <div style="min-width: 0">
             <p class="cyber-status cyber-status--warning cyber-mb-xs"><span class="cyber-status__dot"></span>Harbour 12 is down</p>
             <h1 style="font-size: var(--text-4xl)">Relay network</h1>
           </div>
@@ -83,24 +83,24 @@
           <h2 class="cyber-hud__label" id="readout">Last 24 hours</h2>
           <div class="cyber-grid--auto-sm">
             <div class="cyber-stat cyber-stat--start">
-              <span class="cyber-stat__value">99.2%</span>
+              <span class="cyber-stat__value">99.2<span class="cyber-stat__unit">%</span></span>
               <span class="cyber-stat__label">Uptime</span>
-              <span class="cyber-stat__delta cyber-stat__delta--up">0.4 points</span>
+              <span class="cyber-stat__delta cyber-stat__delta--up">Up 0.4 points</span>
             </div>
             <div class="cyber-stat cyber-stat--start">
-              <span class="cyber-stat__value">18 ms</span>
+              <span class="cyber-stat__value">18 <span class="cyber-stat__unit">ms</span></span>
               <span class="cyber-stat__label">Median hop</span>
               <span class="cyber-stat__delta">Unchanged</span>
             </div>
             <div class="cyber-stat cyber-stat--start">
-              <span class="cyber-stat__value">4.1 TB</span>
+              <span class="cyber-stat__value">4.1 <span class="cyber-stat__unit">TB</span></span>
               <span class="cyber-stat__label">Relayed</span>
-              <span class="cyber-stat__delta cyber-stat__delta--up">12%</span>
+              <span class="cyber-stat__delta cyber-stat__delta--up">Up 12%</span>
             </div>
             <div class="cyber-stat cyber-stat--start cyber-stat--magenta">
               <span class="cyber-stat__value">231</span>
               <span class="cyber-stat__label">Dropped packets</span>
-              <span class="cyber-stat__delta cyber-stat__delta--down">57 since 02:00</span>
+              <span class="cyber-stat__delta cyber-stat__delta--up cyber-stat__delta--bad">Up 57 since 02:00</span>
             </div>
           </div>
           <span class="cyber-hud__meta">updated 04:12:09</span>
@@ -119,7 +119,7 @@
             <path d="M0 124L31 131L63 145L94 153L125 144L157 118L188 95L219 80L250 69L282 73L313 58L344 47L376 55L407 40L438 33L470 44L501 56L532 49L563 36L595 25L626 40L657 73L689 95L720 84" fill="none" stroke="var(--color-accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
             <path d="M0 193L31 195L63 195L94 196L125 195L157 191L188 189L219 191L250 187L282 189L313 185L344 187L376 184L407 185L438 182L470 185L501 187L532 185L563 184L595 178L626 175L657 145L689 125L720 160" fill="none" stroke="var(--color-danger)" stroke-width="2" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>
           </svg>
-          <div class="cyber-flex cyber-justify-between cyber-font-mono cyber-text-secondary" aria-hidden="true" style="font-size: var(--text-xs)">
+          <div class="cyber-flex cyber-flex-wrap cyber-justify-between cyber-font-mono cyber-text-secondary" aria-hidden="true" style="font-size: var(--text-xs)">
             <span>04:00</span><span>10:00</span><span>16:00</span><span>22:00</span><span>04:00</span>
           </div>
         </section>
@@ -173,7 +173,13 @@
       </main>
 
       <aside class="cyber-app__aside" aria-label="Right now">
-        <h2 class="cyber-mb-sm" style="font-size: var(--text-lg)">Sector load</h2>
+        <h2 class="cyber-mb-sm" style="font-size: var(--text-lg)">Load</h2>
+        <div class="cyber-text-center cyber-mb-md">
+          <div class="cyber-gauge cyber-gauge--half cyber-gauge--lg" role="meter" aria-label="Whole network" aria-valuenow="67" aria-valuemin="0" aria-valuemax="100" aria-valuetext="67 percent, raised" style="--gauge-value: 67; --gauge-warning: 60; --gauge-danger: 85">
+            <span class="cyber-gauge__value">67<span class="cyber-gauge__unit">%</span></span>
+            <span class="cyber-gauge__label">Network, raised</span>
+          </div>
+        </div>
         <div class="cyber-grid cyber-mb-lg">
           <label class="cyber-flex cyber-justify-between cyber-font-mono cyber-text-secondary" for="load-north">North arc <span class="cyber-text-primary">38%</span></label>
           <meter class="cyber-meter cyber-mb-sm" id="load-north" min="0" max="100" low="60" high="85" optimum="0" value="38">38%</meter>

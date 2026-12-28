@@ -64,6 +64,11 @@
 @use "components/file";
 @use "components/empty";
 @use "components/carousel";
+@use "components/stat";
+@use "components/gauge";
+@use "components/tree";
+@use "components/calendar";
+@use "components/chat";
 
 // Effects
 @use "effects/noise";

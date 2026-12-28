@@ -1,16 +1,13 @@
 // Overlays, navigation and app structure: drawer, popover, command, stepper, sidebar, toolbar,
 // segmented, app. Each partial is compiled on its own and its rules are read back with the at-rules
 // around them, so a state that loses its selector, its fallback or its preference override fails.
-import { join } from 'node:path';
-
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { contrast, tokensFor } from './css-color';
 import { specificity } from './css-selectors';
+import { compileModule } from './sass';
 
-const SCSS = join(__dirname, '../src/scss');
 const FORCED = '@media (forced-colors: active)';
 const MODULES = [
   'drawer',
@@ -49,7 +46,7 @@ function rulesOf(css: string): Rule[] {
 }
 
 const modules = Object.fromEntries(
-  MODULES.map((name) => [name, rulesOf(sass.compile(join(SCSS, `components/_${name}.scss`)).css)])
+  MODULES.map((name) => [name, rulesOf(compileModule(`components/${name}`))])
 ) as Record<ModuleName, Rule[]>;
 
 /** What `selector` gets inside exactly these at-rules (the layer is implied). */
@@ -178,7 +175,7 @@ describe('popover', () => {
   });
 
   it('has a place for a panel wider than the room on either side of its button', () => {
-    const css = postcss.parse(sass.compile(join(SCSS, 'components/_popover.scss')).css);
+    const css = postcss.parse(compileModule('components/popover'));
     const centred = new Set<string>();
     css.walkAtRules('position-try', (rule) => {
       rule.walkDecls('position-area', ({ value }) => {
@@ -391,7 +388,7 @@ describe('app', () => {
 });
 
 describe('contrast in every theme', () => {
-  const css = sass.compile(join(SCSS, 'cybercore.scss')).css;
+  const css = compileModule('cybercore');
   const themes = [
     ...new Set([...css.matchAll(/^\s*\[data-theme=([\w-]+)\] \{$/gm)].map((m) => m[1] ?? '')),
   ];

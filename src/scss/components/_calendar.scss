@@ -1,0 +1,258 @@
+// ============================================================
+// Calendar Component
+// A month on a real <table>. A day is a link, a button, or a <label> around a
+// radio button, which picks a date with no script and submits with the form.
+// <div class="cyber-calendar">
+//   <div class="cyber-calendar__header">
+//     <h3 class="cyber-calendar__title" id="month">November 2077</h3>
+//     <a class="cyber-btn cyber-btn--sm cyber-btn--icon" href="?month=10" aria-label="October 2077"><svg …></svg></a>
+//   </div>
+//   <table class="cyber-calendar__grid" aria-labelledby="month">
+//     <thead><tr><th scope="col" abbr="Monday">Mo</th>…</tr></thead>
+//     <tbody><tr>
+//       <td><label class="cyber-calendar__day"><input type="radio" name="date"
+//         value="2077-11-01" aria-label="Monday 1 November 2077">1</label></td>…
+//     </tr></tbody>
+//   </table>
+// </div>
+// Today: `aria-current="date"` on what takes the focus, so on the input in a
+// label. Selected: checked, or `aria-pressed="true"`.
+// `--range` fills the days between the first and the last selected one: two
+// checkboxes pick a period, still without script.
+// ============================================================
+
+@use "../shared/surfaces";
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$calendar-color: var(--calendar-color, var(--color-accent));
+$calendar-on: ':is([aria-pressed="true"], :checked)';
+$calendar-today: ':is([aria-current="date"], :has(> [aria-current="date"]))';
+
+@layer components {
+  .cyber-calendar {
+    --calendar-color: var(--color-accent);
+    --calendar-day: 2.5rem;
+    --calendar-cut: #{kit.cut(16px)};
+    --frame-cut: var(--calendar-cut);
+    --frame-border-color: var(--color-border-strong);
+    --frame-bg: var(--color-bg-secondary);
+
+    @extend %cut-frame;
+
+    width: calc(var(--calendar-day) * 7 + var(--space-sm) * 2);
+    max-width: 100%;
+    padding: var(--space-sm);
+
+    &__header {
+      display: flex;
+      gap: var(--space-2xs);
+      align-items: center;
+      margin-bottom: var(--space-2xs);
+
+      // Arrows point along the text
+      svg:dir(rtl) {
+        scale: -1 1;
+      }
+    }
+
+    &__title {
+      @include kit.label-text(var(--text-base), 0.08em);
+
+      flex: 1;
+    }
+
+    // Rows stay apart, days of a row touch: a range is one band per week
+    &__grid {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      border-spacing: 0 0.25rem;
+      font-variant-numeric: tabular-nums;
+      table-layout: fixed;
+
+      th {
+        @include kit.label-text(kit.$text-xs, 0.08em);
+
+        height: 1.75rem;
+        color: var(--color-text-secondary);
+      }
+    }
+
+    &__day {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: var(--calendar-day, 2.5rem);
+      border: 0;
+      font: inherit;
+      text-decoration: none;
+      color: var(--color-text-primary);
+      background: none;
+      isolation: isolate;
+
+      // The plate
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        transition: background-color var(--duration-fast) ease;
+        clip-path: polygon(
+          0 0,
+          calc(100% - #{kit.cut(0.5rem)}) 0,
+          100% #{kit.cut(0.5rem)},
+          100% 100%,
+          0 100%
+        );
+        inset: 3px;
+      }
+
+      &:where(a, button, label) {
+        cursor: pointer;
+
+        @include kit.hover {
+          &::before {
+            background-color: color-mix(in srgb, $calendar-color 18%, transparent);
+          }
+        }
+      }
+
+      &--outside {
+        color: var(--color-text-muted);
+      }
+
+      // Brackets lock on to today, around the plate when it is selected as well
+      &#{$calendar-today} {
+        font-weight: 700;
+        color: $calendar-color;
+
+        &::after {
+          @include kit.corner-brackets($calendar-color, 0.5rem, 2px);
+
+          content: "";
+          position: absolute;
+          pointer-events: none;
+          inset: 0;
+        }
+      }
+
+      &:is([aria-pressed="true"], :has(:checked)) {
+        font-weight: 700;
+        color: var(--color-text-on-accent);
+
+        &::before {
+          background-color: $calendar-color;
+        }
+
+        .cyber-calendar__events {
+          color: inherit;
+        }
+      }
+
+      &:is(:disabled, [aria-disabled="true"], :has(:disabled)) {
+        text-decoration: line-through;
+        color: var(--color-text-disabled);
+        cursor: not-allowed;
+
+        &::before {
+          display: none;
+        }
+      }
+
+      &:focus-visible,
+      &:has(:focus-visible) {
+        @include kit.focus-ring($offset: 0);
+      }
+
+      // The radio or checkbox covers its label: invisible, still there for touch and AT
+      input {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        opacity: 0%;
+        cursor: inherit;
+        inset: 0;
+      }
+    }
+
+    // One mark per event, up to four: style="--calendar-events: 2"
+    &__events {
+      position: absolute;
+      bottom: 0.25rem;
+      width: calc(min(var(--calendar-events, 1), 4) * 0.375rem - 0.125rem);
+      height: 0.25rem;
+      color: $calendar-color;
+      background: currentcolor;
+      mask: linear-gradient(90deg, #000 0.25rem, transparent 0) 0 0 / 0.375rem;
+    }
+
+    // One band per week, from plate to plate. The edge is a border, which forced
+    // colours keep, and always there, so that no row grows when it shows.
+    &--range {
+      td {
+        border-block: 1px solid transparent;
+      }
+
+      .cyber-calendar__day::before {
+        inset: 0;
+      }
+
+      // Selected before it and selected after it, in the same week or another one
+      td:has(#{$calendar-on}) ~ td:has(~ td #{$calendar-on}),
+      tr:has(#{$calendar-on}) ~ tr td:has(~ td #{$calendar-on}),
+      tr:has(~ tr #{$calendar-on}) td:has(#{$calendar-on}) ~ td,
+      tr:has(#{$calendar-on}) ~ tr:has(~ tr #{$calendar-on}) td {
+        --color-text-muted: var(--color-text-secondary); // days of another month, on the tint
+
+        border-color: $calendar-color;
+        background: kit.tint($calendar-color, 16%);
+      }
+    }
+
+    &--sm {
+      --calendar-day: 2rem;
+    }
+
+    &--lg {
+      --calendar-day: 3.25rem;
+    }
+
+    &--magenta {
+      --calendar-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --calendar-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --calendar-color: var(--cyber-green-500);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-calendar__day {
+      &#{$calendar-today} {
+        border: 2px solid;
+      }
+
+      &:is([aria-pressed="true"], :has(:checked)) {
+        --calendar-color: Highlight;
+        --focus-ring-color: CanvasText;
+
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+    }
+
+    .cyber-calendar--range td {
+      border-color: Canvas;
+    }
+
+    .cyber-calendar__events {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+}
