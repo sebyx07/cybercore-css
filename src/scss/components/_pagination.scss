@@ -123,7 +123,7 @@ $pagination-size: var(--pagination-size, 2.5rem);
   }
 
   @container cyber-pagination (width < 30rem) {
-    $here: '[aria-current="page"]';
+    $here: ':is([aria-current="page"], .cyber-pagination__link--active)';
 
     .cyber-pagination__list
       > :not(:first-child, :last-child, :has(#{$here}), :has(+ * #{$here}), :has(#{$here}) + *) {

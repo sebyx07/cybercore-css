@@ -970,7 +970,7 @@ ${LOAD.map(
       id: 'rows',
       title: 'Rows to select and to open',
       description:
-        'With `cyber-table--selectable` a checked box in the first cell lights its row. A `<details class="cyber-table__toggle">` that holds only its `<summary>` shows and hides the row after it, a `cyber-table__detail`. No script for either.',
+        'With `cyber-table--selectable` a checked box or radio button in the first cell lights its row. A `<details class="cyber-table__toggle">` that holds only its `<summary>` shows and hides the row after it, a `cyber-table__detail`. No script for either.',
       html: `<table class="cyber-table cyber-table--selectable">
   <caption class="cyber-sr-only">Relays</caption>
   <thead>

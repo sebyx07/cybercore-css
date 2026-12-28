@@ -186,9 +186,13 @@ export async function check(project: Project, request: Get, released = false): P
     const order = compareVersions(version, latest);
     const here = order < 0 ? undefined : await published(name, version, request);
     if (released && !here) throw new Error(`does not have ${version} yet, latest is ${latest}`);
-    // A prerelease has the dist-tag "next".
-    if (here && order > 0 && !version.includes('-')) {
+    const prerelease = version.includes('-');
+    if (here && order > 0 && !prerelease) {
       throw new Error(`has ${version}, but latest is ${latest}`);
+    }
+    if (released && prerelease) {
+      const next = await json<{ version: string }>(`https://registry.npmjs.org/${name}/next`);
+      if (next.version !== version) throw new Error(`has ${version}, but next is ${next.version}`);
     }
     release = here ? version : latest;
     packed = here ?? (await published(name, latest, request)) ?? packed;

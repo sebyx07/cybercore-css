@@ -76,7 +76,8 @@ describe('cells that stay put', () => {
     expect(tinted[0]).toContain(':not(.cyber-table--sticky, .cyber-table--pinned)');
     expect(style('.cyber-table--pinned')['--table-surface']).toBe('var(--color-bg-secondary)');
     // The colour of the row, whatever its state
-    expect(style('.cyber-table--pinned tbody tr > :first-child')['background']).toBe('inherit');
+    const first = '.cyber-table--pinned tbody :where(tr:not(.cyber-table__detail)) > :first-child';
+    expect(style(first)['background']).toBe('inherit');
     table.root.walkRules(/\btr\b/, (rule) => {
       rule.each((node) => {
         if (node.type !== 'decl' || node.prop !== 'background') return;
@@ -103,7 +104,13 @@ describe('cells that stay put', () => {
     const corner = z('.cyber-table--pinned thead tr > :first-child');
     const header = z('.cyber-table--sticky thead th');
     expect(corner).toBeGreaterThan(header);
-    expect(header).toBeGreaterThan(z('.cyber-table--pinned tr > :first-child'));
+    // Not the cell of an opened row: as wide as the table it has nowhere to stick, and it
+    // would lose its own background and get the line of the column
+    const first = '.cyber-table--pinned :where(tr:not(.cyber-table__detail)) > :first-child';
+    expect(style(first)['position']).toBe('sticky');
+    expect(header).toBeGreaterThan(z(first));
+    expect(beats('.cyber-table--pinned thead tr > :first-child', first)).toBe(true);
+    expect(style('.cyber-table--pinned tr > :first-child')).toEqual({});
     expect(style('.cyber-table--sticky thead th')['top']).toBe('var(--table-top, 0)');
   });
 });

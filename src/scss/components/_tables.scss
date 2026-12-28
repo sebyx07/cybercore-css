@@ -233,14 +233,14 @@ $table-accent: var(--table-accent, var(--color-accent));
     &--pinned {
       --table-surface: var(--color-bg-secondary);
 
-      tr > :first-child {
+      :where(tr:not(.cyber-table__detail)) > :first-child {
         position: sticky;
         z-index: 1;
         border-inline-end: 1px solid var(--color-border-strong);
         inset-inline-start: 0;
       }
 
-      tbody tr > :first-child {
+      tbody :where(tr:not(.cyber-table__detail)) > :first-child {
         background: inherit;
       }
 

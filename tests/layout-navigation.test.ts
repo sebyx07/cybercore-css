@@ -25,7 +25,10 @@ describe('nav', () => {
     expect(nav.style(MENU, '@supports (position-area: block-end)')).toMatchObject({
       'position-area': 'block-end',
       'max-height': '100%',
+      inset: '0',
     });
+    // Without anchors nothing says where the bar is: the column of the button stays free
+    expect(nav.style(MENU)['inset-inline-end']).toBe('calc(2 * var(--space-sm) + 2.75rem)');
     const bar = nav.style('.cyber-nav:has(> .cyber-nav__menu[popover])');
     expect(bar).toMatchObject({ 'anchor-name': '--cyber-nav', 'anchor-scope': '--cyber-nav' });
     // The narrow layout hides a closed menu, and must not hide an open one
@@ -87,6 +90,9 @@ describe('tabs without a script', () => {
       order: '1',
     });
     expect(tabs.style('.cyber-tabs--radio')['flex-wrap']).toBe('wrap');
+    // One below the other, 100% would be the height of the box, on top of that of the tabs
+    const column = '.cyber-tabs--radio.cyber-tabs--vertical';
+    expect(tabs.style(`${column} > .cyber-tabs__panel`)['flex']).toBe('none');
     // Also on small screens, where the strip of the other form scrolls
     expect(tabs.beats('.cyber-tabs--radio', '.cyber-tabs')).toBe(true);
   });
@@ -178,7 +184,8 @@ describe('breadcrumb', () => {
 
 describe('pagination', () => {
   it('--collapse: narrow rows keep the ends, the current page and its neighbours', () => {
-    const here = '[aria-current=page]';
+    // Either mark of the current page, as in the rule that colours it
+    const here = ':is([aria-current=page], .cyber-pagination__link--active)';
     const dropped = `.cyber-pagination__list > :not(:first-child, :last-child, :has(${here}), :has(+ * ${here}), :has(${here}) + *)`;
     expect(pagination.style(dropped, '@container cyber-pagination')).toEqual({ display: 'none' });
     expect(pagination.style('.cyber-pagination--collapse')).toMatchObject({

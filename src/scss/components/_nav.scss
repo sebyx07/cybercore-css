@@ -367,7 +367,11 @@ $status-color: var(--status-color, var(--cyber-green-500));
     transition:
       opacity var(--duration-fast) ease,
       translate var(--duration-fast) ease;
-    inset: 3.75rem 0 auto; // the usual height of the bar, for browsers without anchors
+
+    // For browsers without anchors: below a bar of the usual height, and beside the
+    // button, which has to stay in reach where the bar is taller or further down
+    inset: 3.75rem 0 auto;
+    inset-inline-end: calc(2 * var(--space-sm) + 2.75rem);
     position-anchor: --cyber-nav; // named here, so that the menu follows a scrolled bar
 
     // What is left of the screen under the bar, however tall that is

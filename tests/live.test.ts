@@ -182,6 +182,17 @@ describe('a release on its way', () => {
     expect(bad, text).toEqual([]);
     expect(text).not.toContain('not released yet');
   });
+
+  it('is there as a prerelease when the dist-tag next names it', async () => {
+    const tagged = (next?: string) => ({
+      ...production('1.3.0-rc.2', '1.2.0'),
+      'https://registry.npmjs.org/pkg/next': next && { version: next },
+    });
+    expect((await live(tagged('1.3.0-rc.2'), at('1.3.0-rc.2'), true)).bad).toEqual([]);
+    for (const next of ['1.3.0-rc.1', undefined]) {
+      expect((await live(tagged(next), at('1.3.0-rc.2'), true)).bad).toEqual(['npm: wrong']);
+    }
+  });
 });
 
 describe('a production that is wrong', () => {

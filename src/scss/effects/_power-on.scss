@@ -49,8 +49,9 @@
     );
   }
 
-  // Closed, and still on screen for as long as the transition of `display` lasts
-  .cyber-power-on:is(dialog:not([open]), [popover]:not(:popover-open)) {
+  // Closed, and still on screen for as long as the transition of `display` lasts.
+  // A dialog can be a popover, too: open is then either of the two.
+  .cyber-power-on:is(dialog:not([open], [popover]), [popover]:not([open], :popover-open)) {
     animation:
       cyber-power-off var(--duration-normal) var(--ease-in) forwards,
       cyber-power-off-bloom var(--duration-normal) var(--ease-in) forwards;
@@ -172,7 +173,7 @@
 
   .cyber-power-on,
   .cyber-power-on:is([open], :popover-open),
-  .cyber-power-on:is(dialog:not([open]), [popover]:not(:popover-open)) {
+  .cyber-power-on:is(dialog:not([open], [popover]), [popover]:not([open], :popover-open)) {
     @include cyber.when-reduced-motion {
       animation: none;
     }

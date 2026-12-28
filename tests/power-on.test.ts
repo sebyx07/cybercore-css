@@ -30,7 +30,9 @@ function frames(name: string, prop: string, read: RegExp): number[] {
 }
 
 const OPEN = '.cyber-power-on:is([open], :popover-open)';
-const CLOSED = '.cyber-power-on:is(dialog:not([open]), [popover]:not(:popover-open))';
+// A dialog that is a popover, too, has no [open] when it was opened as one
+const CLOSED =
+  '.cyber-power-on:is(dialog:not([open], [popover]), [popover]:not([open], :popover-open))';
 
 describe('cyber-power-on', () => {
   it('changes nothing on a page that does not use it', () => {

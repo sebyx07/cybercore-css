@@ -380,7 +380,7 @@ Placeholders are decoration: `aria-hidden="true"` on them, `aria-busy="true"` on
 
 Wrap in `cyber-table-wrapper` to scroll sideways (give the wrapper `tabindex="0"`, `role="region"` and a label). Give the table a `<caption>`.
 
-`cyber-table--sticky` keeps the header in place, `cyber-table--pinned` the first column; `--table-height` on the wrapper limits its height, `--table-top` puts the header below a bar of the page, `--table-pin` is the width of a pinned column wider than 8rem. `cyber-table--selectable`: a checked box in the first cell lights the row.
+`cyber-table--sticky` keeps the header in place, `cyber-table--pinned` the first column; `--table-height` on the wrapper limits its height, `--table-top` puts the header below a bar of the page, `--table-pin` is the width of a pinned column wider than 8rem. `cyber-table--selectable`: a checked box or radio button in the first cell lights the row.
 
 `cyber-table--stacked`: in a wrapper narrower than 36rem each row becomes a block, and of the column headers only those with a control in them show. Give the cells a `data-label`, and the table its roles, which some browsers drop with the table layout: `role="table"`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`.
 

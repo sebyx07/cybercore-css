@@ -201,6 +201,10 @@ $tab-color: var(--tab-color, var(--color-accent));
     // Under each other on a small screen, the panel last
     &--radio.cyber-tabs--vertical {
       flex-wrap: nowrap;
+
+      > .cyber-tabs__panel {
+        flex: none; // 100% would be the height of the box here
+      }
     }
 
     // Beside the tabs. The last row takes the length of the panel, so a long one
