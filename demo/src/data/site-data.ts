@@ -137,6 +137,12 @@ const PAGES: Pick<SearchItem, 'title' | 'hint' | 'to' | 'keywords'>[] = [
     keywords: 'override specificity architecture',
   },
   {
+    title: 'For coding agents',
+    hint: 'llms.txt, the reference in one file',
+    to: '/docs#agents',
+    keywords: 'llms.txt llms-full.txt llm.txt ai assistant prompt',
+  },
+  {
     title: 'Theming and tokens',
     hint: 'Themes, overrides, every token',
     to: '/docs/theming',

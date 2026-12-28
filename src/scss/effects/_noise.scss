@@ -29,52 +29,54 @@
       inset: 0;
     }
 
-    // Optional animated noise variation
+    // Moving grain, twenty new pictures a second inside a box that stays. In tiles of
+    // the size the image is drawn at, which the browser keeps: scaled with the box, it
+    // would be computed again for each one.
     &--animated::before {
-      animation: cyber-noise-shift 0.5s steps(10) infinite;
+      background-size: 256px;
+      animation: cyber-noise-shift 0.5s step-end infinite;
     }
   }
 
   @keyframes cyber-noise-shift {
-    0%,
-    100% {
-      transform: translate(0, 0);
+    0% {
+      background-position: 0 0;
     }
 
     10% {
-      transform: translate(-5%, -10%);
+      background-position: -37px 61px;
     }
 
     20% {
-      transform: translate(-15%, 5%);
+      background-position: 83px -29px;
     }
 
     30% {
-      transform: translate(7%, -25%);
+      background-position: -71px -97px;
     }
 
     40% {
-      transform: translate(-5%, 25%);
+      background-position: 19px 43px;
     }
 
     50% {
-      transform: translate(-15%, 10%);
+      background-position: 101px 7px;
     }
 
     60% {
-      transform: translate(15%, 0%);
+      background-position: -53px -83px;
     }
 
     70% {
-      transform: translate(0%, 15%);
+      background-position: 67px 31px;
     }
 
     80% {
-      transform: translate(3%, 35%);
+      background-position: -11px -47px;
     }
 
     90% {
-      transform: translate(-10%, 10%);
+      background-position: 41px 89px;
     }
   }
 
@@ -84,6 +86,13 @@
       &::before {
         animation: none;
       }
+    }
+  }
+
+  // The one background these colours do not take away
+  @media (forced-colors: active) {
+    .cyber-noise::before {
+      display: none;
     }
   }
 }

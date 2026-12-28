@@ -45,8 +45,13 @@
       @include kit.focus-ring;
     }
 
-    &[aria-invalid="true"] {
-      --file-color: var(--color-danger);
+    // Two rules, not one list: a browser without `:user-invalid` drops a whole
+    // list. The dashes are for forced colours, which take the red away.
+    @each $state in '[aria-invalid="true"]', ":user-invalid" {
+      &#{$state} {
+        --file-color: var(--color-danger);
+        --file-line: dashed;
+      }
     }
 
     &:disabled {
@@ -89,6 +94,12 @@
       @include kit.label-text(var(--text-base), 0.04em);
 
       color: var(--color-text-primary);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-file::file-selector-button {
+      border-style: var(--file-line, solid);
     }
   }
 }

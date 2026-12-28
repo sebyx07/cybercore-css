@@ -6,11 +6,19 @@ import postcss, { type AcceptedPlugin } from 'postcss';
 
 import { compileModules, type Manifest, ROOT } from './sources.ts';
 
-/** The plugins `build:css` minifies the default bundle with. */
-async function minifiers(): Promise<AcceptedPlugin[]> {
+/** The plugins of postcss.config.js, loaded once. */
+let processor: Promise<postcss.Processor> | undefined;
+
+async function loadProcessor(): Promise<postcss.Processor> {
   const url = pathToFileURL(join(ROOT, 'postcss.config.js')).href;
   const config = (await import(url)) as { plugins: (minify: boolean) => AcceptedPlugin[] };
-  return config.plugins(true);
+  return postcss(config.plugins(true));
+}
+
+/** Prefixes and minifies a stylesheet, as every `.min.css` in dist/ is. */
+export async function minify(css: string): Promise<string> {
+  processor ??= loadProcessor();
+  return (await (await processor).process(css, { from: undefined, map: false })).css;
 }
 
 /**
@@ -19,10 +27,6 @@ async function minifiers(): Promise<AcceptedPlugin[]> {
  * applies first fixes the same order.
  */
 export async function buildCss(manifest: Manifest): Promise<Map<string, string>> {
-  const processor = postcss(await minifiers());
-  const minify = async (css: string) =>
-    (await processor.process(css, { from: undefined, map: false })).css;
-
   const files = new Map<string, string>();
   files.set(
     'cybercore.full.min.css',

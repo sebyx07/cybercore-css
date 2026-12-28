@@ -6,6 +6,12 @@ set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
 
+case "${1:-}" in
+  "") ;;
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) echo "usage: bin/stop" >&2; exit 2 ;;
+esac
+
 if [ ! -f "$DEV_PID_FILE" ]; then
   echo "bin/stop: nothing to stop (no detached bin/dev)."
   exit 0

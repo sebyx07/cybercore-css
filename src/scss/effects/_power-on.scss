@@ -1,0 +1,181 @@
+// ============================================================
+// Power On Effect - a tube warming up: a white line sweeps across, opens into
+// the picture and settles
+//   <section class="cyber-card cyber-power-on">…</section>
+//   <dialog class="cyber-dialog cyber-power-on">…</dialog>
+// Plays whenever the box starts to be shown: with the page, when `hidden` goes,
+// when a dialog or a popover opens. Those two also collapse as they close, where
+// the browser can keep them on screen for it.
+// Set --power-on-duration, --power-on-delay and, to stagger, --power-on-index
+// (0, 1, 2, …) with --power-on-step between two of them. `--stagger` counts the
+// siblings by itself, `--view` waits until the box scrolls into view.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  .cyber-power-on {
+    --power-on-color: var(--color-accent);
+    --power-on-index: 0;
+
+    &--magenta {
+      --power-on-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --power-on-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --power-on-color: var(--cyber-green-500);
+    }
+
+    @supports (animation-delay: calc(sibling-index() * 1ms)) {
+      &--stagger {
+        --power-on-index: calc(sibling-index() - 1);
+      }
+    }
+  }
+
+  // An open dialog brings an animation of its own, which this has to outweigh
+  .cyber-power-on,
+  .cyber-power-on:is([open], :popover-open) {
+    animation:
+      cyber-power-on var(--power-on-duration, 0.7s) backwards,
+      cyber-power-on-bloom var(--power-on-duration, 0.7s) backwards;
+    animation-composition: replace, add; // the bloom comes on top of the box's own filter
+    animation-delay: calc(
+      var(--power-on-delay, 0s) + var(--power-on-index) * var(--power-on-step, 90ms)
+    );
+  }
+
+  // Closed, and still on screen for as long as the transition of `display` lasts.
+  // A dialog can be a popover, too: open is then either of the two.
+  .cyber-power-on:is(dialog:not([open], [popover]), [popover]:not([open], :popover-open)) {
+    animation:
+      cyber-power-off var(--duration-normal) var(--ease-in) forwards,
+      cyber-power-off-bloom var(--duration-normal) var(--ease-in) forwards;
+    pointer-events: none;
+    animation-composition: replace, add;
+  }
+
+  // Only where it also stays in the top layer: elsewhere it would drop behind the
+  // page. Without weight: a popover or a drawer keeps the transitions it has.
+  @supports (overlay: auto) {
+    :where(.cyber-power-on:is(dialog, [popover])),
+    .cyber-power-on:is(dialog, [popover])::backdrop {
+      transition:
+        opacity var(--duration-normal) ease,
+        display var(--duration-normal),
+        overlay var(--duration-normal);
+      transition-behavior: allow-discrete;
+    }
+
+    .cyber-power-on:is(dialog, [popover])::backdrop {
+      opacity: 0%;
+    }
+
+    .cyber-power-on:is([open], :popover-open)::backdrop {
+      opacity: 100%;
+
+      @starting-style {
+        opacity: 0%;
+      }
+    }
+  }
+
+  // Elsewhere it plays with the page
+  @supports (animation-trigger: --cyber-power-on play-once) {
+    .cyber-power-on--view {
+      animation-trigger:
+        --cyber-power-on play-once,
+        --cyber-power-on play-once;
+      timeline-trigger: --cyber-power-on view() entry 40% exit 100%;
+    }
+  }
+
+  @keyframes cyber-power-on {
+    0% {
+      animation-timing-function: var(--ease-out-expo);
+      scale: 0 0.015;
+    }
+
+    35% {
+      animation-timing-function: var(--ease-out-expo);
+      scale: 1 0.015;
+    }
+
+    80% {
+      scale: 1;
+    }
+
+    88% {
+      scale: 1 0.985;
+    }
+
+    100% {
+      scale: 1;
+    }
+  }
+
+  // Twenty times brighter turns the darkest surface white. One flash, on a line:
+  // it is gone before the picture has any size.
+  @keyframes cyber-power-on-bloom {
+    0%,
+    35% {
+      filter: brightness(20) drop-shadow(0 0 0 var(--power-on-color));
+    }
+
+    45% {
+      filter: brightness(3)
+        drop-shadow(0 0 calc(1.5rem * var(--glow-intensity, 1)) var(--power-on-color));
+    }
+
+    100% {
+      filter: brightness(1) drop-shadow(0 0 0 transparent);
+    }
+  }
+
+  @keyframes cyber-power-off {
+    0% {
+      opacity: 100%;
+      scale: 1;
+    }
+
+    55% {
+      scale: 1 0.015;
+    }
+
+    90% {
+      opacity: 100%;
+    }
+
+    100% {
+      opacity: 0%;
+      scale: 0 0.015;
+    }
+  }
+
+  @keyframes cyber-power-off-bloom {
+    0% {
+      filter: brightness(1);
+    }
+
+    40% {
+      filter: brightness(2);
+    }
+
+    55%,
+    100% {
+      filter: brightness(20);
+    }
+  }
+
+  .cyber-power-on,
+  .cyber-power-on:is([open], :popover-open),
+  .cyber-power-on:is(dialog:not([open], [popover]), [popover]:not([open], :popover-open)) {
+    @include cyber.when-reduced-motion {
+      animation: none;
+    }
+  }
+}

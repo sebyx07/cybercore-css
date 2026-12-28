@@ -10,7 +10,7 @@ import { ISSUES_URL, moduleSnippet, REPO_URL } from '../site';
 
 import NotFound from './NotFound';
 
-import '../styles/all-modules.scss';
+import '../styles/on-demand.scss';
 
 import type { ModuleEntry, ModuleGroup } from '../data/types';
 
@@ -237,7 +237,7 @@ function ModulePage({ group }: { group: ModuleGroup }) {
           <ul className="site-classes">
             {module.classes.map((name) => (
               <li key={name}>
-                <code>.{name}</code>
+                <RichText text={`\`.${name}\``} />
               </li>
             ))}
           </ul>

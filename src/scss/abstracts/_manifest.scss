@@ -58,7 +58,12 @@ $components: (
   "components/rating",
   "components/file",
   "components/empty",
-  "components/carousel"
+  "components/carousel",
+  "components/stat",
+  "components/gauge",
+  "components/tree",
+  "components/calendar",
+  "components/chat"
 );
 $effects: (
   "effects/noise",
@@ -72,7 +77,10 @@ $effects: (
   "effects/typing",
   "effects/hologram",
   "effects/grid-floor",
-  "effects/crt"
+  "effects/crt",
+  "effects/power-on",
+  "effects/scroll-progress",
+  "effects/warp"
 );
 
 // Later utilities win over earlier ones in the same layer.
@@ -104,6 +112,9 @@ $sass-only: (
   "effects/hologram",
   "effects/grid-floor",
   "effects/crt",
+  "effects/power-on",
+  "effects/scroll-progress",
+  "effects/warp",
   "utilities/position",
   "utilities/sizing",
   "utilities/layout",

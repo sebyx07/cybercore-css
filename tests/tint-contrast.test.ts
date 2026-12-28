@@ -2,15 +2,13 @@
 // and magenta and scarlet have none to spare. This file finds the pairings itself: for every
 // element of every component, in every state and colour modifier, it stacks the fills the CSS paints
 // behind the text and measures it in every theme, on the page and inside a card.
-import { join } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
-import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
 import { contrast, contrastOf, resolveColour, tokensFor } from './css-color';
 import { compounds, conditions, specificity, withBase } from './css-selectors';
+import { compile, compileModule, readManifest } from './sass.ts';
 
 const COMPONENTS = readManifest().modules.filter((name) => name.startsWith('components/'));
 const THEMES = ['cyan', 'magenta', 'acid', 'amber', 'violet', 'ice', 'scarlet'];
@@ -32,7 +30,7 @@ const EXEMPT = /disabled|--loading|aria-busy/;
 /** On, chosen or here: states that put a tint of the accent under text in the accent. */
 const CHOSEN = /aria-(pressed|selected|current|checked)|:checked|--(active|on)\b|row-selected/;
 
-const core = sass.compileString('@use "core";', { loadPaths: [SCSS] }).css;
+const core = compileModule('core');
 const themes = new Map(
   THEMES.map((theme) => [theme, tokensFor(core, [':root', `[data-theme=${theme}]`])])
 );
@@ -50,7 +48,7 @@ const elementOf = (simple: string[]) =>
 /** The elements of a module, by class. */
 function partsOf(module: string): Map<string, Part> {
   const parts = new Map<string, Part>();
-  const root = postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
+  const root = postcss.parse(compileModule(module));
   root.walkRules((rule) => {
     if (conditions(rule).some((name) => !name.includes('hover'))) return;
     for (const selector of rule.selectors) {
@@ -352,7 +350,7 @@ describe('text on the fills behind it', () => {
   ];
 
   it.each(nested)('%s: %s reads inside %j', (module, inner, outers) => {
-    const root = postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
+    const root = postcss.parse(compileModule(module));
     const style = (selector: string, pseudo = '') => {
       const found: Declarations = new Map();
       root.walkRules((rule) => {
@@ -402,9 +400,7 @@ describe('text on the fills behind it', () => {
   });
 
   describe('a plain link in a table', () => {
-    const css = postcss.parse(
-      sass.compileString('@use "cybercore"; @use "effects/hologram";', { loadPaths: [SCSS] }).css
-    );
+    const css = postcss.parse(compile('@use "cybercore"; @use "effects/hologram";'));
     const cell = [['table', '.cyber-table'], ['tbody'], ['tr'], ['td']];
 
     // The colour of the table and the accent of the page are chosen apart, so every link meets the

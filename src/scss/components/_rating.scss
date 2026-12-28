@@ -25,11 +25,13 @@ $rating-color: var(--rating-color, var(--color-accent));
 
     display: flex;
     flex-wrap: wrap;
+    min-width: 0; // a <fieldset> is never narrower than its longest word by default
     border: 0;
 
     &__legend {
       @include kit.label-text(kit.$text-xs, 0.1em);
 
+      max-width: 100%;
       margin-bottom: var(--space-3xs);
       color: var(--color-text-secondary);
     }

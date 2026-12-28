@@ -30,6 +30,7 @@ $switch-thumb: var(--switch-thumb, calc($switch-height - 8px));
     display: inline-flex;
     gap: var(--space-xs);
     align-items: center;
+    max-width: 100%;
     min-height: var(--switch-height);
     cursor: pointer;
     user-select: none;
@@ -82,6 +83,7 @@ $switch-thumb: var(--switch-thumb, calc($switch-height - 8px));
     }
 
     &__label {
+      min-width: 0; // a word wider than the box breaks
       font-family: var(--font-display);
       font-size: var(--text-sm);
       font-weight: 600;

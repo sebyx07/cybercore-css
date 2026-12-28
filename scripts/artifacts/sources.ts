@@ -23,20 +23,32 @@ export interface Token {
   css: string;
 }
 
-/** Compiles Sass source with `src/scss` as the load path. A warning or deprecation is an error. */
-export function compile(source: string, style: 'expanded' | 'compressed' = 'expanded'): string {
-  const logger: sass.Logger = {
+type Style = 'expanded' | 'compressed';
+
+const options = (style: Style) => ({
+  loadPaths: [SCSS],
+  style,
+  // No byte order mark in compressed files: postcss.config.js writes the few symbols as escapes.
+  charset: style === 'expanded',
+  logger: {
     warn(message, { span }) {
       throw new Error(`Sass warning in ${span?.url?.pathname ?? 'the entry'}: ${message}`);
     },
-  };
-  // No byte order mark in compressed files: postcss.config.js writes the few symbols as escapes.
-  const charset = style === 'expanded';
-  return sass.compileString(source, { loadPaths: [SCSS], style, logger, charset }).css;
-}
+  } satisfies sass.Logger,
+});
+
+/** Compiles Sass source with `src/scss` as the load path. A warning or deprecation is an error. */
+export const compileSource = (source: string, style: Style = 'expanded') =>
+  sass.compileString(source, options(style));
+
+export const compile = (source: string, style?: Style) => compileSource(source, style).css;
+
+/** Compiles the default bundle from its entry file. */
+export const compileBundle = (style: Style, sourceMap = false) =>
+  sass.compile(resolve(SCSS, 'cybercore.scss'), { ...options(style), sourceMap });
 
 /** Compiles modules, given as manifest paths (`components/buttons`), into one stylesheet. */
-export function compileModules(paths: string[], style?: 'expanded' | 'compressed'): string {
+export function compileModules(paths: string[], style?: Style): string {
   return compile(paths.map((path) => `@use "${path}";`).join('\n'), style);
 }
 

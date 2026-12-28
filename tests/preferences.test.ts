@@ -2,18 +2,15 @@
 // or with data-motion="reduce" / data-contrast="high" on an ancestor or on the element itself. This
 // file resolves the cascade of every module for all three, so a rule that stops the wrong element,
 // loses to a more specific one or misses one of the ways fails here.
-import { join } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
-import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
 import { compounds, conditions, specificity, withBase } from './css-selectors';
+import { compileModule, readManifest } from './sass.ts';
 
 const { core: CORE, modules: MODULES } = readManifest();
-const compile = (module: string) =>
-  postcss.parse(sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css);
+const compile = (module: string) => postcss.parse(compileModule(module));
 
 const ATTRIBUTE_FORM = /^:is\(\[(data-\w+=\w+)\](\[data-\w+\])?, ?\[\1\]\2 \*\)$/;
 

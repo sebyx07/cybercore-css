@@ -7,6 +7,8 @@
 //   <div class="cyber-progress__bar"></div>
 // </div>
 // Indeterminate: add `.cyber-progress--indeterminate` and omit aria-valuenow.
+// The native element needs no role and no style; without `value` it is indeterminate:
+// <progress class="cyber-progress" aria-label="Upload" value="60" max="100">60%</progress>
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -16,6 +18,11 @@
 $progress-value: var(--progress-value, 0%);
 $progress-color: var(--progress-color, var(--color-accent));
 $progress-stroke: var(--progress-stroke, 6px);
+$progress-fill: linear-gradient(
+  90deg,
+  color-mix(in srgb, $progress-color 75%, var(--cyber-void-500)),
+  $progress-color
+);
 
 @layer components {
   .cyber-progress {
@@ -36,11 +43,7 @@ $progress-stroke: var(--progress-stroke, 6px);
       max-width: 100%;
       height: 100%;
       overflow: hidden;
-      background: linear-gradient(
-        90deg,
-        color-mix(in srgb, $progress-color 75%, var(--cyber-void-500)),
-        $progress-color
-      );
+      background: $progress-fill;
       box-shadow: 0 0 kit.glow(0.75rem) color-mix(in srgb, $progress-color 70%, transparent);
       transition: width var(--duration-slow) var(--ease-cyber);
 
@@ -67,6 +70,37 @@ $progress-stroke: var(--progress-stroke, 6px);
         opacity: 80%;
         inset-block: 0;
         inset-inline-end: 0;
+      }
+    }
+
+    // Native <progress>: the browser draws the fill. One rule per pseudo-element, a
+    // browser drops the list when it does not know one in it.
+    &:is(progress) {
+      display: block;
+      width: 100%;
+      appearance: none;
+
+      &::-webkit-progress-bar {
+        background: none;
+      }
+
+      &::-webkit-progress-value {
+        background: $progress-fill;
+      }
+
+      &::-moz-progress-bar {
+        background: $progress-fill;
+      }
+
+      &:indeterminate {
+        background-image: linear-gradient($progress-color 0 0);
+        background-repeat: no-repeat;
+        background-size: 30% 100%;
+        animation: cyber-progress-sweep 1.5s steps(45) infinite alternate;
+      }
+
+      &:indeterminate::-moz-progress-bar {
+        background: none;
       }
     }
 
@@ -132,7 +166,11 @@ $progress-stroke: var(--progress-stroke, 6px);
       position: absolute;
       width: 30%;
       animation: cyber-progress-indeterminate 1.5s ease-in-out infinite;
-      inset-inline-start: 0;
+      inset: 0 auto auto 0; // the sweep is measured from the left
+
+      &:dir(rtl) {
+        animation-direction: reverse;
+      }
 
       &::after {
         display: none;
@@ -194,13 +232,14 @@ $progress-stroke: var(--progress-stroke, 6px);
       stroke-width: $progress-stroke;
     }
 
+    // In px: Firefox takes no calculated number for the offset
     &__bar {
       transition: stroke-dashoffset var(--duration-slow) var(--ease-out-expo);
       fill: none;
       filter: drop-shadow(0 0 kit.glow(4px) $progress-color);
       stroke: $progress-color;
       stroke-dasharray: 251.2;
-      stroke-dashoffset: calc(251.2 - (251.2 * var(--progress-value, 0) / 100));
+      stroke-dashoffset: calc((100 - var(--progress-value, 0)) * 2.512px);
       stroke-linecap: butt;
       stroke-width: $progress-stroke;
     }
@@ -246,6 +285,12 @@ $progress-stroke: var(--progress-stroke, 6px);
     }
   }
 
+  @keyframes cyber-progress-sweep {
+    to {
+      background-position-x: 100%;
+    }
+  }
+
   @keyframes cyber-progress-breathe {
     50% {
       opacity: 35%;
@@ -270,7 +315,22 @@ $progress-stroke: var(--progress-stroke, 6px);
     }
   }
 
+  progress.cyber-progress:indeterminate {
+    @include cyber.when-reduced-motion {
+      background-size: 100% 100%;
+      animation: cyber-progress-breathe 1.6s ease-in-out infinite;
+    }
+  }
+
   @media (forced-colors: active) {
+    progress.cyber-progress {
+      --progress-color: Highlight;
+
+      border-color: CanvasText;
+      background-color: Canvas;
+      forced-color-adjust: none;
+    }
+
     .cyber-progress__bar,
     .cyber-progress__segment--active {
       background: Highlight;

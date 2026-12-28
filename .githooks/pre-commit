@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Formats the staged files, stages the result, and lints them: under two seconds. Files with
+# unstaged changes too are named, not touched (exit 2). The rest of the gate runs before a push.
+# ACTIVATE IT (once, per clone, with the pre-push gate): git config core.hooksPath .githooks
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bun fmt --no-script --staged
+bun lint --no-script --staged

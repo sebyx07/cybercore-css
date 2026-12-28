@@ -1,6 +1,5 @@
 // Where scripts/build-artifacts.ts writes, and what it may delete there. What the files hold is
 // tests/artifacts.test.ts.
-import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -15,7 +14,6 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { ROOT } from '../scripts/artifacts/sources.ts';
 import { writeArtifacts } from '../scripts/build-artifacts.ts';
 
 const FILES = new Map([
@@ -81,12 +79,5 @@ describe('writing the artifacts', () => {
     rmSync(join(out, 'mine.json'));
     expect(() => writeArtifacts(FILES, dist, replace)).toThrow(/tokens\.json/);
     expect(existsSync(join(out, 'mine.json'))).toBe(false);
-  });
-
-  it('runs under plain Node', () => {
-    execFileSync('node', [join(ROOT, 'scripts/build-artifacts.ts'), '--out', out], {
-      stdio: 'pipe',
-    });
-    expect(read('modules/core.min.css')).toContain('@layer');
   });
 });

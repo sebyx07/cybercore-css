@@ -1,26 +1,16 @@
 // What postcss.config.js does to the minified build beyond cssnano: the browser list it prefixes
 // for, and the two rewrites of its own, which must not change what a browser computes.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import postcss from 'postcss';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildCss, outputDir } from './build-css';
+import { minify } from '../scripts/artifacts/css.ts';
 
-const OUT = outputDir();
 const CONFIG = pathToFileURL(join(__dirname, '../postcss.config.js')).href;
-
-/** Runs a snippet through the production PostCSS configuration. */
-function optimize(name: string, css: string): string {
-  const dir = join(OUT, name);
-  mkdirSync(dir);
-  writeFileSync(join(dir, 'cybercore.min.css'), css);
-  buildCss(dir, 'optimize');
-  return readFileSync(join(dir, 'cybercore.min.css'), 'utf8').trim();
-}
 
 describe('browser targets', () => {
   it('are the versions the README promises', async () => {
@@ -38,9 +28,8 @@ describe('browser targets', () => {
     expect([...BROWSERS].sort()).toEqual(promised.sort());
   });
 
-  it('get the prefixes they need, and no others', () => {
-    const css = optimize(
-      'prefixes',
+  it('get the prefixes they need, and no others', async () => {
+    const css = await minify(
       '.a { backdrop-filter: blur(2px); mask: none; user-select: none; tab-size: 2; object-fit: cover; }'
     );
     // Safari before 18, Chrome before 120, every Safari
@@ -51,52 +40,50 @@ describe('browser targets', () => {
   });
 });
 
-describe('the artifact build', () => {
-  it('minifies, also when the configuration was loaded for development before', () => {
+describe('the environment', () => {
+  // Both once changed what a machine built: the mode, when the configuration was loaded before, and
+  // a browser list, which every tool that reads browserslist obeys.
+  it('changes nothing: not a development mode, not a browser list', () => {
     const url = (path: string) => JSON.stringify(pathToFileURL(join(__dirname, '..', path)).href);
     const script = `
       await import(${url('postcss.config.js')});
-      const { buildCss } = await import(${url('scripts/artifacts/css.ts')});
-      const files = await buildCss({ core: ['core/layers'], modules: ['components/breadcrumb'], sassOnly: [] });
-      process.stdout.write(files.get('modules/components/breadcrumb.min.css'));`;
+      const { minify } = await import(${url('scripts/artifacts/css.ts')});
+      process.stdout.write(await minify('.a { user-select: none; color: #ffffff; }'));`;
     const css = execFileSync('node', ['--input-type=module', '-e', script], {
       encoding: 'utf8',
-      env: { ...process.env, NODE_ENV: 'development' },
+      env: { ...process.env, NODE_ENV: 'development', BROWSERSLIST: 'Firefox 130' },
     });
-    expect(css).toContain('--breadcrumb-accent:var(');
+    expect(css).toBe('.a{-webkit-user-select:none;user-select:none;color:#fff}');
   });
 });
 
 describe('cascade layers', () => {
-  it('joins neighbouring blocks of one layer and keeps the rule order', () => {
+  it('joins neighbouring blocks of one layer and keeps the rule order', async () => {
     expect(
-      optimize(
-        'layers',
+      await minify(
         '@layer a, b; @layer a { .x { color: red; } } @layer a { .y { color: blue; } .x { color: tan; } }'
       )
     ).toBe('@layer a, b;@layer a{.x{color:red}.y{color:blue}.x{color:tan}}');
   });
 
-  it('never moves a block across another layer or an unlayered rule', () => {
+  it('never moves a block across another layer or an unlayered rule', async () => {
     const css =
       '@layer a{.x{color:red}}@layer b{.x{color:blue}}@layer a{.x{color:tan}}.x{top:0}@layer a{.y{color:red}}';
-    expect(optimize('interleaved', css)).toBe(css);
+    expect(await minify(css)).toBe(css);
   });
 
-  it('keeps layers without a name apart: each one is a layer of its own', () => {
+  it('keeps layers without a name apart: each one is a layer of its own', async () => {
     const css = '@layer{.x.y{color:red}}@layer{.x{color:blue}}';
-    expect(optimize('anonymous', css)).toBe(css);
+    expect(await minify(css)).toBe(css);
   });
 });
 
 describe('spellings cssnano leaves', () => {
-  it('get their short form, which means the same', () => {
-    const css = optimize(
-      'spellings',
-      `.a { width: calc(2px * var(--x)); transition: color var(--t) ease, top 1s ease-in; }
+  it('get their short form, which means the same', async () => {
+    const css =
+      await minify(`.a { width: calc(2px * var(--x)); transition: color var(--t) ease, top 1s ease-in; }
        .b { background: transparent; }
-       .d::after { content: "2 * 2"; } .e { transition: ease var(--t); }`
-    );
+       .d::after { content: "2 * 2"; } .e { transition: ease var(--t); }`);
     expect(css).toContain('.a{width:calc(2px*var(--x));transition:color var(--t),top 1s ease-in}');
     expect(css).toContain('.b{background:none}');
     expect(css).toContain('content:"2 * 2"');
@@ -107,26 +94,24 @@ describe('the default in a var()', () => {
   const uses =
     '@layer c { .x { z-index: var(--z, 5); color: var(--c, var(--d)); top: var(--own, 1px); } }';
 
-  it('goes where the same sheet holds the token: it could never be used', () => {
-    expect(
-      optimize('defaults', `@layer t { :root, [data-t] { --z: 7; --c: red; } } ${uses}`)
-    ).toContain('.x{z-index:var(--z);color:var(--c,var(--d));top:var(--own,1px)}');
+  it('goes where the same sheet holds the token: it could never be used', async () => {
+    expect(await minify(`@layer t { :root, [data-t] { --z: 7; --c: red; } } ${uses}`)).toContain(
+      '.x{z-index:var(--z);color:var(--c,var(--d));top:var(--own,1px)}'
+    );
   });
 
-  it('stays in the sheet of one module, which may be loaded without the tokens', () => {
-    expect(optimize('defaults-alone', uses)).toContain('z-index:var(--z,5)');
+  it('stays in the sheet of one module, which may be loaded without the tokens', async () => {
+    expect(await minify(uses)).toContain('z-index:var(--z,5)');
     const sometimes = '@layer t { @media print { :root { --z: 7; } } .y { --z: 7; } }';
-    expect(optimize('defaults-print', `${sometimes} ${uses}`)).toContain('z-index:var(--z,5)');
+    expect(await minify(`${sometimes} ${uses}`)).toContain('z-index:var(--z,5)');
   });
 });
 
 describe('custom property values', () => {
   let values: Map<string, string>;
 
-  beforeAll(() => {
-    const css = optimize(
-      'values',
-      `:root {
+  beforeAll(async () => {
+    const css = await minify(`:root {
         --mix: color-mix(in oklab, var(--b) 20%, #fff);
         --fluid: clamp(0.25rem, 0.23rem + 0.09vw, 10.05rem);
         --minus: calc(100% - 0.5px);
@@ -144,8 +129,7 @@ describe('custom property values', () => {
         --hex-comma: \\42  , C;
         --escaped: a\\,  b;
         --empty: ;
-      }`
-    );
+      }`);
     values = new Map();
     postcss.parse(css).walkDecls((decl) => void values.set(decl.prop, decl.value));
   });

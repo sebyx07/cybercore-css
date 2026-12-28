@@ -1,5 +1,8 @@
-// The generated files in dist/ (scripts/build-artifacts.ts), built in memory. Whether they work
-// from an installed package is scripts/check-package.ts.
+// The files scripts/build-artifacts.ts writes to dist/, as its command line writes them, under plain
+// Node. Whether they work from an installed package is scripts/check-package.ts.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
 import postcss from 'postcss';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -13,8 +16,9 @@ import {
 } from '../scripts/artifacts/sources.ts';
 import { describe as describeToken, designTokens, EXTENSION } from '../scripts/artifacts/tokens.ts';
 import { ATTRIBUTES } from '../scripts/artifacts/vscode.ts';
-import { buildArtifacts } from '../scripts/build-artifacts.ts';
 import { icons } from '../src/icons';
+import { outputDir, runScript } from './build-css.ts';
+import { compileModule } from './sass.ts';
 
 interface JsonToken {
   $type: string;
@@ -29,8 +33,15 @@ let tokenNames: string[];
 const file = (path: string) => files.get(path) ?? expect.fail(`${path} is not built`);
 const json = <T>(path: string) => JSON.parse(file(path)) as T;
 
-beforeAll(async () => {
-  files = await buildArtifacts();
+beforeAll(() => {
+  const out = outputDir();
+  const { status, stderr } = runScript('build-artifacts.ts', ['--out', out]);
+  expect(status, stderr).toBe(0);
+  files = new Map(
+    readdirSync(out, { recursive: true, encoding: 'utf8' })
+      .filter((path) => statSync(join(out, path)).isFile())
+      .map((path) => [path, readFileSync(join(out, path), 'utf8')])
+  );
   manifest = readManifest();
   tokenNames = tokensOf(compileModules(manifest.core)).map(({ name }) => name);
 });
@@ -71,7 +82,9 @@ describe('per-module CSS', () => {
 
   it('has core and one file per module, each opening with the layer order', () => {
     const built = [...files.keys()].filter((path) => path.startsWith('modules/'));
-    expect(built).toEqual(['modules/core.min.css', ...manifest.modules.map(modulePath)]);
+    expect(built.sort()).toEqual(
+      ['modules/core.min.css', ...manifest.modules.map(modulePath)].sort()
+    );
     for (const path of built) {
       const first = postcss.parse(file(path)).first as postcss.AtRule;
       expect(`@${first.name} ${first.params}`, path).toBe(
@@ -214,7 +227,7 @@ describe('type unions', () => {
   };
 
   it('name every class, split by whether the default bundle has it', () => {
-    const bundled = classesOf(compileModules(['cybercore']));
+    const bundled = classesOf(compileModule('cybercore'));
     const all = classesOf(file('cybercore.full.min.css'));
     expect(members('classes.d.ts', 'CyberBundleClass')).toEqual(bundled);
     expect(members('classes.d.ts', 'CyberExtraClass')).toEqual(
@@ -246,7 +259,7 @@ describe('the component properties in llms.txt', () => {
     const tokens = new Set(tokenNames);
     const missing: string[] = [];
     for (const path of manifest.modules) {
-      const css = compileModules([path]);
+      const css = compileModule(path);
       const listed = componentPropertiesOf(css, tokens);
       expect(listed.filter((name) => tokens.has(name))).toEqual([]);
       for (const [, name = ''] of css.matchAll(/var\((--[\w-]+)/g)) {

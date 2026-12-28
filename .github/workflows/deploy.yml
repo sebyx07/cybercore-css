@@ -1,18 +1,14 @@
 name: Deploy demo
 
-# Builds the demo site (and the framework CSS it uses) and deploys it to GitHub Pages on every push to
-# main that touches it. Pull requests do not run this: ci.yml already builds the demo there
-# (the build shard), so a second build here would grade nothing new. The site shows the
-# package version, so package.json counts as a demo input.
+# Builds the framework CSS and the demo site and deploys them to GitHub Pages on every push to main.
+# No `paths` filter: the site is built from src/, demo/, examples/, scripts/ and more, and a list of
+# them went stale (a changed page template was never deployed). Pull requests do not run this: ci.yml
+# already builds the demo there (the build shard), so a second build here would grade nothing new.
+# The site tells people to copy a version and its hash (demo/src/data/cdn.json): a push whose version
+# npm does not have yet is not deployed. release.yml starts this workflow when npm has it.
 on:
   push:
     branches: [main]
-    paths:
-      - 'demo/**'
-      - 'src/**'
-      - 'package.json'
-      - 'bun.lock'
-      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -24,8 +20,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  npm:
+    name: Does npm have the version?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      published: ${{ steps.npm.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: npm
+        run: node scripts/check-cdn.ts --published >> "$GITHUB_OUTPUT"
+
   build:
     name: Build demo
+    needs: npm
+    if: needs.npm.outputs.published == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

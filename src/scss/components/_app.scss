@@ -144,6 +144,7 @@ $app-sidebar: var(--app-sidebar, 16rem);
       font-size: kit.$text-xs;
       color: var(--color-text-secondary);
       background: var(--color-bg-secondary);
+      overflow-wrap: anywhere;
     }
   }
 

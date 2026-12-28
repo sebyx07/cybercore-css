@@ -19,7 +19,7 @@ const GROUP_DESCRIPTION: Record<ModuleGroup, string> = {
   components:
     'Every Cybercore CSS component with live examples, copy-ready markup, states and accessibility guidance.',
   effects:
-    'Glitch text, neon borders, scanlines, noise and datastream overlays. Pure CSS, all honouring reduced motion.',
+    'Glitch text, neon borders, scanlines, page transitions, power-on and scroll effects. Pure CSS, all honouring reduced motion.',
   utilities:
     'Utility classes for layout, spacing, text, colour and motion, built on the same tokens as the components.',
 };
@@ -54,7 +54,7 @@ export const STATIC_ROUTES: RouteMeta[] = [
     path: '/templates',
     title: `Templates | ${SITE_NAME}`,
     description:
-      'Complete cyberpunk pages in plain HTML: ops dashboard, sign-in, landing page, console and settings. Copy the file and ship it.',
+      'Complete cyberpunk pages in plain HTML: ops dashboard, comms, sign-in, landing page, console and settings. Copy the file and ship it.',
   },
   ...TEMPLATE_LIST.map((template) => ({
     path: `/templates/${template.slug}`,

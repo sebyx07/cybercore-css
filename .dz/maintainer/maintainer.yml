@@ -139,20 +139,22 @@ review:
         icon export is breaking.
     - path: "demo/**"
       instructions: >-
-        The demo is the documentation site, deployed to GitHub Pages under /cybercore-css/ with
-        hash routing. It consumes the framework's classes as a user would: flag demo-only CSS
+        The demo is the documentation site, deployed to GitHub Pages under /cybercore-css/, one
+        HTML file per route. It consumes the framework's classes as a user would: flag demo-only CSS
         that papers over a framework bug. Every example must be copy-pasteable HTML that works
         without the demo's React code. Check keyboard access and alt text.
     - path: "package.json"
       instructions: >-
         files, exports, main, style and sass are what npm users and CDNs resolve: a removed or
         renamed entry is breaking. A new dependency must be a devDependency (the package has no
-        runtime dependencies). A version change is a release: it belongs in a release PR that
-        also moves CHANGELOG's Unreleased section, and in nothing else.
+        runtime dependencies). A version change is a release: it belongs in a release PR,
+        which holds what bin/release writes and nothing else.
     - path: ".github/workflows/**"
       instructions: >-
         release.yml must publish only when package.json's version changed on main, only after
-        the gate passed, through npm trusted publishing (id-token: write, no NPM_TOKEN). Actions
+        the gate passed and check:cdn found the hash in demo/src/data/cdn.json right, through npm
+        trusted publishing (id-token: write, no NPM_TOKEN). deploy.yml must not deploy a version
+        that npm does not have. Actions
         stay pinned to a commit SHA, permissions stay minimal, no pull_request_target, no
         auto-merge workflow. ci.yml must keep running every shard of bin/check and keep the aggregate CI OK job.
 
@@ -233,9 +235,9 @@ branches:
 scout:
   survey: broken_only
 
-# devops: off (owner, 2026-11-26): dependency advisories arrive through Dependabot instead of one
-# pull request per advisory (.github/dependabot.yml: version updates weekly, security updates
-# grouped into one pull request per ecosystem).
+# devops: off (owner, 2026-11-26): no pull request per dependency advisory. `bun audit` is a step of
+# bin/check, so an advisory turns the next pull request or push to main red and `bun audit fix`
+# writes the update. (GitHub has no Dependabot security updates for bun, only version updates.)
 devops:
   watch: off
 

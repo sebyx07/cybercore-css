@@ -102,6 +102,8 @@ Utilities read the design tokens, so load the framework, or at least its core, f
 - `cyber-col-span-3` - grid-column: span 3
 - `cyber-col-span-full` - grid-column: 1 / -1
 
+In a grid above that is about as wide as the screen, an item that spans 2 or 3 columns takes the whole row where there are fewer, and so does one that spans 3 in `cyber-grid--2`. The rules go by the width of the screen, not of the grid: in a sidebar or another narrow box use `cyber-col-span-full` instead, or the grid adds a thin column for the item.
+
 ---
 
 ## Spacing
@@ -728,6 +730,8 @@ Utilities read the design tokens, so load the framework, or at least its core, f
 - `cyber-z-popover` - z-index: 1060
 - `cyber-z-tooltip` - z-index: 1070
 
+A sticky header with `cyber-z-sticky` (1020) is above the class form of the modal, `cyber-modal` (`--z-modal`, 1000): use the native `<dialog class="cyber-dialog">`, which opens above everything, or give the header `z-index: var(--z-sticky)` instead.
+
 ### Object Fit
 
 - `cyber-object-contain` - object-fit: contain
@@ -917,11 +921,11 @@ Utilities read the design tokens, so load the framework, or at least its core, f
 ## Accessibility
 
 - `cyber-sr-only` - visually hidden, accessible to screen readers
-- `cyber-sr-only-focusable` - hidden until focused (for skip links)
-- `cyber-not-sr` - hidden from screen readers (speak: none)
+- `cyber-sr-only-focusable` - next to `cyber-sr-only`: shown while focused, in its own style (for skip links)
+- `cyber-not-sr` - speak: none, which browsers ignore. To hide something from screen readers, put `aria-hidden="true"` on it
 - `cyber-focus-visible` - outline on keyboard focus only
 - `cyber-motion-safe` - disable animations when reduced motion preferred
-- `cyber-motion-reduce` - disable animations when motion is acceptable
+- `cyber-motion-reduce` - animate only when reduced motion is preferred
 
 ---
 

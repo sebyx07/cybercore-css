@@ -3,21 +3,17 @@
 // var(--transition-base)`, a time and an easing, left .cyber-transition without any transition.
 // This file puts every value a custom property can have into every declaration that reads it and
 // lets Stylelint judge the result against the CSS grammar.
-import { join } from 'node:path';
 
 import postcss from 'postcss';
-import * as sass from 'sass';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 
-import { readManifest, SCSS } from '../scripts/artifacts/sources.ts';
+import { compileModule, readManifest } from './sass.ts';
 
 const css = [
-  sass.compile(join(SCSS, 'cybercore.scss')).css,
+  compileModule('cybercore'),
   // Modules the bundle leaves out
-  ...readManifest().modules.map(
-    (module) => sass.compile(join(SCSS, module.replace('/', '/_') + '.scss')).css
-  ),
+  ...readManifest().modules.map(compileModule),
 ].join('\n');
 
 /** Every value each custom property is given, anywhere. */

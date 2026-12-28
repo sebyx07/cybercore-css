@@ -35,6 +35,10 @@ $command-accent: var(--command-accent, var(--color-accent));
 
     font-size: var(--text-sm);
 
+    &:dir(rtl) {
+      --command-from: -90deg;
+    }
+
     // Opens high, so the list grows down without moving the search row.
     // The element in the selector outranks `cyber-dialog` in any load order.
     &:is(dialog) {
@@ -130,7 +134,7 @@ $command-accent: var(--command-accent, var(--color-accent));
       &[aria-selected="true"] {
         color: var(--color-text-primary);
         background: linear-gradient(
-          90deg,
+          var(--command-from, 90deg),
           color-mix(in srgb, $command-accent 22%, transparent),
           color-mix(in srgb, $command-accent 6%, transparent)
         );
@@ -143,6 +147,10 @@ $command-accent: var(--command-accent, var(--color-accent));
           position: absolute;
           color: $command-accent;
           inset-inline-end: var(--space-2xs);
+        }
+
+        &:dir(rtl)::after {
+          transform: scaleX(-1);
         }
       }
 

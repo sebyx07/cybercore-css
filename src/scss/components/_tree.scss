@@ -1,0 +1,225 @@
+// ============================================================
+// Tree Component
+// Files, networks, org charts: nested lists, branches on native <details>.
+// <ul class="cyber-tree" role="list" aria-label="Relay 04">
+//   <li><details open>
+//     <summary class="cyber-tree__row"><svg …></svg> <span class="cyber-tree__label">logs</span></summary>
+//     <ul role="list">
+//       <li><a class="cyber-tree__row" href="/logs/ice" aria-current="page">
+//         <svg …></svg> <span class="cyber-tree__label">ice.log</span>
+//         <span class="cyber-tree__meta">12 KB</span></a></li>
+//     </ul>
+//   </details></li>
+// </ul>
+// The row class goes on what acts: <summary>, <a>, <button>, or a <span> when
+// nothing does. `aria-current` lights the row and the whole trace that leads to
+// it. Not `role="tree"`: that promises arrow keys, which need a script.
+// ============================================================
+
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$tree-color: var(--tree-color, var(--color-accent));
+$tree-current: '[aria-current]:not([aria-current="false"], [aria-current=""])';
+
+@layer components {
+  .cyber-tree {
+    --tree-color: var(--color-accent);
+    --tree-trace: var(--cyber-chrome-600);
+    --tree-indent: min(1.5rem, 8vw); // with large text on a phone, room for the names
+    --tree-row: 2rem;
+
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.4em; // a length: small text in a row keeps the line of the row
+    color: var(--color-text-secondary);
+
+    &,
+    ul {
+      list-style: none;
+    }
+
+    ul {
+      padding-inline-start: var(--tree-indent);
+    }
+
+    // Traces are borders, which forced colours keep. ::before runs past an item
+    // to the next one, ::after turns off to the row.
+    ul > li {
+      position: relative;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        pointer-events: none;
+        border-inline-start: 1px solid var(--tree-trace);
+        inset-inline-start: calc(var(--tree-indent) * -0.5);
+      }
+
+      &::before {
+        bottom: 0;
+      }
+
+      &::after {
+        width: calc(var(--tree-indent) * 0.5);
+        height: calc(var(--tree-row) / 2);
+        border-bottom: 1px solid var(--tree-trace);
+        border-end-start-radius: 0.375rem;
+      }
+
+      &:last-child::before {
+        display: none;
+      }
+
+      // The way from the root to the current row
+      &:has(#{$tree-current})::after,
+      &:has(~ li #{$tree-current})::before {
+        z-index: 1;
+        border-color: $tree-color;
+        filter: drop-shadow(0 0 kit.glow(3px) $tree-color);
+      }
+    }
+
+    &__row {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-2xs);
+      align-items: start;
+      width: 100%;
+      padding: calc((var(--tree-row, 2rem) - 1.4em) / 2) var(--space-2xs);
+      border: 0;
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+      color: inherit;
+      background: none;
+      transition:
+        color var(--duration-fast) ease,
+        background-color var(--duration-fast) ease;
+      list-style: none;
+
+      &:is(a, button, summary) {
+        cursor: pointer;
+
+        @include kit.hover {
+          color: var(--color-text-primary);
+          background-color: color-mix(in srgb, $tree-color 8%, transparent);
+        }
+      }
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      // Where a trace ends: a pad, or the chevron of a branch. Centred on the
+      // first line, like the icon: a long name wraps under it.
+      &::before {
+        content: "";
+        flex: none;
+        width: 0.375rem;
+        height: 0.375rem;
+        margin: calc(0.7em - 0.1875rem) 0.125rem;
+        border: 1px solid var(--cyber-chrome-400);
+      }
+
+      &:is(summary)::before {
+        @include kit.mask-icon(kit.$icon-chevron, 0.625rem);
+
+        margin: calc(0.7em - 0.3125rem) 0;
+        border: 0;
+        transition: rotate var(--duration-fast) ease;
+      }
+
+      &:is(summary):dir(rtl)::before {
+        rotate: 180deg;
+      }
+
+      &:focus-visible {
+        @include kit.focus-ring($tree-color, -2px);
+
+        color: var(--color-text-primary);
+      }
+
+      &#{$tree-current} {
+        color: $tree-color;
+        background: linear-gradient(
+          var(--tree-corner, -45deg),
+          transparent kit.cut(0.4rem),
+          kit.tint($tree-color, 12%) 0
+        );
+
+        &:dir(rtl) {
+          --tree-corner: 45deg;
+        }
+
+        &::before {
+          border: 0.1875rem solid $tree-color;
+        }
+      }
+
+      > svg {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        margin-block-end: -0.125rem; // a row is as high as its text
+        translate: 0 calc(0.7em - 50%);
+      }
+    }
+
+    [open] > &__row:is(summary)::before {
+      rotate: 90deg;
+    }
+
+    // Below the icon only when its longest word does not fit beside it
+    &__label {
+      flex: 1 1 min-content;
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+
+    // Size, state, count at the end of a row, or below the name where it is narrow
+    &__meta {
+      flex: none;
+      max-width: 100%;
+      font-size: kit.$text-xs;
+      color: var(--color-text-secondary);
+      margin-inline-start: auto;
+    }
+
+    &--sm {
+      --tree-row: 1.5rem;
+      --tree-indent: 1.25rem;
+
+      font-size: kit.$text-xs;
+    }
+
+    &--lg {
+      --tree-row: 2.75rem;
+      --tree-indent: 1.75rem;
+
+      font-size: var(--text-base);
+    }
+
+    &--magenta {
+      --tree-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --tree-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --tree-color: var(--cyber-green-500);
+    }
+  }
+
+  // The lit plate is a gradient, which forced colours drop
+  @media (forced-colors: active) {
+    .cyber-tree__row#{$tree-current} {
+      border-inline-start: 4px solid Highlight;
+    }
+  }
+}

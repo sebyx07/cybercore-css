@@ -115,13 +115,24 @@ function GettingStarted() {
         </p>
       </section>
 
+      <section className="site-section" id="agents" aria-labelledby="agents-title">
+        <h2 className="site-section__title" id="agents-title">
+          For coding agents
+        </h2>
+        <p>
+          Give your agent <a href={`${import.meta.env.BASE_URL}llms-full.txt`}>llms-full.txt</a>:
+          the rules, the markup of every component, all classes and tokens in one file. The shorter{' '}
+          <a href={`${import.meta.env.BASE_URL}llms.txt`}>llms.txt</a> is an index of this site.
+        </p>
+      </section>
+
       <section className="site-section" id="next" aria-labelledby="next-title">
         <h2 className="site-section__title" id="next-title">
           Where to go next
         </h2>
         <ul className="site-list">
           <li>
-            <Link to="/templates">Templates</Link>: five complete pages to start from.
+            <Link to="/templates">Templates</Link>: complete pages to start from.
           </li>
           <li>
             <Link to="/theme-builder">Theme builder</Link>: tune a theme, check its contrast, copy

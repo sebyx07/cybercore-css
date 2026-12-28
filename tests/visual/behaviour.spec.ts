@@ -414,7 +414,17 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
     if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
     const copied: string[] = [];
     await page.exposeBinding('tell', (_, text: string) => copied.push(text));
+    // "Copied" stands for two seconds, and a busy machine can be blocked for longer: the page
+    // reports what a button says, or the test could look before and after.
+    const said: string[] = [];
+    await page.exposeBinding('say', (_, text: string) => said.push(text));
     await page.addInitScript(() => {
+      const { say } = window as unknown as { say: (text: string) => Promise<void> };
+      new MutationObserver((changes) => {
+        for (const { target } of changes) {
+          if (target instanceof HTMLElement) void say(`${target.ariaLabel}: ${target.textContent}`);
+        }
+      }).observe(document, { subtree: true, attributeFilter: ['data-state'] });
       const write = navigator.clipboard.writeText.bind(navigator.clipboard);
       navigator.clipboard.writeText = async (text) => {
         await write(text);
@@ -432,8 +442,10 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
     await expect(buttons.first()).toBeVisible();
     for (const button of await buttons.all()) {
       await expect(button).toBeEnabled();
+      said.length = 0;
       await button.click();
-      await expect(button).toHaveText('Copied');
+      const label = await button.getAttribute('aria-label');
+      await expect.poll(() => said).toContain(`${label}: Copied`);
       // A template's button stands alone: it copies the whole page of that template.
       const shown = await button.evaluate(
         (element) => element.closest('.site-code')?.querySelector('pre')?.textContent
@@ -720,6 +732,221 @@ test.describe('scripts of the examples', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toBeFocused();
     await expect(page.locator('#example-nav-menu')).toBeHidden();
+  });
+});
+
+// What the framework promises to do by itself, on the examples of its own pages.
+test.describe('components without a script', () => {
+  /** The live preview of one example. */
+  async function example(page: Page, route: string, id: string) {
+    await page.goto(`./${route}`);
+    const preview = page.locator(`#${id} .site-example__preview`);
+    await preview.scrollIntoViewIfNeeded();
+    return preview;
+  }
+
+  test('calendar: a click picks one day, two make a period', async ({ page }) => {
+    const month = await example(page, 'components/calendar', 'picker');
+    const day = (name: string) => month.getByRole('radio', { name });
+    await day('Wednesday 17 November 2077').click();
+    await expect(day('Wednesday 17 November 2077')).toBeChecked();
+    await expect(month.locator(':checked')).toHaveCount(1);
+    await page.keyboard.press('ArrowRight');
+    await expect(day('Thursday 18 November 2077')).toBeChecked();
+
+    const period = await example(page, 'components/calendar', 'range');
+    const filled = () =>
+      period.locator('td').evaluateAll((cells) => {
+        const fill = (cell: Element) => getComputedStyle(cell).backgroundColor;
+        const none = cells[0] && fill(cells[0]);
+        return cells.filter((cell) => fill(cell) !== none).map((cell) => cell.textContent?.trim());
+      });
+    // The 10th and the 24th are checked: a period over three rows, one of them whole
+    const between = Array.from({ length: 13 }, (_, i) => String(11 + i));
+    await expect.poll(filled).toEqual(between);
+    await period.getByRole('checkbox', { name: 'Wednesday 24 November 2077' }).click();
+    await period.getByRole('checkbox', { name: 'Tuesday 16 November 2077' }).click();
+    await expect.poll(filled).toEqual(['11', '12', '13', '14', '15']);
+  });
+
+  test('chat: the log opens at its end and stays there', async ({ page }) => {
+    const chat = await example(page, 'components/chat', 'channel');
+    const log = chat.getByRole('log');
+    const messages = log.getByRole('listitem');
+    await chat
+      .locator('.cyber-chat')
+      .evaluate((element) => element.style.setProperty('--chat-height', '12rem'));
+    await expect(messages.last()).toBeInViewport({ ratio: 1 });
+    const fromEnd = () =>
+      log.evaluate((element) => {
+        const last = element.querySelector('li:last-child')?.getBoundingClientRect();
+        return Math.abs(element.getBoundingClientRect().bottom - (last?.bottom ?? 0));
+      });
+    const before = await fromEnd();
+    await log.locator('ol').evaluate((list) => {
+      for (let one = 0; one < 8; one += 1) {
+        list.append(list.querySelector('.cyber-chat__message')?.cloneNode(true) ?? '');
+      }
+    });
+    await expect.poll(fromEnd).toBeCloseTo(before, 0);
+    // And the first message can still be read
+    await messages.first().scrollIntoViewIfNeeded();
+    await expect(messages.first()).toBeInViewport({ ratio: 1 });
+  });
+
+  test('tree and table: a branch and a row open', async ({ page }) => {
+    const tree = await example(page, 'components/tree', 'files');
+    const branch = tree
+      .locator('details', { has: page.getByText('daemons', { exact: true }) })
+      .last();
+    const leaf = branch.locator('li').first();
+    await expect(leaf).toBeHidden();
+    await branch.locator('summary').first().click();
+    await expect(leaf).toBeVisible();
+
+    const table = await example(page, 'components/tables', 'rows');
+    const details = table.locator('.cyber-table__detail');
+    await expect(details.nth(0)).toBeVisible();
+    await expect(details.nth(1)).toBeHidden();
+    await table.locator('.cyber-table__toggle summary').nth(1).press('Enter');
+    await expect(details.nth(1)).toBeVisible();
+    await table.locator('.cyber-table__toggle summary').nth(0).press('Enter');
+    await expect(details.nth(0)).toBeHidden();
+  });
+
+  for (const { variant, column } of [
+    { variant: 'sticky', column: 0 },
+    { variant: 'pinned', column: 1 },
+  ]) {
+    test(`table --${variant}: focus never hides under the cells that stay`, async ({
+      page,
+      browserName,
+    }) => {
+      const preview = await edit(page, 'components/tables');
+      const cells = (row: number) =>
+        [0, 1, 2, 3, 4, 5].map((cell) => `<td><button>${row}.${cell}</button></td>`).join('');
+      await page.getByLabel('Edit HTML').fill(
+        `<div class="cyber-table-wrapper" style="--table-height: 12rem; width: 18rem">
+          <table class="cyber-table cyber-table--${variant}"><thead><tr>${'<th>Head</th>'.repeat(6)}</tr></thead>
+          <tbody>${[0, 1, 2, 3, 4, 5, 6, 7].map((row) => `<tr>${cells(row)}</tr>`).join('')}</tbody></table>
+        </div>`
+      );
+      const button = (name: string) => preview.getByRole('button', { name, exact: true });
+      await button('7.5').focus();
+      const hidden: string[] = [];
+      // Backwards, from the last row and the last column to the first
+      for (let step = 7 * 6 + 4; step >= 0; step -= 1) {
+        await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+        await expect(button(`${Math.floor(step / 6)}.${step % 6}`)).toBeFocused();
+        const covered = await preview.locator(':focus').evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          const seen = [0.1, 0.5, 0.9].some((x) =>
+            [0.1, 0.5, 0.9].some(
+              (y) => document.elementFromPoint(left + width * x, top + height * y) === element
+            )
+          );
+          return seen ? '' : element.textContent;
+        });
+        if (covered && Number(covered.split('.')[1]) >= column) hidden.push(covered);
+      }
+      expect(hidden).toEqual([]);
+    });
+  }
+
+  test('tabs: radio buttons change the panel', async ({ page }) => {
+    const tabs = await example(page, 'components/tabs', 'radio');
+    const panels = tabs.locator('.cyber-tabs__panel');
+    const visible = () => panels.evaluateAll((all) => all.map((panel) => panel.checkVisibility()));
+    await expect.poll(visible).toEqual([true, false, false]);
+    await tabs.locator('.cyber-tab').nth(2).click();
+    await expect.poll(visible).toEqual([false, false, true]);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(visible).toEqual([false, true, false]);
+    await expect(tabs.getByRole('radio').nth(1)).toBeFocused();
+  });
+
+  test('nav: the popover menu hangs under the bar and gives the focus back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 300 });
+    const preview = await example(page, 'components/nav', 'bar');
+    const bar = preview.locator('.cyber-nav');
+    const menu = preview.locator('.cyber-nav__menu');
+    const toggle = bar.locator('.cyber-nav__toggle');
+    await expect(menu).toBeHidden();
+    await toggle.press('Enter');
+    await expect(menu).toBeVisible();
+    const gap = async () => {
+      const [above, below] = [await bar.boundingBox(), await menu.boundingBox()];
+      return Math.round((below?.y ?? 0) - (above?.y ?? 0) - (above?.height ?? 0));
+    };
+    await expect.poll(gap).toBe(0);
+    // It scrolls inside the screen, or its last links would be out of reach
+    const end = await menu.evaluate((box) => box.getBoundingClientRect().bottom);
+    expect(end).toBeLessThanOrEqual(300);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
+  test('select: the styled list opens, and a click chooses', async ({ page }) => {
+    const field = await example(page, 'components/inputs', 'picker');
+    const select = field.getByRole('combobox');
+    await expect(select).toHaveValue('11');
+    await select.click();
+    const option = field.getByRole('option', { name: /Relay 04/ });
+    await expect(option).toBeVisible();
+    await option.click();
+    await expect(select).toHaveValue('4');
+    await expect(option).toBeHidden();
+  });
+
+  test('range: the track is filled up to the thumb', async ({ page }) => {
+    const field = await example(page, 'components/inputs', 'range');
+    const slider = field.getByRole('slider').first();
+    await slider.focus();
+    const box = await slider.boundingBox();
+    if (!box) throw new Error('the slider has no box');
+    const sample = async (x: number, y: number) =>
+      (await page.screenshot({ clip: { x, y, width: 4, height: 2 } })).toString('base64');
+    // At a tenth of its width and at nine tenths
+    const track = () =>
+      Promise.all(
+        [0.1, 0.9].map((part) => sample(box.x + box.width * part, box.y + box.height / 2 - 1))
+      );
+    // The colours to find there: a fill on the wrong side looks as good without them
+    const swatch = async (token: string) => {
+      await page.evaluate((name) => {
+        const paint = document.createElement('i');
+        paint.style.cssText = `position: fixed; top: 0; left: 0; z-index: 9999; width: 4px; height: 2px; background: var(${name})`;
+        document.body.append(paint);
+      }, token);
+      return sample(0, 0);
+    };
+    const filled = await swatch('--color-accent');
+    const empty = await swatch('--color-bg-tertiary');
+    await expect.poll(track).toEqual([filled, empty]); // at 64
+    await slider.press('Home');
+    await expect.poll(track).toEqual([empty, empty]);
+    await slider.press('PageUp');
+    await slider.press('PageUp');
+    await slider.press('PageUp');
+    await expect.poll(track).toEqual([filled, empty]);
+    await slider.press('End');
+    await expect.poll(track).toEqual([filled, filled]);
+  });
+
+  test('power-on: under reduced motion the box is simply there', async ({ page }) => {
+    const preview = await example(page, 'effects/power-on', 'dialog');
+    const dialog = page.locator('#cold-start');
+    await preview.getByRole('button', { name: 'Cold start' }).click();
+    await expect(dialog).toBeVisible();
+    // At once, with nothing of the picture tube left on it
+    const state = await dialog.evaluate((element) => {
+      const { opacity, clipPath, scale } = getComputedStyle(element);
+      return { moving: element.getAnimations({ subtree: true }).length, opacity, clipPath, scale };
+    });
+    expect(state).toEqual({ moving: 0, opacity: '1', clipPath: 'none', scale: 'none' });
+    await dialog.getByRole('button', { name: 'Power off' }).click();
+    await expect(dialog).toBeHidden();
   });
 });
 

@@ -1,20 +1,16 @@
 import postcss from 'postcss';
-import { compile } from 'sass';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { conditions, specificity } from './css-selectors';
+import { compileModule } from './sass';
 
 // The default bundle and the two modules that both define the transition helpers.
-const SOURCES = [
-  'src/scss/cybercore.scss',
-  'src/scss/utilities/_animation.scss',
-  'src/scss/utilities/_transitions.scss',
-];
+const SOURCES = ['cybercore', 'utilities/animation', 'utilities/transitions'];
 
 const css = new Map<string, string>();
 
 beforeAll(() => {
-  for (const file of SOURCES) css.set(file, compile(file).css);
+  for (const file of SOURCES) css.set(file, compileModule(file));
 });
 
 describe('transition utilities', () => {
@@ -37,7 +33,7 @@ describe('transition utilities', () => {
       ])
     );
     for (const name of order) {
-      postcss.parse(compile(`src/scss/utilities/_${name}.scss`).css).walkRules((rule) => {
+      postcss.parse(compileModule(`utilities/${name}`)).walkRules((rule) => {
         if (conditions(rule).length > 0) return;
         rule.walkDecls('transition-duration', ({ value }) => {
           for (const pair of pairs) {

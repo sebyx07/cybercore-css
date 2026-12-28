@@ -102,7 +102,7 @@ ${tickerGroup(' aria-hidden="true"')}
       title: 'Net feed',
       description:
         'Repeat the group once with `aria-hidden="true"`: the copy fills the gap while the first one leaves. A checkbox anywhere in `cyber-marquee` stops it: the copy goes away and the items wrap.',
-      html: `<div class="cyber-marquee cyber-font-mono" role="region" aria-label="Net feed">
+      html: `<div class="cyber-marquee cyber-font-mono" role="region" aria-label="Latest from the net">
   <div class="cyber-marquee__track">
 ${tickerGroup('')}
 ${tickerGroup(' aria-hidden="true"')}

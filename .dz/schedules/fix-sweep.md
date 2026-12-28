@@ -1,11 +1,6 @@
 # Post-merge fix sweep
 
-Weekly sweep, Thursdays 17:00 UTC, OFFERED and off: the `fix-sweep` entry in
-`.dz/maintainer/maintainer.yml` is commented out, and uncommenting it is the opt-in. It runs as a
-devops task (`mode: devops`: a shell on a checkout, at most one pull request). It is the
-developerz.ai platform's standard fix sweep, adapted to cybercore-css: the changes merged into
-`main` in the last 7 days, read again for the defects their own review let through, and fixed in
-one pull request. Read `CLAUDE.md` first: its invariants bind every fix.
+OFFERED and off: uncommenting the `fix-sweep` entry in `.dz/maintainer/maintainer.yml` turns it on (weekly, Thursdays 17:00 UTC), as a devops task (`mode: devops`: a shell on a checkout, at most one pull request). The developerz.ai platform's standard fix sweep, adapted to cybercore-css: what merged into `main` in the last 7 days, read again for the defects its review let through. Read `CLAUDE.md` and `src/scss/CLAUDE.md` first: their invariants bind every fix.
 
 ## 1. Find the touched area
 
@@ -39,7 +34,7 @@ fail.
 ## 3. Fix
 
 - One pull request for the whole sweep, one goal: the defects this week's merges brought in.
-- For each defect, a test that fails before the fix and passes after (a vitest assertion on the
+- For each defect, a test that fails before the fix and passes after (an assertion on the
   built CSS in `tests/`). Run it red first.
 - A visible fix carries before and after screenshots at 1440 and 390 wide, and a CHANGELOG
   `## [Unreleased]` line.

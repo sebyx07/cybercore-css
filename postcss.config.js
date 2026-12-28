@@ -1,5 +1,5 @@
 /**
- * PostCSS configuration of the minified build (scripts/build-css.ts, scripts/artifacts/css.ts).
+ * PostCSS configuration of the minified build (scripts/artifacts/css.ts).
  * - autoprefixer: the vendor prefixes the supported browsers still need
  * - cssnano and five small rewrites around it: minifies, in production builds only
  */
@@ -147,5 +147,5 @@ export const plugins = (minify) => [
     : []),
 ];
 
-/** What postcss-cli and Vite load. */
+/** What Vite loads. */
 export default ({ env }) => ({ plugins: plugins(env === 'production') });

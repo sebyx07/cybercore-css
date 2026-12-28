@@ -1,0 +1,305 @@
+// ============================================================
+// Chat Component
+// A comms channel: message log, notices, who is typing, composer.
+// <section class="cyber-chat" aria-labelledby="channel">
+//   <header class="cyber-chat__header"><h3 class="cyber-chat__title" id="channel">Kestrel</h3></header>
+//   <div class="cyber-chat__log" role="log" aria-label="Messages" tabindex="0">
+//     <ol role="list">
+//       <li class="cyber-chat__notice">Channel encrypted</li>
+//       <li class="cyber-chat__message">
+//         <span class="cyber-avatar cyber-avatar--sm"><img src="moth.svg" alt=""></span>
+//         <div class="cyber-chat__bubble">
+//           <p class="cyber-chat__meta"><b class="cyber-chat__author">Moth</b> <time datetime="…">01:32</time></p>
+//           <p>Cameras are blind.</p>
+//         </div>
+//       </li>
+//       <li class="cyber-chat__message cyber-chat__message--out">…</li>
+//     </ol>
+//   </div>
+//   <p class="cyber-chat__typing">Vesper is typing</p>
+//   <form class="cyber-chat__composer" method="post">input and button</form>
+// </section>
+// The log opens at its last message and stays there while new ones arrive, by
+// layout alone. The page appends messages; the framework ships no script.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+@use "../shared/surfaces";
+@use "kit";
+
+// Read by the elements: one of them may be used without the block around it
+$chat-color: var(--chat-color, var(--color-accent));
+
+@layer components {
+  .cyber-chat {
+    --chat-color: var(--color-accent);
+    --chat-cut: #{kit.cut(16px)};
+    --frame-cut: var(--chat-cut);
+    --frame-border-color: var(--color-border-strong);
+    --frame-bg: var(--color-bg-secondary);
+
+    @extend %cut-frame;
+
+    display: flex;
+    flex-direction: column;
+
+    &__header,
+    &__composer {
+      display: flex;
+      gap: var(--space-xs);
+      align-items: center;
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    &__header {
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--color-border-default);
+    }
+
+    &__composer {
+      border-top: 1px solid var(--color-border-default);
+
+      @include kit.large-text {
+        flex-wrap: wrap; // the button below the field
+      }
+    }
+
+    &__title {
+      @include kit.label-text(var(--text-base), 0.08em);
+
+      flex: 1 1 auto;
+      overflow-wrap: anywhere;
+    }
+
+    // Reversed, with one child: scrolling starts at the end and sticks to it.
+    // In a chat with a height of its own the log takes what is left.
+    &__log {
+      @include kit.scrollbar;
+
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column-reverse;
+      min-height: 0;
+      max-height: var(--chat-height, 26rem);
+      padding: var(--space-sm);
+      overflow: auto;
+
+      &:focus-visible {
+        @include kit.focus-ring($chat-color, -2px);
+      }
+
+      > * {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-sm);
+        list-style: none;
+      }
+    }
+
+    &__message {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+
+      @include kit.large-text {
+        display: block; // the bubble below the avatar
+      }
+
+      // The avatar beside it
+      > :not(.cyber-chat__bubble) {
+        margin-inline-end: var(--space-xs);
+      }
+
+      &--out {
+        grid-template-columns: minmax(0, 1fr) auto;
+        justify-items: end;
+
+        > :not(.cyber-chat__bubble) {
+          grid-area: 1 / 2;
+          margin-inline: var(--space-xs) 0;
+        }
+      }
+    }
+
+    &__bubble {
+      --frame-cut: #{kit.cut(12px)};
+      --frame-border-color: color-mix(in srgb, #{$chat-color} 45%, var(--color-border-default));
+      --frame-bg: var(--color-bg-tertiary);
+
+      @extend %cut-frame;
+
+      display: grid;
+      grid-column: 2;
+      gap: var(--space-3xs);
+      min-width: 0;
+      max-width: min(100%, 34rem);
+      padding: var(--space-2xs) var(--space-sm);
+      font-size: var(--text-sm);
+      color: var(--color-text-primary);
+      overflow-wrap: anywhere;
+
+      &:dir(rtl)::before {
+        scale: -1 1;
+      }
+
+      .cyber-chat__message--out > & {
+        --frame-bg: #{kit.tint($chat-color, 14%)};
+        --frame-border-color: #{$chat-color};
+        --color-link: var(--color-accent-light); // the accent is too dark on some tints
+
+        grid-column: 1;
+
+        &::before {
+          scale: -1 1;
+        }
+
+        &:dir(rtl)::before {
+          scale: 1;
+        }
+      }
+    }
+
+    &__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-2xs);
+      align-items: baseline;
+      font-family: var(--font-mono);
+      font-size: kit.$text-xs;
+      color: var(--color-text-secondary);
+    }
+
+    &__author {
+      @include kit.label-text(kit.$text-xs, 0.08em);
+
+      color: $chat-color;
+    }
+
+    // A file or a page, as one link or button
+    &__attachment {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+      padding: var(--space-2xs) var(--space-xs);
+      border: 1px solid var(--color-border-strong);
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+      color: var(--color-text-primary);
+      background: var(--color-bg-inset);
+      transition: border-color var(--duration-fast) ease;
+      cursor: pointer;
+      overflow-wrap: break-word;
+
+      @include kit.hover {
+        border-color: $chat-color;
+      }
+
+      &:focus-visible {
+        @include kit.focus-ring;
+      }
+
+      svg {
+        flex: none;
+      }
+
+      > :not(svg) {
+        flex: 1 1 min-content;
+        min-width: 0;
+      }
+    }
+
+    // Between two hairlines
+    &__notice {
+      display: flex;
+      gap: var(--space-xs);
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: kit.$text-xs;
+      text-align: center;
+      color: var(--color-text-secondary);
+      overflow-wrap: anywhere;
+
+      &::before,
+      &::after {
+        content: "";
+        flex: 1;
+        border-top: 1px solid var(--color-border-strong);
+      }
+    }
+
+    // Three blocks, sent one by one
+    &__typing {
+      display: flex;
+      gap: var(--space-2xs);
+      align-items: center;
+      padding: 0 var(--space-sm) var(--space-2xs);
+      font-family: var(--font-mono);
+      font-size: kit.$text-xs;
+      color: var(--color-text-secondary);
+
+      &::after {
+        content: "";
+        width: 1.625rem;
+        height: 0.375rem;
+        background: $chat-color;
+        animation: cyber-chat-typing 1.4s steps(4, jump-none) infinite;
+        mask: linear-gradient(90deg, #000 0.375rem, transparent 0) 0 0 / 0.625rem;
+      }
+
+      &:dir(rtl)::after {
+        scale: -1 1;
+      }
+    }
+
+    // A colour per channel, or per person
+    &--magenta,
+    &__message--magenta {
+      --chat-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow,
+    &__message--yellow {
+      --chat-color: var(--cyber-yellow-500);
+    }
+
+    &--green,
+    &__message--green {
+      --chat-color: var(--cyber-green-500);
+    }
+  }
+
+  @keyframes cyber-chat-typing {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  .cyber-chat__typing {
+    @include cyber.when-reduced-motion {
+      &::after {
+        animation: none;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-chat__typing::after {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  // Paper does not scroll
+  @media print {
+    .cyber-chat__log {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+}

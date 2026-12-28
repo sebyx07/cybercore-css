@@ -53,7 +53,7 @@ const SLICES: Record<string, (build: BuildModule, meta: CybercoreMeta) => unknow
 };
 
 export function docsData(demoRoot: string, repoRoot: string): Plugin[] {
-  const pages = staticPages(async () => {
+  const pages = staticPages(repoRoot, async () => {
     const build = await loadBuildModule(demoRoot);
     const meta = readCybercoreMeta(repoRoot, console.warn);
     const entries = entriesOf(build, meta);
@@ -85,6 +85,10 @@ export function docsData(demoRoot: string, repoRoot: string): Plugin[] {
       const build = await loadBuildModule(demoRoot);
       const meta = readCybercoreMeta(repoRoot, (message) => this.warn(message));
       return `export default ${JSON.stringify(slice(build, meta))};`;
+    },
+    // Outside the root and read by the module runner, so nothing else watches them.
+    configureServer(server) {
+      server.watcher.add(resolve(repoRoot, 'examples/templates'));
     },
     // Fills the %PLACEHOLDERS% in index.html from src/site.ts, so the page
     // loads the very font link the install guide tells people to copy.

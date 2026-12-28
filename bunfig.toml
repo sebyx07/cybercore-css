@@ -6,3 +6,8 @@
 # so a package published just after the one it proposes still resolves. Versions already in bun.lock are
 # not affected. For an urgent security fix: `bun update <package> --minimum-release-age 0`.
 minimumReleaseAge = 1123200
+
+[test]
+# The Playwright specs in tests/visual/ run in a browser: scripts/visual.sh.
+root = "tests"
+pathIgnorePatterns = ["tests/visual/**"]

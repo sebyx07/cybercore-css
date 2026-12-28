@@ -113,9 +113,9 @@ function Theming() {
         </h2>
         {THEMES.length > 1 ? (
           <p>
-            This build ships {THEMES.length} themes. Set <code>data-theme</code> on the{' '}
-            <code>&lt;html&gt;</code> element to switch. Leave it off for the default. The picker
-            below changes this site, because the site reads the same tokens.
+            This build ships {themeNames.length} themes. Set <code>data-theme</code> on the{' '}
+            <code>&lt;html&gt;</code> element to switch. Leave it off for the default, cyan. The
+            picker below changes this site, because the site reads the same tokens.
           </p>
         ) : (
           <p>

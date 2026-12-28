@@ -8,6 +8,81 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- **Chat** (`cyber-chat`): messages, notices, attachments, a typing signal and a composer. The log opens at the last message and stays there while new ones arrive, without a script.
+- **Calendar** (`cyber-calendar`): a month on a real table. Radio buttons pick a day, two checkboxes a period, both without a script. Today, events, closed days and days of other months have a look of their own.
+- **Tree** (`cyber-tree`): files and networks on nested lists and native `<details>`. `aria-current` lights the row and the trace that leads to it.
+- **Gauge** (`cyber-gauge`): a dial from one number, `--gauge-value`. Three quarters of a circle, half or full, with ticks, warning and danger zones and three sizes.
+- **Stat tiles** (`cyber-stat--tile`): a readout on a plate, with a unit, a place for a sparkline or a meter, and two more sizes. `cyber-stat-group` fits as many columns as there is room for. `cyber-stat__delta--good` and `--bad` set the colour apart from the arrow, for figures where down is good.
+- **Three effects**, loaded on demand, outside the default stylesheet:
+  - `cyber-warp`: transitions between two states or two pages of a site, as a warp, slice, wipe, power cut or interlace. Between pages Firefox changes at once.
+  - `cyber-power-on`: any box, dialog or popover switches on like a tube.
+  - `cyber-scroll-progress`: a reading bar for the page or one article, and a rail that lights up beside a section. With it comes `cyber-to-top`, a back-to-top button in a ring that fills up. No script.
+- **Forms:**
+  - `cyber-select--picker`: a native `<select>` whose list looks like the dropdown menu, with `cyber-select__hint` for a second fact about an option. Browsers that cannot draw it, such as Firefox, open their own list.
+  - `cyber-input--code`: one input drawn as a cell for each character, for one-time codes and access keys.
+  - `cyber-textarea--grow`: a textarea as high as its text, up to half the screen.
+  - `cyber-range__scale`: marks and labels under a range slider, on a `<datalist>`.
+  - `cyber-field--row`: label and hint on one side, the control on the other, stacked where there is no room.
+- **Tables:** `cyber-table--pinned` keeps the first column in place, `cyber-table--selectable` lights a row whose first cell holds a checked box or radio button, `cyber-table--stacked` turns the rows into blocks where there is little room. `cyber-table__toggle` and `cyber-table__detail` open a row without a script. `--table-height` limits the height of the wrapper, `--table-top` puts a sticky header below a bar of the page, `--table-pin` is the width of a pinned column wider than 8rem.
+- **Navigation without a script:** the mobile menu of `cyber-nav` opens with `popover` on the menu and `popovertarget` on the button.
+- **Tabs without a script:** `cyber-tabs--radio`, also vertical. A tab that is a link takes its look from `aria-current="page"`.
+- **Tooltips that nothing cuts off:** `popover="hint"` on the bubble and `interestfor` on its button. The bubble flips at the edge of the screen, and Esc closes it. Browsers without support show the tooltip as before.
+- **Toasts:** `hidden` fades one out (Firefox hides it at once), and `popover="manual"` on a `cyber-toast-region` shows it over an open dialog.
+- Accordion sections open and close with a moving height in Chrome, Edge and Safari. Dialogs and the menus of `<details>` dropdowns fade out in Chrome and Edge. Other browsers show and hide them at once, as before.
+- `cyber-progress` also goes on a native `<progress>`.
+- `cyber-skeleton--lines`, a whole paragraph in one element, and `cyber-skeleton--chart`, a bar chart.
+- `cyber-code--wrap` folds long lines, `--code-start` sets the first line number.
+- `cyber-breadcrumb--truncate` keeps a trail on one line, `cyber-pagination--collapse` a pagination on a phone.
+- Disabled links and buttons in `cyber-sidebar` look disabled.
+- Demo: a [comms page template](https://sebyx07.github.io/cybercore-css/templates/comms/) with chat, tree and calendar, also in `examples/templates/`.
+- Demo: [`llms-full.txt`](https://sebyx07.github.io/cybercore-css/llms-full.txt), the whole reference for coding agents in one file, next to the index in `llms.txt`.
+
+### Changed
+
+- **Closed dropdown menus are `display: none`.** Before, they were only invisible. If CSS of your own opens a menu, for example on hover, it now has to set `display: block` as well. `cyber-dropdown--open`, `<details>` and `cyber-dropdown--css-only` need no change.
+- The default stylesheet is larger, because the new components are in it: 37.7 KB gzipped, 29.9 KB before. If a class of your own is called `cyber-calendar`, `cyber-chat`, `cyber-gauge` or `cyber-tree`, rename it: the framework styles these names now.
+- The page follows the text size set in the browser instead of fixing it at 16px. Nothing changes at the default setting.
+- Skeletons are lighter. Their fill was the colour of a card, so without the sweep they could not be seen on one.
+- Plain lines of a diff in `cyber-code` line up with the added and removed ones.
+- HUD labels, dividers and empty states inside a card take the colour of the card behind them.
+- The colour variants of `cyber-neon-border` flow, as the default one does.
+- `cyber-dialog` keeps a margin to the edges of a phone screen.
+
+### Fixed
+
+- Cards, buttons, badges and other cut frames lost their right or bottom edge at some sizes in Firefox and Safari, and had faint edges in Chrome.
+- `cyber-progress-circle` was always full in Firefox, whatever its value.
+- Range sliders are filled up to the thumb without a script. Before, Chrome and Safari filled half of the track whatever the value was, unless the page set `--range-value`, which still works.
+- Glitch text keeps its colour: cyan or magenta text no longer flashes white. Screen readers read it once, and it works inside a box with a background.
+- Table rows that are selected or highlighted lost their colour on every second row of a striped table, and selected rows under the pointer.
+- Rows showed through a sticky table header, and its line scrolled away. A link or button that takes the focus no longer ends up behind it.
+- Wide tables were cut off on paper.
+- Skeleton lines stacked without a gap no longer run into one block: `cyber-skeleton--text` and `cyber-skeleton--title` are drawn a little lower than their line. No box changes its size.
+- A plain `<dialog>` without a class opens in the middle of the screen again.
+- A closed dropdown of the script or `--css-only` form widened the page, or made the table or dialog around it scroll. A closed submenu inside an open one was visible.
+- An input group shows the invalid, read-only, disabled, success and warning state of its control, and takes a textarea. It wraps before the control gets too narrow to type in.
+- A link or `<code>` in `cyber-field__hint`, `cyber-field__error` or `cyber-field__success` split the text into columns.
+- Browser validation (`:user-invalid`) also marks checkboxes, radios and file inputs.
+- Fields filled in by the browser keep the colours of the framework, and a filled-in select keeps its arrow.
+- With large text on a small screen, buttons, badges, status labels, chips and the brand of the navigation fold instead of leaving the screen, and attached buttons go below each other. At the usual text size nothing changes.
+- Long words ran out of accordion titles, breadcrumbs, card headers, empty states, stacked description lists, the footer of the app shell and the labels of checkboxes, radios, switches and ratings. Long select values end in an ellipsis, and `cyber-btn--block` folds a long label.
+- A heading inside an accordion's `<summary>` was drawn at full heading size.
+- Right-to-left pages: commands in a terminal were reordered (`rm -rf /` read `/ rm -rf`), the indeterminate progress bar was out of sight half of the time, and the bar of a highlighted table row and the tint and arrow of the chosen command were on the wrong side.
+- Forced colours: the menu button of the navigation was an empty box and the current link unmarked, dot and bar spinners were missing, sort arrows were squares, and selected table rows, active cards, focused and invalid fields looked like the others. Glitch and noise are off there.
+- Items that span 2 or 3 columns no longer add a sliver of a column on narrow screens, nor does one that spans 3 in `cyber-grid--2`.
+- Tab panels no longer fade in under reduced motion on pages that set `--duration-normal` themselves.
+- `<pre><code>` with several lines is one box, and `cyber-code` without `cyber-code__line` no longer touches its frame.
+- Firefox drew a stray line on some highlighted code lines and pressed toolbar buttons.
+- A skip link that is also a button looks like one when focused.
+- Animated noise stays inside its box, and the `cyber-typing` cursor on its line in grid and flex layouts.
+- `cyber-boot` stays within three flashes a second, and the glitch hover effect no longer sticks after a tap.
+- `cyber-bg-void-800` prints readable text.
+- Demo: class names in the text no longer break in the middle, the sidebar shows the page you are on, and pages no longer jump while they load.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

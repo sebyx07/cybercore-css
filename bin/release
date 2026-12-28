@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Prepares a release in the working tree, all that its pull request holds: the version in
+# package.json, the changelog section, every versioned URL, and the CDN snippet of the site with the
+# hash of the file it builds. Publishes nothing and changes nothing in git; it prints the commands
+# that come next. Merging that pull request is the release (RELEASE.md).
+#
+#   bin/release <x.y.z>             on a clean checkout of the newest main
+#   bin/release <x.y.z> --dry-run   says what it would write
+#
+# The version in package.json can be given again until npm has it: for a release that was not merged
+# or not published, after the sources changed.
+#
+# Exit: 0 prepared · 1 refused, or the build failed: nothing is changed · 2 usage · 75 environment
+# missing (Node, bun, node_modules), or npm did not answer.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_dx.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
+cd "$ROOT" || exit 1
+
+case "${1:-}" in
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
+esac
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || [ "${2:---dry-run}" != --dry-run ] || [[ "$1" == -* ]]; then
+  echo "usage: bin/release <x.y.z> [--dry-run]" >&2
+  exit 2
+fi
+
+use_node require
+use_bun require
+require_deps
+exec node scripts/release.ts "$@"

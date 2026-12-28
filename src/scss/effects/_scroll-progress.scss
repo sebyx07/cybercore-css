@@ -1,0 +1,270 @@
+// ============================================================
+// Scroll Progress Effect - light that follows the scroll position, no script
+//   <div class="cyber-scroll-progress" aria-hidden="true"></div>
+//     a bar along the top of the window, for the page
+//   <article><div class="cyber-scroll-progress cyber-scroll-progress--parent" …>
+//     the same bar, for the element it stands in
+//   <section><div class="cyber-scroll-progress cyber-scroll-progress--rail" …>
+//     a line down the side of its parent, lit as far as the middle of the window
+//   <a class="cyber-to-top" href="#top" aria-label="Back to top"></a>
+//     a round button that comes with the first scroll, in a ring that fills up
+// All of them are out of the flow. Without scroll-driven animations and under
+// reduced motion there is no bar, and rail and ring are simply lit.
+// ============================================================
+
+@use "../abstracts/mixins" as cyber;
+
+@layer components {
+  // The part of the ring that is lit
+  @property --to-top-done {
+    inherits: true;
+    initial-value: 100%;
+    syntax: "<percentage>";
+  }
+
+  .cyber-scroll-progress {
+    --scroll-progress-color: var(--color-accent);
+    --scroll-progress-size: 3px;
+
+    position: fixed;
+    z-index: var(--z-fixed, 200);
+    display: none;
+    height: var(--scroll-progress-size);
+    overflow-x: clip; // one axis only: the glow may leave the bar, the light may not
+    pointer-events: none;
+    inset: 0 0 auto;
+
+    @include cyber.when-rtl {
+      scale: -1 1;
+    }
+
+    // As long as the track, and pushed in from its start: the bright tip keeps its shape
+    &::before {
+      content: "";
+      position: absolute;
+      background: linear-gradient(
+        var(--scroll-progress-angle, 90deg),
+        color-mix(in srgb, var(--scroll-progress-color) 30%, transparent),
+        var(--scroll-progress-color) calc(100% - 3rem),
+        color-mix(in srgb, var(--scroll-progress-color) 25%, white)
+      );
+      box-shadow: 0 0 calc(0.6rem * var(--glow-intensity, 1))
+        color-mix(in srgb, var(--scroll-progress-color) 60%, transparent);
+      inset: 0;
+    }
+
+    &--magenta {
+      --scroll-progress-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --scroll-progress-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --scroll-progress-color: var(--cyber-green-500);
+    }
+
+    // Lit cell by cell
+    &--segmented {
+      --scroll-progress-size: 6px;
+
+      mask: linear-gradient(var(--scroll-progress-angle, 90deg), #000 0.625rem, transparent 0) 0 0 /
+        0.75rem 0.75rem;
+    }
+
+    &--rail {
+      --scroll-progress-size: 2px;
+      --scroll-progress-angle: 180deg;
+      --scroll-progress-from: 0 -100%;
+
+      position: absolute;
+      z-index: auto;
+      display: block;
+      width: var(--scroll-progress-size);
+      height: auto;
+      overflow: visible clip;
+      background: color-mix(in srgb, var(--scroll-progress-color) 20%, transparent);
+      inset-block: 0;
+      inset-inline: 0 auto;
+    }
+  }
+
+  // Without weight: a parent that is placed already stays where it is
+  :where(:has(> .cyber-scroll-progress--rail)) {
+    position: relative;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .cyber-scroll-progress {
+      display: block;
+
+      &::before {
+        animation: cyber-scroll-progress linear both;
+        animation-range: var(--scroll-progress-range, normal);
+        animation-timeline: var(--scroll-progress-source, scroll(root));
+      }
+
+      // From its first line at the top of the window to its last one at the bottom
+      &--parent {
+        --scroll-progress-source: --cyber-scroll-parent;
+        --scroll-progress-range: contain;
+      }
+
+      &--rail {
+        --scroll-progress-source: --cyber-scroll-rail;
+      }
+    }
+
+    // The rail measures against a line across the middle of the window
+    :where(:has(> .cyber-scroll-progress--parent, > .cyber-scroll-progress--rail)) {
+      view-timeline:
+        --cyber-scroll-parent block,
+        --cyber-scroll-rail block;
+      view-timeline-inset: auto, 50%;
+    }
+  }
+
+  @keyframes cyber-scroll-progress {
+    // At the very start the glow of the tip would still show
+    0% {
+      opacity: 0%;
+      translate: var(--scroll-progress-from, -100% 0);
+    }
+
+    2% {
+      opacity: 100%;
+    }
+  }
+
+  // ----------------------------------------------------------
+  // Back to top
+  // ----------------------------------------------------------
+
+  .cyber-to-top {
+    --to-top-color: var(--color-accent);
+
+    position: fixed;
+    z-index: var(--z-fixed, 200);
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-full, 9999px);
+    color: var(--to-top-color);
+    background: var(--color-bg-inset);
+    transition:
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
+    inset-block: auto var(--space-md);
+    inset-inline: auto var(--space-md);
+
+    // Ring of twenty-four ticks
+    &::before {
+      content: "";
+      position: absolute;
+      border-radius: inherit;
+      background: conic-gradient(
+        var(--to-top-color) var(--to-top-done, 100%),
+        color-mix(in srgb, var(--to-top-color) 25%, transparent) 0
+      );
+      pointer-events: none;
+      inset: 0;
+      mask:
+        radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)) intersect,
+        repeating-conic-gradient(#000 0 11deg, transparent 0 15deg);
+    }
+
+    // Arrow
+    &::after {
+      content: "";
+      width: 0.625rem;
+      height: 0.625rem;
+      border: solid;
+      border-width: 2px 0 0 2px;
+      rotate: 45deg;
+      translate: 0 25%;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color);
+      outline-offset: var(--focus-ring-offset, 3px);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-accent-light);
+        box-shadow: 0 0 calc(1rem * var(--glow-intensity, 1))
+          color-mix(in srgb, var(--to-top-color) 45%, transparent);
+      }
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .cyber-to-top {
+      animation:
+        cyber-to-top-lit linear both,
+        cyber-to-top-in linear both;
+      animation-range:
+        normal,
+        min(10vh, 50%) min(30vh, 100%);
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @keyframes cyber-to-top-lit {
+    from {
+      --to-top-done: 0%;
+    }
+  }
+
+  // Hidden, not only transparent: the keyboard passes it by at the top of the page
+  @keyframes cyber-to-top-in {
+    from {
+      opacity: 0%;
+      visibility: hidden;
+      scale: 0.8;
+    }
+  }
+
+  // ----------------------------------------------------------
+  // Preferences
+  // ----------------------------------------------------------
+
+  .cyber-scroll-progress:not(.cyber-scroll-progress--rail) {
+    @include cyber.when-reduced-motion {
+      display: none;
+    }
+  }
+
+  .cyber-scroll-progress {
+    @include cyber.when-reduced-motion {
+      &::before {
+        animation: none;
+      }
+    }
+  }
+
+  .cyber-to-top {
+    @include cyber.when-reduced-motion {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cyber-scroll-progress::before {
+      background: Highlight;
+    }
+
+    .cyber-to-top {
+      border: 2px solid LinkText;
+    }
+  }
+
+  @media print {
+    .cyber-scroll-progress,
+    .cyber-to-top {
+      display: none;
+    }
+  }
+}

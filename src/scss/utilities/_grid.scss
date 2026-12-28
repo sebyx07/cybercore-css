@@ -65,4 +65,48 @@
   .cyber-col-span-full {
     grid-column: 1 / -1;
   }
+
+  // An item that spans more columns than there are makes the grid add one for it,
+  // no wider than the content of the items after it. Below these widths of the screen a
+  // grid never has more columns than that, so the item takes the row. A grid cannot ask
+  // for its own width: in a sidebar the item still adds a column.
+  .cyber-grid--2 > .cyber-col-span-3 {
+    grid-column: 1 / -1;
+  }
+
+  @media (width < 360px) {
+    .cyber-grid--auto-sm > .cyber-col-span-2 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (width < 640px) {
+    .cyber-grid--2 > .cyber-col-span-2,
+    .cyber-grid--4 > .cyber-col-span-2,
+    .cyber-grid--auto-md > .cyber-col-span-2,
+    .cyber-grid--auto-sm > .cyber-col-span-3 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (width < 768px) {
+    .cyber-grid--3 > .cyber-col-span-2,
+    .cyber-grid--auto-lg > .cyber-col-span-2,
+    .cyber-grid--3 > .cyber-col-span-3,
+    .cyber-grid--4 > .cyber-col-span-3 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (width < 1024px) {
+    .cyber-grid--auto-md > .cyber-col-span-3 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (width < 1280px) {
+    .cyber-grid--auto-lg > .cyber-col-span-3 {
+      grid-column: 1 / -1;
+    }
+  }
 }

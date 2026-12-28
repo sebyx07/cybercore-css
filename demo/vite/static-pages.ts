@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import type { RouteMeta } from '../src/routes.ts';
@@ -8,7 +8,8 @@ import type { Plugin } from 'vite';
  * GitHub Pages serves files, not routes. After the build this writes one
  * index.html per route, each with its own title, description, canonical URL
  * and social tags, plus 404.html (the app shell, so unknown paths still reach
- * the in-app not-found page), sitemap.xml and llms.txt.
+ * the in-app not-found page), sitemap.xml, the index llms.txt and the whole
+ * reference llms-full.txt.
  */
 
 function escapeAttribute(value: string): string {
@@ -49,6 +50,7 @@ function sitemap(routes: RouteMeta[], siteUrl: string): string {
 }
 
 export function staticPages(
+  repoRoot: string,
   load: () => Promise<{ siteUrl: string; routes: RouteMeta[]; llms: string }>
 ): Plugin {
   let outDir = '';
@@ -80,6 +82,8 @@ export function staticPages(
       // llm.txt is the address the previous site used; llms.txt is the convention.
       writeFileSync(resolve(outDir, 'llms.txt'), llms);
       writeFileSync(resolve(outDir, 'llm.txt'), llms);
+      // The hand-written reference of the repository, markup for every component included.
+      copyFileSync(resolve(repoRoot, 'llms.txt'), resolve(outDir, 'llms-full.txt'));
     },
   };
 }

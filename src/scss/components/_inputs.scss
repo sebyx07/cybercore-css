@@ -14,6 +14,17 @@
 $input-accent: var(--input-accent, var(--color-accent));
 $check-color: var(--check-color, var(--color-accent));
 
+// The page says so, or the browser after the person left the field. A rule for
+// each: a browser without `:user-invalid` (below Chrome 119, Safari 16.5) drops a
+// whole list that names it.
+$invalid: '[aria-invalid="true"]', ":user-invalid";
+
+@mixin -invalid {
+  --input-accent: var(--cyber-magenta-500);
+  --input-border: var(--cyber-magenta-500);
+  --input-line: dashed; // in forced colours, which take the magenta away
+}
+
 @layer components {
   // --------------------------------------------------------
   // Shared control surface
@@ -43,10 +54,6 @@ $check-color: var(--check-color, var(--color-accent));
     border-inline-start: 3px solid var(--input-accent);
     caret-color: var(--input-accent);
 
-    // Transparent outline becomes the visible ring in forced-colors mode
-    outline: 2px solid transparent;
-    outline-offset: 1px;
-
     @include kit.hover {
       --input-border: var(--cyber-chrome-400);
     }
@@ -63,6 +70,11 @@ $check-color: var(--check-color, var(--color-accent));
       box-shadow:
         0 0 0 1px var(--input-accent),
         0 0 kit.glow(0.9rem) color-mix(in srgb, var(--input-accent) 35%, transparent);
+
+      // Forced colours drop the shadow and paint this instead. Only here: on a
+      // control without focus it would look focused.
+      outline: 2px solid transparent;
+      outline-offset: 1px;
     }
 
     &[readonly] {
@@ -79,16 +91,10 @@ $check-color: var(--check-color, var(--color-accent));
       cursor: not-allowed;
     }
 
-    // Validation. Two rules, not one list: a browser without `:user-invalid`
-    // (below Chrome 119, Safari 16.5) drops a whole list that names it.
-    &[aria-invalid="true"] {
-      --input-accent: var(--cyber-magenta-500);
-      --input-border: var(--cyber-magenta-500);
-    }
-
-    &:user-invalid {
-      --input-accent: var(--cyber-magenta-500);
-      --input-border: var(--cyber-magenta-500);
+    @each $state in $invalid {
+      &#{$state} {
+        @include -invalid;
+      }
     }
   }
 
@@ -112,6 +118,15 @@ $check-color: var(--check-color, var(--color-accent));
     line-height: 1.6;
     padding-block: var(--space-xs);
     resize: vertical;
+
+    // As high as its text: one line at first, half the screen at most
+    @supports (field-sizing: content) {
+      &--grow {
+        min-height: var(--input-height);
+        max-height: 50dvh;
+        field-sizing: content;
+      }
+    }
   }
 
   // --------------------------------------------------------
@@ -134,6 +149,12 @@ $check-color: var(--check-color, var(--color-accent));
     cursor: pointer;
     appearance: none;
     padding-inline-end: calc(var(--space-sm) * 2 + 12px);
+    text-overflow: ellipsis;
+
+    // Browsers take the background image, the chevron, off a filled-in control
+    &:autofill {
+      appearance: auto;
+    }
 
     &:dir(rtl) {
       background-position:
@@ -154,12 +175,27 @@ $check-color: var(--check-color, var(--color-accent));
   // States, colours and sizes of all three
   // --------------------------------------------------------
 
+  // Browsers colour a filled-in control with !important. Only a shadow inside the
+  // box covers that; on a select it would cover the arrow as well.
+  .cyber-input,
+  .cyber-textarea {
+    &:autofill {
+      box-shadow: inset 0 0 0 100vmax var(--input-bg);
+      -webkit-text-fill-color: var(--color-text-primary);
+
+      &:focus-visible {
+        box-shadow:
+          inset 0 0 0 100vmax var(--input-bg),
+          0 0 0 1px var(--input-accent);
+      }
+    }
+  }
+
   .cyber-input,
   .cyber-textarea,
   .cyber-select {
     &--error {
-      --input-accent: var(--cyber-magenta-500);
-      --input-border: var(--cyber-magenta-500);
+      @include -invalid;
     }
 
     &--success {
@@ -198,16 +234,81 @@ $check-color: var(--check-color, var(--color-accent));
   }
 
   // --------------------------------------------------------
+  // One-time code or access key: one input, drawn as a cell per character.
+  // <input class="cyber-input cyber-input--code" inputmode="numeric"
+  //   autocomplete="one-time-code" maxlength="6" pattern="\d{6}">
+  // Another length: maxlength="4" style="--input-cells: 4". The cells get narrower
+  // where the field is, the text only when a character would not fit its cell.
+  // A mask cuts the cells out: a browser that fills the code in repaints the
+  // background, never the mask. Without masks it is one plate.
+  // --------------------------------------------------------
+
+  .cyber-field:has(> .cyber-input--code) {
+    width: 100%; // as a container it has no width of its own
+    container-type: inline-size;
+
+    > .cyber-input--code {
+      --input-room: 100cqi;
+    }
+
+    // From here a row has two columns
+    &.cyber-field--row > .cyber-input--code {
+      @container (width >= 28rem) {
+        --input-room: (100cqi - var(--space-md)) / 2;
+      }
+    }
+  }
+
+  .cyber-input--code {
+    --input-cells: 6;
+    --input-room: 100vw - 6rem; // without a field: a phone, less the padding of a card
+    --input-share: calc((var(--input-room)) / (var(--input-cells) + 0.5));
+    --input-pitch: min(2.2em, var(--input-share));
+    --input-cell: calc(var(--input-pitch) * 0.86);
+
+    // The caret stands behind the last cell. Its room is taken back outside.
+    width: calc(var(--input-pitch) * (var(--input-cells) + 0.43));
+    max-width: 100%;
+    min-height: calc(var(--input-height) * 1.25);
+    border-width: 0 0 2px;
+    font-size: min(var(--input-height) / 2, var(--input-share) * 1.4);
+    font-weight: 700;
+    letter-spacing: calc(var(--input-pitch) - 1ch);
+    direction: ltr; // digits run left to right everywhere
+    margin-inline-end: calc(var(--input-pitch) * -0.57);
+    mask:
+      linear-gradient(90deg, #000 var(--input-cell), transparent 0) 0 0 / var(--input-pitch) 100%,
+      linear-gradient(#000, #000) 0 0 / calc(var(--input-pitch) * (var(--input-cells) - 0.07)) 100%
+        no-repeat;
+    mask-composite: intersect;
+    padding-inline: calc((var(--input-cell) - 1ch) / 2) 0;
+
+    &:focus-visible {
+      background-color: color-mix(in srgb, var(--input-accent) 16%, var(--input-bg));
+      box-shadow: inset 0 -2px var(--input-accent);
+
+      // Both again over the colour of the browser
+      &:autofill {
+        box-shadow:
+          inset 0 -2px var(--input-accent),
+          inset 0 0 0 100vmax color-mix(in srgb, var(--input-accent) 16%, var(--input-bg));
+      }
+    }
+  }
+
+  // --------------------------------------------------------
   // Input group: addons (icon, unit, button) around a control
   // --------------------------------------------------------
 
   .cyber-input-group {
     --input-accent: var(--color-accent);
+    --input-border: var(--color-border-strong);
 
     display: flex;
+    flex-wrap: wrap; // before the control gets too narrow to type in
     align-items: stretch;
     width: 100%;
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--input-border);
     background: var(--color-bg-tertiary);
     transition:
       border-color var(--duration-fast) ease,
@@ -223,23 +324,59 @@ $check-color: var(--check-color, var(--color-accent));
 
     // The group owns border and ring; the control inside is bare
     .cyber-input,
+    .cyber-textarea,
     .cyber-select {
-      flex: 1;
+      flex: 1 1 5em;
       min-width: 0;
       border: 0;
       background-color: transparent;
+    }
+
+    .cyber-input:not(:autofill),
+    .cyber-textarea:not(:autofill),
+    .cyber-select {
       box-shadow: none;
+    }
+
+    // And so is the state of the control, which its own frame would show
+    @each $state in $invalid {
+      &:has(#{$state}) {
+        @include -invalid;
+      }
+    }
+
+    &:has(.cyber-input--error, .cyber-textarea--error, .cyber-select--error) {
+      @include -invalid;
+    }
+
+    &:has(.cyber-input--success, .cyber-textarea--success, .cyber-select--success) {
+      --input-accent: var(--cyber-green-500);
+    }
+
+    &:has(.cyber-input--warning, .cyber-textarea--warning, .cyber-select--warning) {
+      --input-accent: var(--cyber-yellow-500);
+    }
+
+    &:has(> [readonly]) {
+      border-inline-start-style: dashed;
+    }
+
+    &:has(> :is(input, select, textarea):disabled) {
+      --input-accent: var(--cyber-chrome-600);
+      --input-border: var(--color-border-default);
     }
 
     &__addon {
       display: flex;
-      flex: none;
       gap: var(--space-3xs);
       align-items: center;
+      min-width: 0;
+      min-height: var(--control-height-sm, 2rem);
       font-family: var(--font-mono);
       font-size: var(--text-sm);
       color: $input-accent;
       background: color-mix(in srgb, $input-accent 7%, transparent);
+      overflow-wrap: anywhere;
       padding-inline: var(--space-xs);
 
       svg {
@@ -277,25 +414,65 @@ $check-color: var(--check-color, var(--color-accent));
     &__hint,
     &__error,
     &__success {
-      display: flex;
-      gap: var(--space-3xs);
-      align-items: baseline;
+      display: block; // in a flex box a link or a <code> would be a column of its own
       margin-top: var(--space-2xs);
       font-family: var(--font-mono);
       font-size: kit.$text-xs;
       line-height: 1.5;
       color: var(--color-text-secondary);
+
+      &:has(> svg) {
+        display: flex;
+        gap: var(--space-3xs);
+        align-items: baseline;
+      }
+    }
+
+    // Label, control, then hint: the control stands beside the other two, or
+    // between them where half the width is too narrow for it
+    &--row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, 34%)), 1fr));
+      gap: var(--space-2xs) var(--space-md);
+      align-items: center;
+
+      &:has(> .cyber-switch) {
+        grid-template-columns: 1fr auto;
+      }
+
+      > [class*="cyber-field__"] {
+        margin-block: 0;
+      }
+
+      > .cyber-field__error {
+        grid-column-end: -1; // under the control
+      }
+
+      &:has(> .cyber-field__hint) > :not([class*="cyber-field__"]) {
+        grid-row: span 2;
+      }
     }
 
     // Colour is never the only signal: errors carry a glyph too
+    &__error,
+    &__success {
+      position: relative;
+      padding-inline-start: calc(0.8em + var(--space-3xs));
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        margin-block: auto;
+      }
+    }
+
     &__error {
       color: var(--cyber-magenta-500);
 
       &::before {
         @include kit.mask-icon(kit.$icon-error, 0.8em);
-
-        content: "";
-        align-self: center;
       }
     }
 
@@ -304,9 +481,6 @@ $check-color: var(--check-color, var(--color-accent));
 
       &::before {
         @include kit.mask-icon(kit.$icon-success, 0.8em);
-
-        content: "";
-        align-self: center;
       }
     }
   }
@@ -327,6 +501,7 @@ $check-color: var(--check-color, var(--color-accent));
     display: inline-flex;
     gap: var(--space-xs);
     align-items: center;
+    max-width: 100%;
     min-height: 1.5rem;
     cursor: pointer;
     user-select: none;
@@ -383,6 +558,7 @@ $check-color: var(--check-color, var(--color-accent));
     }
 
     &__label {
+      min-width: 0; // a word wider than the box breaks
       font-family: var(--font-display);
       font-size: var(--text-sm);
       font-weight: 600;
@@ -417,8 +593,11 @@ $check-color: var(--check-color, var(--color-accent));
       cursor: not-allowed;
     }
 
-    input[aria-invalid="true"] ~ :is(&__box, &__dot) {
-      --check-color: var(--cyber-magenta-500);
+    @each $state in $invalid {
+      input#{$state} ~ :is(&__box, &__dot) {
+        --check-color: var(--cyber-magenta-500);
+        --input-line: dashed;
+      }
     }
 
     &--magenta {
@@ -436,16 +615,18 @@ $check-color: var(--check-color, var(--color-accent));
 
   // --------------------------------------------------------
   // Range slider: <input type="range" class="cyber-range">
-  // Set --range-value (0–100%) to paint the filled part in WebKit.
+  // The part before the thumb is filled. --range-value (0–100%) fills the track
+  // up to a point of its own, for something that runs ahead of the thumb.
   // --------------------------------------------------------
 
   .cyber-range {
     --range-color: var(--color-accent);
-    --range-value: 50%;
+    --range-value: 0%;
 
     display: block;
     width: 100%;
     height: 1.5rem;
+    overflow-x: clip; // the fill, which starts far outside
     background: transparent;
     cursor: pointer;
     appearance: none;
@@ -471,15 +652,24 @@ $check-color: var(--check-color, var(--color-accent));
       background: var(--range-color);
     }
 
+    // The fill is the start half of the border image, as wide as the track can get
+    // and as high as the track within its border. The background draws the border
+    // of the thumb, whose place the image has taken.
     &::-webkit-slider-thumb {
       width: 0.75rem;
       height: 1.25rem;
       margin-top: calc(-0.625rem + 2px);
-      border: 2px solid var(--range-color);
+      border: 2px solid transparent;
       border-radius: 0;
-      background: var(--color-bg-primary);
+      background:
+        linear-gradient(var(--color-bg-primary), var(--color-bg-primary)) padding-box,
+        var(--range-color);
       box-shadow: 0 0 kit.glow(0.5rem) color-mix(in srgb, var(--range-color) 60%, transparent);
       appearance: none;
+      border-image-outset: 0 100vw;
+      border-image-slice: 0 1;
+      border-image-source: linear-gradient(to right, var(--range-color) 50%, transparent 0);
+      border-image-width: calc(50% - 2px) 100vw;
     }
 
     &::-moz-range-thumb {
@@ -497,6 +687,10 @@ $check-color: var(--check-color, var(--color-accent));
         var(--range-color) var(--range-value),
         var(--color-bg-tertiary) var(--range-value)
       );
+    }
+
+    &:dir(rtl)::-webkit-slider-thumb {
+      border-image-source: linear-gradient(to left, var(--range-color) 50%, transparent 0);
     }
 
     &:focus-visible {
@@ -521,11 +715,77 @@ $check-color: var(--check-color, var(--color-accent));
     }
   }
 
+  // Marks under a range, a tick and a label for each option of its list:
+  // <input class="cyber-range" type="range" list="gain" …>
+  // <datalist class="cyber-range__scale" id="gain"><option value="0">Off</option>…
+  // The marks stand at equal distances, whatever the values: list values that do, from
+  // `min` to `max`. The label is the text: Safari does not show the `label` attribute here.
+  .cyber-range__scale {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: kit.$text-xs;
+    color: var(--color-text-secondary);
+    container-type: inline-size;
+    padding-inline: 0.375rem; // the middle of the thumb at either end
+
+    // No width of its own, so the tick stands where the value is
+    option {
+      display: grid;
+      justify-items: center;
+      place-content: start center;
+      width: 0;
+      min-width: 0;
+      padding: 0;
+      white-space: nowrap;
+
+      &:first-child {
+        justify-items: start;
+        place-content: start;
+      }
+
+      &:last-child {
+        justify-items: end;
+        place-content: start end;
+      }
+
+      // Not ::before, where Firefox puts the label
+      &::after {
+        content: "";
+        order: -1;
+        height: 0.375rem;
+        border-inline-start: 1px solid var(--color-border-strong);
+      }
+
+      // Every second label a row lower, or they run into each other
+      &:nth-child(even)::after {
+        @container (width < 14rem) {
+          margin-block-end: 1.5em;
+        }
+      }
+    }
+  }
+
   @media (forced-colors: active) {
+    .cyber-input,
+    .cyber-textarea,
+    .cyber-select,
+    .cyber-input-group,
+    .cyber-checkbox__box,
+    .cyber-radio__dot {
+      border-style: var(--input-line, solid);
+    }
+
     .cyber-checkbox__box::before,
     .cyber-radio__dot::before {
       background: Highlight;
       forced-color-adjust: none;
+    }
+
+    // The mask cuts the outline off
+    .cyber-input--code:focus-visible {
+      border-bottom-width: 4px;
     }
 
     .cyber-select {
@@ -535,6 +795,130 @@ $check-color: var(--check-color, var(--color-accent));
 
     .cyber-range {
       appearance: auto;
+    }
+  }
+
+  // --------------------------------------------------------
+  // Select with a list of our own. The list is the menu of the dropdown; the
+  // browser keeps the keyboard, the typing ahead and the form. Without
+  // `appearance: base-select` it is the select from above with the system list.
+  // <select class="cyber-select cyber-select--picker">
+  //   <option value="r4">Relay 04 <span class="cyber-select__hint">Sector 7</span></option>
+  // --------------------------------------------------------
+
+  @supports (appearance: base-select) {
+    .cyber-select--picker {
+      display: flex;
+      align-items: center;
+      background-image: none;
+      padding-inline-end: var(--space-sm);
+
+      // The chevron of the dropdown
+      &::picker-icon {
+        content: "";
+        flex: none;
+        width: 0.4rem;
+        height: 0.4rem;
+        margin-top: -0.2rem;
+        border: solid var(--input-accent);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+        transition: transform var(--duration-fast) ease;
+      }
+
+      &:open::picker-icon {
+        margin-top: 0.2rem;
+        transform: rotate(225deg);
+      }
+
+      // Not right after the rule of the select itself: Lightning CSS, and so Vite,
+      // joins the two and drops the rest of the list
+      &,
+      &:autofill,
+      &::picker(select) {
+        appearance: base-select;
+      }
+
+      &::picker(select) {
+        @include kit.menu-surface(var(--input-accent));
+
+        max-width: min(max(24rem, anchor-size(width)), 100vw - 2 * var(--space-sm));
+        border-radius: 0;
+        opacity: 0%;
+        transition:
+          opacity var(--duration-fast) ease,
+          translate var(--duration-fast) var(--ease-out-expo),
+          display var(--duration-fast),
+          overlay var(--duration-fast);
+        margin-block: var(--space-3xs);
+        scrollbar-color: var(--cyber-chrome-600) transparent;
+        scrollbar-width: thin;
+        transition-behavior: allow-discrete;
+        translate: 0 -0.375rem;
+      }
+
+      &:open::picker(select) {
+        opacity: 100%;
+        translate: none;
+
+        @starting-style {
+          opacity: 0%;
+          translate: 0 -0.375rem;
+        }
+      }
+
+      option {
+        @include kit.menu-item(var(--input-accent));
+
+        font-weight: 400;
+        line-height: 1.5;
+        letter-spacing: normal;
+        white-space: normal;
+        text-indent: 0;
+
+        &:checked {
+          color: var(--input-accent);
+        }
+
+        &:disabled {
+          opacity: 50%;
+          cursor: not-allowed;
+        }
+
+        &::checkmark {
+          content: ">" / "";
+        }
+      }
+
+      // The caption of a group: its `label`, which the browser insets by 0.5em, or
+      // a <legend>
+      optgroup {
+        border: 0;
+        font-family: var(--font-mono);
+        font-size: kit.$text-xs;
+        font-weight: 400;
+        line-height: 2;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+        text-indent: calc(var(--space-sm) - 0.5em);
+      }
+
+      legend {
+        text-indent: var(--space-sm);
+      }
+
+      hr {
+        margin: var(--space-3xs) 0;
+        border: 0;
+        border-top: 1px solid var(--color-border-default);
+      }
+    }
+
+    .cyber-select__hint {
+      font-size: kit.$text-xs;
+      color: var(--color-text-secondary);
+      margin-inline-start: auto;
     }
   }
 }

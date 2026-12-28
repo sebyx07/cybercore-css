@@ -31,7 +31,7 @@ function ThemeShowcase({ swatches }: { swatches: string[] }) {
               <button
                 key={name}
                 type="button"
-                className={name === theme ? 'cyber-btn cyber-btn--filled' : 'cyber-btn'}
+                className="cyber-btn"
                 aria-pressed={name === theme}
                 onClick={() => setTheme(name)}
               >

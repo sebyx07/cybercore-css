@@ -1,0 +1,10 @@
+// The modules the default bundle leaves out, after the bundle: what a page gets
+// that loads `dist/modules/<module>.min.css` next to the default stylesheet.
+// Loaded only by the documentation pages, so their previews work for these too.
+// The home page runs on the default bundle alone, exactly as the CDN ships it.
+@use "sass:meta";
+@use "../../../src/scss/abstracts/manifest";
+
+@each $module in manifest.$sass-only {
+  @include meta.load-css("../../../src/scss/#{$module}");
+}

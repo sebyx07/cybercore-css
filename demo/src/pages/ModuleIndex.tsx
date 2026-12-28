@@ -2,7 +2,7 @@ import ModuleGallery from '../components/ModuleGallery';
 import { GROUP_LABEL, toTile } from '../data/entries';
 import { ENTRIES } from '../lib/entries';
 
-import '../styles/all-modules.scss';
+import '../styles/on-demand.scss';
 
 import type { ModuleGroup } from '../data/types';
 
@@ -10,7 +10,7 @@ const LEAD: Record<ModuleGroup, string> = {
   components:
     'Each component is plain HTML plus classes. Open one for its variants, states, markup to copy and the ARIA it expects.',
   effects:
-    'Overlays and text treatments that set the mood. Every animated effect stops under prefers-reduced-motion.',
+    'Overlays, text treatments and transitions that set the mood. Every animated effect stops under prefers-reduced-motion.',
   utilities:
     'Single-purpose classes built on the same tokens as the components. Layout, spacing and text ship in the default bundle. The rest load as Sass modules.',
 };

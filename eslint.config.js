@@ -1,7 +1,8 @@
-// ESLint flat config: TypeScript (type-aware), React, hooks and accessibility for the demo,
-// TypeScript only for the published icon sources, tests, scripts and root configs.
-// Formatting belongs to Prettier (`bun run format:check`); eslint-config-prettier switches
-// off every rule that would fight it.
+// The lint rules: TypeScript (type-aware), React, hooks and accessibility for the demo, TypeScript
+// only for the published icon sources, tests, scripts and root configs. `bun lint` reads this file
+// (`bun run lint:js`), and so does ESLint in an editor.
+// Formatting belongs to the formatter (`bun run format:check`); eslint-config-prettier switches off
+// every rule that would fight it.
 import js from '@eslint/js';
 import eslintReact from '@eslint-react/eslint-plugin';
 import prettier from 'eslint-config-prettier';
@@ -68,6 +69,10 @@ export default defineConfig([
       '@eslint-react/dom-no-dangerously-set-innerhtml': 'off',
       // react-hooks/set-state-in-effect reports the same thing.
       '@eslint-react/set-state-in-effect': 'off',
+      // `bun lint` cannot run it and says so with exit 2: `bun run lint:leaks` does, with ESLint.
+      ...(process.versions['bun']
+        ? { '@eslint-react/no-leaked-conditional-rendering': 'off' }
+        : {}),
       // onClick={async () => …} handlers are fine in the demo.
       '@typescript-eslint/no-misused-promises': [
         'error',

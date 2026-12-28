@@ -22,6 +22,15 @@
   }
 }
 
+// The reader made the text large for this screen: `em` is here the font size set in
+// the browser, and a phone of 320px is 20em wide at the usual one. For what may
+// fold or break only then, because in a tight row it would do so at every size.
+@mixin large-text {
+  @media (width < 20em) {
+    @content;
+  }
+}
+
 // --------------------------------------------------------
 // Focus ring
 // One ring for every interactive component. Outline (not box-shadow) so it
@@ -122,13 +131,17 @@ $text-xs: var(--text-xs);
     var(--frame-cut, 12px) var(--frame-cut, 12px),
     var(--frame-bg-size, 100% 100%);
   background-origin: border-box;
+
+  // Only the two diagonals touch the box, the straight sides run outside it: a
+  // border is painted on whole pixels but clipped at the exact edge, which costs
+  // Firefox and Safari a hairline when the box ends between two pixels
   clip-path: polygon(
-    0 0,
-    calc(100% - var(--frame-cut, 12px)) 0,
-    100% var(--frame-cut, 12px),
-    100% 100%,
-    var(--frame-cut, 12px) 100%,
-    0 calc(100% - var(--frame-cut, 12px))
+    calc(0% - var(--frame-cut, 12px)) calc(0% - var(--frame-cut, 12px)),
+    calc(100% - var(--frame-cut, 12px) - var(--frame-cut, 12px)) calc(0% - var(--frame-cut, 12px)),
+    calc(100% + var(--frame-cut, 12px)) calc(var(--frame-cut, 12px) + var(--frame-cut, 12px)),
+    calc(100% + var(--frame-cut, 12px)) calc(100% + var(--frame-cut, 12px)),
+    calc(var(--frame-cut, 12px) + var(--frame-cut, 12px)) calc(100% + var(--frame-cut, 12px)),
+    calc(0% - var(--frame-cut, 12px)) calc(100% - var(--frame-cut, 12px) - var(--frame-cut, 12px))
   );
 
   // Forced colours repaint the border but not the painted corner strokes:
@@ -184,6 +197,51 @@ $text-xs: var(--text-xs);
     $weight $length,
     $length $weight,
     $weight $length;
+}
+
+// --------------------------------------------------------
+// Menu: the panel and the rows of the dropdown and of the select with a list of
+// its own
+// --------------------------------------------------------
+
+@mixin menu-surface($accent) {
+  padding: var(--space-3xs) 0;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-secondary);
+  box-shadow:
+    0 0.75rem 1.5rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
+    0 0 glow(1rem) color-mix(in srgb, $accent 14%, transparent);
+  border-inline-start: 3px solid $accent;
+}
+
+@mixin menu-item($accent) {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  min-height: 2.5rem;
+  padding: var(--space-3xs) var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  background: transparent;
+  transition:
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+
+  @include hover {
+    color: $accent;
+    background: color-mix(in srgb, $accent 10%, transparent);
+  }
+
+  // Inset ring: the menu clips nothing, but items sit edge to edge
+  &:focus-visible {
+    @include focus-ring($accent, -2px);
+
+    color: $accent;
+    background: color-mix(in srgb, $accent 12%, transparent);
+  }
 }
 
 // --------------------------------------------------------

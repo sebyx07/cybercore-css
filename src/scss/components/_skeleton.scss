@@ -3,6 +3,8 @@
 // Shimmer loading placeholders with cyberpunk aesthetics
 // A11y: placeholders are decoration, so `aria-hidden="true"` on them and
 // `aria-busy="true"` on the region being loaded.
+// One element for a whole paragraph, `--lines` (`style="--skeleton-lines: 4"`), and
+// for a bar chart, `--chart`.
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -10,7 +12,7 @@
 
 @layer components {
   .cyber-skeleton {
-    --skeleton-base: var(--cyber-void-400);
+    --skeleton-base: var(--color-bg-elevated); // stands out from the page and from a card
     --skeleton-shine: color-mix(in srgb, var(--color-accent) 15%, var(--cyber-void-200));
     --skeleton-glow: color-mix(in srgb, var(--color-accent) 8%, transparent);
 
@@ -40,6 +42,12 @@
     // --------------------------------------------------------
     // Shape Variants
     // --------------------------------------------------------
+
+    // Painted smaller than the line box, as text is: stacked without a gap they stay apart
+    &--text,
+    &--title {
+      clip-path: inset(18% 0 round var(--radius-sm));
+    }
 
     &--text {
       width: 100%;
@@ -103,6 +111,32 @@
       border-radius: 0;
     }
 
+    // Shapes cut out of one box: the sweep runs across all of them at once.
+    // The last line is a short one, in the padding.
+    &--lines {
+      height: calc(var(--skeleton-lines, 3) * 1.6em - 0.6em);
+      padding-bottom: 1em;
+      border-radius: 0;
+      mask:
+        linear-gradient(#000 0 0) 0 100% / 60% calc(1em - 1px) no-repeat border-box,
+        linear-gradient(transparent 1px, #000 0 1em, transparent 0) 0 0 / 100% 1.6em content-box;
+
+      &:dir(rtl) {
+        scale: -1 1;
+      }
+    }
+
+    &--chart {
+      height: 10rem;
+      border-radius: 0;
+      mask:
+        linear-gradient(90deg, #000 37.5%, transparent 0) 0 100% / 25% 45% repeat-x,
+        linear-gradient(90deg, transparent 25%, #000 0 43.75%, transparent 0) 0 100% / 50% 75%
+          repeat-x,
+        linear-gradient(90deg, transparent 75%, #000 0 93.75%, transparent 0) 0 100% / 50% 100%
+          repeat-x;
+    }
+
     // --------------------------------------------------------
     // Color Variants (for themed skeletons)
     // --------------------------------------------------------
@@ -163,6 +197,7 @@
     &--glow {
       box-shadow: 0 0 calc(8px * var(--glow-intensity, 1)) var(--skeleton-glow);
       animation: skeleton-glow 2s ease-in-out infinite;
+      clip-path: none;
 
       &::after {
         background: linear-gradient(
@@ -333,6 +368,8 @@
   @media (forced-colors: active) {
     .cyber-skeleton {
       border: 1px solid GrayText;
+      clip-path: none;
+      mask: none;
     }
   }
 }

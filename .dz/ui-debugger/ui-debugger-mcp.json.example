@@ -4,7 +4,7 @@
     "app": {
       "adapter": "browser",
       "headless": true,
-      "url": "http://localhost:3000"
+      "url": "http://127.0.0.1:5173/cybercore-css/"
     }
   }
 }

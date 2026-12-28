@@ -1,8 +1,17 @@
 // ============================================================
 // Glitch Effect - Chromatic aberration and distortion
+// Two coloured copies of the text, taken from `data-text`, slide under it. Only
+// what sticks out shows, so the text keeps its colour and stays whole.
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
+
+// The empty alternative keeps screen readers from reading the text three times.
+// Browsers that do not know it take the first declaration.
+@mixin -copy {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+}
 
 @layer components {
   // Glitch Heading - Text with animated chromatic aberration
@@ -10,6 +19,7 @@
     position: relative;
     display: inline-block;
     color: var(--color-accent);
+    isolation: isolate; // the copies go under the text, not under the box around it
     text-shadow:
       0 0 calc(10px * var(--glow-intensity, 1)) var(--color-accent),
       0 0 calc(20px * var(--glow-intensity, 1))
@@ -17,7 +27,8 @@
 
     &::before,
     &::after {
-      content: attr(data-text);
+      @include -copy;
+
       position: absolute;
       top: 0;
       left: 0;
@@ -163,12 +174,15 @@
     --glitch-duration: 3s;
 
     position: relative;
+    isolation: isolate;
 
     // Chromatic aberration layers
     &::before,
     &::after {
-      content: attr(data-text);
+      @include -copy;
+
       position: absolute;
+      z-index: -1;
       overflow: hidden;
       color: inherit;
       background: inherit;
@@ -214,17 +228,19 @@
         animation: none;
       }
 
-      &:hover::before,
-      &:hover::after {
-        opacity: 100%;
-      }
+      @media (hover: hover) {
+        &:hover::before,
+        &:hover::after {
+          opacity: 100%;
+        }
 
-      &:hover::before {
-        animation: cyber-glitch-1 0.3s infinite linear alternate-reverse;
-      }
+        &:hover::before {
+          animation: cyber-glitch-1 0.3s infinite linear alternate-reverse;
+        }
 
-      &:hover::after {
-        animation: cyber-glitch-2 0.3s infinite linear alternate-reverse;
+        &:hover::after {
+          animation: cyber-glitch-2 0.3s infinite linear alternate-reverse;
+        }
       }
     }
 
@@ -381,6 +397,17 @@
       &::after {
         opacity: 0%;
         animation: none;
+      }
+    }
+  }
+
+  // Here the copies have the colour of the text, and would smear it
+  @media (forced-colors: active) {
+    .cyber-heading,
+    .cyber-glitch {
+      &::before,
+      &::after {
+        display: none;
       }
     }
   }

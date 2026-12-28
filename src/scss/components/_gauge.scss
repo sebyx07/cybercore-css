@@ -1,0 +1,204 @@
+// ============================================================
+// Gauge Component
+// A radial dial drawn from one number: --gauge-value, 0 to 100.
+// <div class="cyber-gauge" role="meter" aria-label="Core temperature"
+//      aria-valuenow="72" aria-valuemin="0" aria-valuemax="100"
+//      aria-valuetext="72 percent" style="--gauge-value: 72">
+//   <span class="cyber-gauge__value">72<span class="cyber-gauge__unit">%</span></span>
+//   <span class="cyber-gauge__label">Core temp</span>
+// </div>
+// Three quarters of a circle; `--half` and `--full` draw the other two.
+// Zones: --gauge-warning and --gauge-danger are where the scale, and every cell
+// lit past them, changes colour. Say in aria-valuetext what the zone means.
+// Every angle is a multiple of 9deg, one cell, so all three arcs start and end
+// on the edge of a cell.
+// ============================================================
+
+@use "kit";
+
+// Large text makes a rem wider than a phone, and 5rem as wide as all of it
+$gauge-room: max(50vw, 100vw - 5rem);
+$gauge-size: min(11rem, $gauge-room);
+
+@layer components {
+  // Registered, so that a change of the value sweeps. Where it is not known
+  // (Firefox before 128) the dial jumps.
+  @property --gauge-lit {
+    inherits: true;
+    initial-value: 0;
+    syntax: "<number>";
+  }
+
+  .cyber-gauge {
+    --gauge-color: var(--color-accent);
+    --gauge-size: #{$gauge-size};
+    --gauge-arc: 270deg;
+    --gauge-start: -135deg;
+    --gauge-ticks: repeating-conic-gradient(from -135.5deg, #000 0 1deg, transparent 0 27deg);
+    --gauge-lit: var(--gauge-value, 0);
+
+    // Where the scale ends, half a tick past the last cell, and the zones begin
+    --gauge-end: calc(var(--gauge-arc) + 1deg);
+    --gauge-warning-at: min(
+      var(--gauge-end),
+      var(--gauge-arc) * var(--gauge-warning, var(--gauge-danger, 101)) / 100
+    );
+    --gauge-danger-at: min(var(--gauge-end), var(--gauge-arc) * var(--gauge-danger, 101) / 100);
+
+    position: relative;
+    display: inline-grid;
+    place-content: center;
+    width: var(--gauge-size);
+    height: calc(var(--gauge-size) * 0.88);
+    text-align: center;
+    color: var(--color-text-primary);
+
+    // The face, lit from the rim
+    background: radial-gradient(
+        circle at 50% calc(var(--gauge-size) / 2),
+        transparent calc(var(--gauge-size) * 0.18),
+        color-mix(in srgb, var(--gauge-color) 14%, transparent) calc(var(--gauge-size) * 0.35),
+        transparent 0
+      )
+      no-repeat;
+    transition: --gauge-lit var(--duration-slower) var(--ease-out-expo);
+    padding-block-start: calc(var(--gauge-size) * 0.1);
+
+    // The dial: the zones below, and on top of them what is not lit yet
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      aspect-ratio: 1;
+    }
+
+    &::before {
+      background:
+        conic-gradient(
+          from var(--gauge-start),
+          transparent calc(var(--gauge-arc) * var(--gauge-lit) / 100 - 2deg),
+          #fff 0 calc(var(--gauge-arc) * var(--gauge-lit) / 100),
+          var(--cyber-chrome-800) 0
+        ),
+        conic-gradient(
+          from var(--gauge-start),
+          var(--gauge-color) var(--gauge-warning-at),
+          var(--color-warning) 0 var(--gauge-danger-at),
+          var(--color-danger) 0
+        );
+      inset: calc(var(--gauge-size) * 0.05) calc(var(--gauge-size) * 0.05) auto;
+      mask:
+        radial-gradient(closest-side, transparent 80%, #000 81%) intersect,
+        repeating-conic-gradient(from 0.7deg, #000 0 7.6deg, transparent 0 9deg) intersect,
+        conic-gradient(from var(--gauge-start), #000 var(--gauge-arc), transparent 0);
+    }
+
+    // The scale around it: a hairline with a tick at every tenth
+    &::after {
+      background: conic-gradient(
+        from calc(var(--gauge-start) - 0.5deg),
+        var(--cyber-chrome-400) var(--gauge-warning-at),
+        var(--color-warning) 0 var(--gauge-danger-at),
+        var(--color-danger) 0 var(--gauge-end),
+        transparent 0
+      );
+      inset: 0 0 auto;
+      mask:
+        radial-gradient(closest-side, transparent calc(100% - 1px), #000 0) add,
+        radial-gradient(closest-side, transparent 94%, #000 0) intersect,
+        var(--gauge-ticks);
+    }
+
+    // Text grows with the dial
+    &__value {
+      font-family: var(--font-orbitron);
+      font-size: calc(var(--gauge-size, #{$gauge-size}) * 0.2);
+      font-weight: 700;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__unit {
+      font-family: var(--font-mono);
+      font-size: 0.5em;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      margin-inline: 0.1em;
+    }
+
+    &__label {
+      @include kit.label-text(kit.$text-xs, 0.1em);
+
+      max-width: calc(var(--gauge-size, #{$gauge-size}) * 0.6);
+      color: var(--color-text-secondary);
+      margin-inline: auto;
+      text-wrap: balance;
+    }
+
+    &--half {
+      --gauge-arc: 180deg;
+      --gauge-start: -90deg;
+      --gauge-ticks: repeating-conic-gradient(from -0.5deg, #000 0 1deg, transparent 0 18deg);
+
+      grid-template-rows: calc(var(--gauge-size) / 2);
+      align-items: end;
+      place-content: start center;
+      height: auto;
+      padding: 0;
+      background-size: 100% calc(var(--gauge-size) / 2);
+    }
+
+    &--full {
+      --gauge-arc: 360deg;
+      --gauge-start: 0deg;
+      --gauge-ticks: repeating-conic-gradient(from -0.5deg, #000 0 1deg, transparent 0 36deg);
+
+      height: var(--gauge-size);
+      padding: 0;
+    }
+
+    &--sm {
+      --gauge-size: 7rem;
+    }
+
+    &--lg {
+      --gauge-size: #{min(16rem, $gauge-room)};
+    }
+
+    &--magenta {
+      --gauge-color: var(--cyber-magenta-500);
+    }
+
+    &--yellow {
+      --gauge-color: var(--cyber-yellow-500);
+    }
+
+    &--green {
+      --gauge-color: var(--cyber-green-500);
+    }
+  }
+
+  // Runs up from zero when it first shows
+  @starting-style {
+    .cyber-gauge {
+      --gauge-lit: 0;
+    }
+  }
+
+  // Gradients are dropped here: paint the dial in system colours. What is not
+  // lit is empty, the scale around it shows how far it goes.
+  @media (forced-colors: active) {
+    .cyber-gauge::before,
+    .cyber-gauge::after {
+      --gauge-color: Highlight;
+      --color-warning: Highlight;
+      --color-danger: Highlight;
+      --cyber-chrome-800: Canvas;
+      --cyber-chrome-400: CanvasText;
+
+      forced-color-adjust: none;
+    }
+  }
+}

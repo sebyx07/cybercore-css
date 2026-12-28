@@ -22,7 +22,20 @@ export const TEMPLATE_LIST: TemplateInfo[] = [
       '`cyber-app` lays out header, sidebar, main and aside by its own width. Below 48rem the sidebar becomes a popover the menu button opens.',
       'A link to a place on the same page leaves that popover open until the next tap outside. To close it at once, add `onclick="if (event.target.closest(\'a\')) this.hidePopover()"` to `cyber-app__sidebar`.',
       "The chart is inline SVG that reads the theme's tokens, so it follows `data-theme`. For live data use cybercore-charts.",
-      'Sector load uses native `<meter>`: the browser picks the colour from `low`, `high` and `optimum`.',
+      'The dial and the three native `<meter>`s share their thresholds: `--gauge-warning` and `--gauge-danger` on one, `low` and `high` on the others.',
+    ],
+  },
+  {
+    slug: 'comms',
+    name: 'Comms',
+    summary:
+      'A crew channel: a tree of channels and nodes, the conversation in the middle, signal, figures and the month of runs beside it.',
+    notes: [
+      'The conversation is as tall as the window. Its log opens at the last message and stays there, by layout alone, and the message field never leaves the screen.',
+      'Channels and nodes are nested lists with `<details>`. `aria-current="page"` marks the open channel and lights the trace that leads to it.',
+      'The dial reads one number, `--gauge-value`. Write the same number to `aria-valuenow`, and to `aria-valuetext` with its unit.',
+      'Sending is a plain form post. To append messages from a script, set their text with `textContent`, never as HTML.',
+      'On a phone the channels move into the menu, and the figures follow under the conversation.',
     ],
   },
   {

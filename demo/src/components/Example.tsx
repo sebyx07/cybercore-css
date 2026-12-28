@@ -9,6 +9,7 @@ import RichText from './RichText';
 
 import type { Example as ExampleData } from '../data/types';
 import type { Draft } from './Playground';
+import type { SyntheticEvent } from 'react';
 
 const Playground = lazy(() => import('./Playground'));
 
@@ -48,6 +49,13 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
     element.dataset.live = '';
   }, [html, js, example.id, editing]);
 
+  // A preview is not the page of the visitor's site: a form in it goes nowhere. One that closes its
+  // dialog works, and so does the script of an example, which has had the event before.
+  const onSubmit = (event: SyntheticEvent<HTMLDivElement>) => {
+    const form = event.target as HTMLFormElement;
+    if (form.getAttribute('method') !== 'dialog') event.preventDefault();
+  };
+
   return (
     <section className="site-example" id={example.id} aria-labelledby={`${example.id}-title`}>
       <div className="site-example__head">
@@ -77,6 +85,7 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
         <div
           ref={previewRef}
           className="site-example__preview"
+          onSubmit={onSubmit}
           // Markup comes from the docs data files in this repo, never from users.
           dangerouslySetInnerHTML={{ __html: html }}
         />
@@ -87,7 +96,7 @@ function Example({ example, as: Heading = 'h3' }: ExampleProps) {
           {optionalModules.map((id, index) => (
             <span key={id}>
               {index > 0 && ', '}
-              <code>dist/modules/{id}.min.css</code>
+              <RichText text={`\`dist/modules/${id}.min.css\``} />
             </span>
           ))}{' '}
           next to it.

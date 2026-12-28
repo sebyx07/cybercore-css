@@ -41,8 +41,6 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
     &[data-tooltip]::after,
     &__content {
       position: absolute;
-      bottom: calc(100% + $tooltip-gap);
-      left: 50%;
       z-index: var(--z-tooltip, 1100);
       width: max-content;
       max-width: min(16rem, 80vw);
@@ -67,6 +65,7 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
         opacity var(--duration-fast) ease,
         transform var(--duration-fast) var(--ease-out-expo),
         display var(--duration-fast);
+      inset: auto auto calc(100% + $tooltip-gap) 50%;
       transition-behavior: allow-discrete;
     }
 
@@ -96,7 +95,9 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
 
     &__content {
       display: none;
+      margin: 0;
       border: 1px solid $tooltip-color;
+      overflow: visible;
       background: var(--color-bg-elevated);
       box-shadow:
         0 0.5rem 1rem color-mix(in srgb, var(--cyber-void-900) 70%, transparent),
@@ -202,6 +203,54 @@ $tooltip-gap: var(--tooltip-gap, 0.5rem);
 
     &--green {
       --tooltip-color: var(--cyber-green-500);
+    }
+  }
+
+  // --------------------------------------------------------
+  // In the top layer, where nothing clips it and it flips at the edge of the
+  // screen: `popover="hint"` on the bubble, `interestfor` on the trigger. Esc
+  // closes it. Browsers without `interestfor` show the bubble as above.
+  // --------------------------------------------------------
+
+  @supports (interest-delay: 0s) and (position-area: top) {
+    .cyber-tooltip > [interestfor] {
+      interest-delay: 0.15s;
+    }
+
+    .cyber-tooltip__content[popover] {
+      --tooltip-shift-x: 0;
+      --tooltip-shift-y: 4px;
+      --tooltip-rest-y: 0;
+
+      position: fixed;
+      margin: $tooltip-gap;
+      inset: auto;
+      position-area: block-start;
+      position-try-fallbacks: flip-block, flip-inline;
+      transition-property: opacity, transform, display, overlay;
+
+      // Only its button opens it: hovering would show it twice
+      &:not(:popover-open) {
+        display: none;
+      }
+
+      &:popover-open {
+        display: block;
+        opacity: 100%;
+        transform: none;
+      }
+    }
+
+    .cyber-tooltip--bottom > .cyber-tooltip__content[popover] {
+      position-area: block-end;
+    }
+
+    .cyber-tooltip--start > .cyber-tooltip__content[popover] {
+      position-area: inline-start;
+    }
+
+    .cyber-tooltip--end > .cyber-tooltip__content[popover] {
+      position-area: inline-end;
     }
   }
 

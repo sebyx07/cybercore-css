@@ -8,6 +8,7 @@
 //   </details>
 // </div>
 // Give sibling <details> the same `name` to allow only one open at a time.
+// A heading in the <summary> keeps the outline of the page and looks the same.
 // ============================================================
 
 @use "../abstracts/mixins" as cyber;
@@ -54,6 +55,7 @@ $accordion-accent: var(--accordion-accent, var(--color-accent));
       cursor: pointer;
       user-select: none;
       list-style: none;
+      overflow-wrap: anywhere;
 
       @include kit.hover {
         color: $accordion-accent;
@@ -62,6 +64,11 @@ $accordion-accent: var(--accordion-accent, var(--color-accent));
 
       &::-webkit-details-marker {
         display: none;
+      }
+
+      :where(h1, h2, h3, h4, h5, h6) {
+        font: inherit;
+        letter-spacing: inherit;
       }
 
       // Plus that folds into a minus: two bars, the vertical one collapses
@@ -134,6 +141,33 @@ $accordion-accent: var(--accordion-accent, var(--color-accent));
     }
   }
 
+  // The height follows, in browsers that can animate to `auto`
+  @supports (interpolate-size: allow-keywords) {
+    .cyber-accordion__item {
+      interpolate-size: allow-keywords;
+
+      &::details-content {
+        overflow: clip;
+        transition:
+          block-size var(--duration-normal) var(--ease-out-expo),
+          content-visibility var(--duration-normal);
+        block-size: 0;
+        transition-behavior: allow-discrete;
+      }
+
+      // Clipped until it is open: a menu or a focus ring may stick out after that
+      &[open]::details-content {
+        overflow: visible;
+        transition:
+          block-size var(--duration-normal) var(--ease-out-expo),
+          content-visibility var(--duration-normal),
+          overflow var(--duration-normal) step-end;
+        block-size: auto;
+        transition-behavior: allow-discrete;
+      }
+    }
+  }
+
   @keyframes cyber-accordion-in {
     from {
       opacity: 0%;
@@ -144,6 +178,16 @@ $accordion-accent: var(--accordion-accent, var(--color-accent));
   .cyber-accordion__item[open] > .cyber-accordion__content {
     @include cyber.when-reduced-motion {
       animation: none;
+    }
+  }
+
+  // The rule that keeps every transition instant does not reach this pseudo-element
+  .cyber-accordion__item {
+    @include cyber.when-reduced-motion {
+      &::details-content,
+      &[open]::details-content {
+        transition: none;
+      }
     }
   }
 

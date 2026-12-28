@@ -1,15 +1,12 @@
 // Content, data and small form components: the behaviour their CSS has to carry on its own, read
 // from the compiled rules. What each one looks like is covered by the visual tests.
-import { join } from 'node:path';
-
 import postcss from 'postcss';
-import * as sass from 'sass';
 import { describe, expect, it } from 'vitest';
 
 import { contrast, tokensFor } from './css-color';
 import { specificity } from './css-selectors';
+import { compileModule } from './sass';
 
-const SCSS = join(__dirname, '../src/scss');
 const NAMES = [
   'avatar',
   'chip',
@@ -26,12 +23,9 @@ const NAMES = [
 ] as const;
 type Name = (typeof NAMES)[number];
 
-const bundle = postcss.parse(sass.compile(join(SCSS, 'cybercore.scss')).css);
+const bundle = postcss.parse(compileModule('cybercore'));
 const modules = Object.fromEntries(
-  NAMES.map((name) => [
-    name,
-    postcss.parse(sass.compile(join(SCSS, 'components', `_${name}.scss`)).css),
-  ])
+  NAMES.map((name) => [name, postcss.parse(compileModule(`components/${name}`))])
 ) as Record<Name, postcss.Root>;
 
 interface Found {

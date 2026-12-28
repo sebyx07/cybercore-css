@@ -4,29 +4,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import * as sass from 'sass';
 import { beforeAll, describe, expect, it } from 'vitest';
+
+import { compile, compileModule } from './sass.ts';
 
 const SCSS = join(__dirname, '../src/scss');
 const GROUPS = ['core', 'themes', 'components', 'effects', 'utilities'] as const;
 const LISTS = ['core', 'themes', 'base', 'components', 'effects', 'utilities'] as const;
 const LAYERS = 'reset, base, theme, components, utilities';
-
-interface Compiled {
-  css: string;
-  warnings: string[];
-}
-
-/** Compiles with a logger that records every warning and deprecation instead of printing it. */
-function compile(source: { path: string } | { string: string }): Compiled {
-  const warnings: string[] = [];
-  const logger = { warn: (message: string) => void warnings.push(message), debug: () => {} };
-  const css =
-    'path' in source
-      ? sass.compile(source.path, { logger }).css
-      : sass.compileString(source.string, { logger, loadPaths: [SCSS] }).css;
-  return { css, warnings };
-}
 
 function classesOf(css: string): string[] {
   return [...new Set(css.match(/\.cyber-[\w-]+/g) ?? [])];
@@ -54,9 +39,9 @@ function topLevel(css: string): string[] {
 }
 
 function readList(name: string): string[] {
-  const { css } = compile({
-    string: `@use "sass:meta"; @use "abstracts/manifest"; a { b: meta.inspect(manifest.$${name}); }`,
-  });
+  const css = compile(
+    `@use "sass:meta"; @use "abstracts/manifest"; a { b: meta.inspect(manifest.$${name}); }`
+  );
   return [...css.matchAll(/"([\w/-]+)"/g)].map((match) => match[1] as string);
 }
 
@@ -78,7 +63,7 @@ describe('module manifest', () => {
         const match = /^_([\w-]+)\.scss$/.exec(file);
         if (!match || match[1] === 'index') continue;
         // Mixin-only partials (components/_kit, core/_mixins) emit nothing and are not modules.
-        if (compile({ path: join(SCSS, group, file) }).css.trim() === '') continue;
+        if (compileModule(`${group}/${match[1]}`).trim() === '') continue;
         emitting.push(`${group}/${match[1]}`);
       }
     }
@@ -98,17 +83,15 @@ describe('module manifest', () => {
 
   it('declares the layer order first', () => {
     expect(manifest.core[0]).toBe('core/layers');
-    expect(compile({ path: join(SCSS, 'core/_layers.scss') }).css.trim()).toBe(`@layer ${LAYERS};`);
+    expect(compileModule('core/layers').trim()).toBe(`@layer ${LAYERS};`);
   });
 });
 
 describe('every module on its own', () => {
+  // compileModule() throws on a Sass warning.
   it('compiles without a warning, and every rule sits in a cascade layer', () => {
     for (const path of ordered) {
-      const [group, name] = path.split('/');
-      const { css, warnings } = compile({ path: join(SCSS, group as string, `_${name}.scss`) });
-      expect(warnings, path).toEqual([]);
-      const unlayered = topLevel(css).filter(
+      const unlayered = topLevel(compileModule(path)).filter(
         (statement) => !statement.startsWith('@layer') && !statement.startsWith('@charset')
       );
       expect(unlayered, path).toEqual([]);
@@ -117,38 +100,29 @@ describe('every module on its own', () => {
 
   it('loads through each group index and through the core index', () => {
     for (const index of [...GROUPS, 'abstracts']) {
-      expect(compile({ string: `@use "${index}";` }).warnings, index).toEqual([]);
+      expect(() => compileModule(index), index).not.toThrow();
     }
-    const core = compile({ string: '@use "core";' }).css;
+    const core = compileModule('core');
     expect(core).toMatch(/\[data-theme=magenta\]/);
     expect(core).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
   });
 });
 
 describe('default bundle', () => {
-  let bundle: Compiled;
+  let bundle: string;
 
   beforeAll(() => {
-    bundle = compile({ path: join(SCSS, 'cybercore.scss') });
-  });
-
-  it('compiles without a single warning', () => {
-    expect(bundle.warnings).toEqual([]);
+    bundle = compileModule('cybercore'); // throws on a warning
   });
 
   it('opens with the layer order', () => {
-    expect(bundle.css.replace(/^@charset "UTF-8";\s*/, '')).toMatch(
-      new RegExp(`^@layer ${LAYERS};`)
-    );
+    expect(bundle.replace(/^@charset "UTF-8";\s*/, '')).toMatch(new RegExp(`^@layer ${LAYERS};`));
   });
 
   it('carries every class of every bundled module', () => {
-    const inBundle = new Set(classesOf(bundle.css));
+    const inBundle = new Set(classesOf(bundle));
     for (const path of ordered.filter((module) => !sassOnly.includes(module))) {
-      const [group, name] = path.split('/');
-      const missing = classesOf(
-        compile({ path: join(SCSS, group as string, `_${name}.scss`) }).css
-      ).filter((name) => !inBundle.has(name));
+      const missing = classesOf(compileModule(path)).filter((name) => !inBundle.has(name));
       expect(missing, path).toEqual([]);
     }
   });
@@ -156,7 +130,7 @@ describe('default bundle', () => {
   it.each(['switch', 'toast', 'breadcrumb', 'pagination', 'accordion', 'tooltip', 'hud'])(
     'includes the %s component',
     (name) => {
-      expect(bundle.css).toMatch(new RegExp(`\\.cyber-${name}\\b`));
+      expect(bundle).toMatch(new RegExp(`\\.cyber-${name}\\b`));
     }
   );
 });

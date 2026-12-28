@@ -6,7 +6,9 @@
 //   <span class="cyber-code__line cyber-code__line--added">…</span></code></pre>
 // </figure>
 // Line numbers are CSS counters: they are never selected or copied with the
-// code. Wrap each line in `.cyber-code__line` and keep the line breaks.
+// code. Wrap each line in `.cyber-code__line` and keep the line breaks. An excerpt
+// starts at another number with `style="--code-start: 42"`.
+// `--wrap` folds long lines instead of scrolling them.
 // Inline: <code class="cyber-code--inline">chmod</code>
 // ============================================================
 
@@ -59,7 +61,7 @@ $code-color: var(--code-color, var(--color-accent));
       overflow-x: auto;
       font: inherit;
       line-height: 1.7;
-      counter-reset: cyber-line;
+      counter-reset: cyber-line calc(var(--code-start, 1) - 1);
       direction: ltr; // code reads left to right on every page
       padding-block: var(--space-xs);
 
@@ -76,6 +78,11 @@ $code-color: var(--code-color, var(--color-accent));
         font: inherit;
         color: var(--color-text-primary);
         background: none;
+
+        // Text without lines of its own
+        &:not(:has(.cyber-code__line)) {
+          padding-inline: var(--space-sm);
+        }
       }
     }
 
@@ -84,7 +91,6 @@ $code-color: var(--code-color, var(--color-accent));
     &__line {
       padding-inline: var(--space-sm);
 
-      &--highlight,
       &--added,
       &--removed {
         background: color-mix(in srgb, $code-color 14%, transparent);
@@ -92,7 +98,9 @@ $code-color: var(--code-color, var(--color-accent));
 
       // Forced colours drop the tint and draw the transparent outline
       &--highlight {
-        box-shadow: inset 2px 0 $code-color;
+        background:
+          linear-gradient($code-color 0 0) 0 0 / 2px 100% no-repeat,
+          color-mix(in srgb, $code-color 14%, transparent);
         outline: 1px solid transparent;
         outline-offset: -1px;
       }
@@ -120,6 +128,29 @@ $code-color: var(--code-color, var(--color-accent));
       min-width: 7ch; // four digits and a sign
       color: var(--cyber-chrome-400);
       counter-increment: cyber-line;
+    }
+
+    // A diff keeps the column of the sign on every line, so the code lines up
+    &:has(.cyber-code__line--added, .cyber-code__line--removed) {
+      --code-sign: "  ";
+    }
+
+    // A folded line goes on under its own start, not under the number
+    &--wrap {
+      code {
+        min-width: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    &--wrap.cyber-code--numbered &__line {
+      padding-inline-start: calc(var(--space-sm) + 7ch);
+      text-indent: -7ch;
+
+      &::before {
+        text-indent: 0;
+      }
     }
 
     // Same token names as .cyber-terminal

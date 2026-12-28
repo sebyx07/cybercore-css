@@ -14,7 +14,7 @@ What `dist/` holds next to the default bundle, `cybercore.css`. `scripts/build-a
 
 ## Everything in one file
 
-The default bundle leaves out four effects (typing, hologram, grid floor, CRT) and the larger utility families (position, sizing, borders, filters, …). This file has them all. Load it instead of the default one.
+The default bundle leaves out seven effects (typing, hologram, grid floor, CRT, power-on, scroll progress, warp) and the larger utility families (position, sizing, borders, filters, …). This file has them all. Load it instead of the default one.
 
 ```html
 <link

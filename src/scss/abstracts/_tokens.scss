@@ -144,20 +144,20 @@ $themes: (
     base: var(--cyber-amber-500),
     dark: var(--cyber-amber-700),
   ),
-  // One step up from 500, which drops under 4.5:1 as text on its own tint
   "violet": (
+    // One step up from 500, which drops under 4.5:1 as text on its own tint
     light: var(--cyber-violet-200),
     base: var(--cyber-violet-400),
     dark: var(--cyber-violet-600),
   ),
-  // Glacier: near-white highlights, deep blue shadows. Accent only, no palette
   "ice": (
+    // Glacier: near-white highlights, deep blue shadows. Accent only, no palette
     light: #d6efff,
     base: #96d4ff,
     dark: #3f86bd,
   ),
-  // Alarm red: highlights run to orange heat, away from magenta's pink
   "scarlet": (
+    // Alarm red: highlights run to orange heat, away from magenta's pink
     light: #ffa88f,
     base: #ff4a38,
     dark: #a81c12,
@@ -181,7 +181,7 @@ $spacing: (
 );
 
 // --------------------------------------------------------
-// Typography (fluid). Key = --text-<key> and .cyber-text-<key>.
+// Typography (fluid). Key = --text-<key>.
 // --------------------------------------------------------
 
 $type-scale: (

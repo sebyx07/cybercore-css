@@ -117,4 +117,22 @@ $chip-color: var(--chip-color, var(--color-accent));
       --chip-color: var(--cyber-green-500);
     }
   }
+
+  .cyber-chip {
+    // One word may be wider than the screen then
+    @include kit.large-text {
+      max-width: calc(100% - 8px); // its margins
+
+      &:not(:has(*)) {
+        display: inline-grid;
+        grid-template-columns: 100%;
+      }
+
+      // Beside a box or a button the text gives way only like this. A column of a
+      // table would get as narrow as one letter.
+      &:has(*):not(td *) {
+        overflow-wrap: anywhere;
+      }
+    }
+  }
 }

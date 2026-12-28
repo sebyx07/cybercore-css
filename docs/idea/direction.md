@@ -1,11 +1,11 @@
 # Direction
 
 > **Draft for the owner to correct.** Written on 2026-11-23 from `README.md`, `CHANGELOG.md` and the
-> merged pull requests, updated on 2026-12-22 for 1.0. One line comes from the owner: the project
-> gets ready for 1.0.0, complete, imaginative and without known bugs. The rest is a reading of what
-> the project already does. Edit it in place, then remove this note. Until then, agents treat
-> it as maintenance guidance only, and `scout.survey` stays at its default (`broken_only`) in
-> `.dz/maintainer/maintainer.yml`.
+> merged pull requests, updated on 2026-12-28 for 1.1. Two lines come from the owner: 1.0.0 was to be
+> complete, imaginative and without known bugs; and on 2026-12-28 the owner asked for an ambitious 1.1
+> here and in cybercore-charts, and left the decisions to the agent. The rest is a reading of what the
+> project already does. Edit it in place, then remove this note. `scout.survey` stays at its default
+> (`broken_only`) in `.dz/maintainer/maintainer.yml` until then.
 
 ## What the product is for
 
@@ -40,7 +40,29 @@ The policy's `triage.non_goals` in `.dz/maintainer/maintainer.yml` is the list (
 JavaScript or runtime dependency, no framework wrappers, no light default theme, no renamed public
 names outside a major release, among others). It is linked here, not copied.
 
-## Open questions for the owner
+## Next
 
-- Which components or effects come after 1.0, if any?
-- Is the companion package (cybercore-charts) part of this page's scope?
+Found while 1.1 was made, and not done. Ranked: the monthly `improve` run takes the first line that can
+be done now, and takes it out of this list. A line marked _owner_ changes what existing pages look like,
+and waits for the owner.
+
+1. **Behaviour tests in Firefox.** They run in Chromium and WebKit, and 1.0 shipped a progress ring
+   that was always full in Firefox.
+2. **Large text on a phone.** At 200% on a 390 px screen the `h1` and `cyber-gauge--lg` of the
+   operations template leave the screen, and an alert inside a card is one letter wide. `kit.large-text`
+   is there for it.
+3. **Room in the default bundle.** 1.3 KB of its 39 KB budget is left after 1.1, for fixes: find some before the
+   next component goes in, or ship that one on demand.
+4. **Column spans that follow their container.** `cyber-col-span-*` folds by the width of the window, so
+   in a narrow column of a wide page it still makes the grid overflow.
+5. **The missing steps of the spacing utilities.** `cyber-px-xl` and `cyber-m-xl` do not exist while
+   `cyber-py-xl` and `cyber-p-xl` do, so people guess wrong.
+6. **Smaller docs pages.** Every module page downloads the docs of all modules, about 56 KB gzipped.
+7. **Dialogs, drawers and popovers that fade out in Firefox and Safari.** The rules are there and start
+   by themselves once those browsers support `overlay`: check, and drop this line then.
+8. _owner_ **One scale for stacking, and themed text selection.** `cyber-z-*` (1000 to 1070) and `--z-*`
+   (50 to 1300) disagree, and no rule reads `--color-selection-bg`. Both fixes restyle pages: for 2.0.
+
+## Open question for the owner
+
+- Is the order under "better" right, in particular contributors ahead of new components?

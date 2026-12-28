@@ -101,6 +101,12 @@ $rail-label: ".cyber-sidebar__label:not(:where(.cyber-sidebar__group .cyber-side
         color: var(--color-text-primary);
       }
 
+      &:disabled,
+      &[aria-disabled="true"] {
+        opacity: 50%;
+        cursor: not-allowed;
+      }
+
       // Current page: a lit plate, cut at the trailing corner, behind a bar
       &[aria-current="page"] {
         color: $sidebar-accent;
