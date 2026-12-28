@@ -1,25 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-type CopyState = 'idle' | 'copied' | 'failed';
+type Outcome = 'copied' | 'failed';
 
 /** Copies text and reports the outcome for two seconds. */
-export function useCopy(text: string): [CopyState, () => void] {
-  const [state, setState] = useState<CopyState>('idle');
-  const timerRef = useRef<number | undefined>(undefined);
+export function useCopy(text: string): [Outcome | 'idle', () => void] {
+  // An object, so that a second copy starts the two seconds again
+  const [last, setLast] = useState<{ outcome: Outcome }>();
 
-  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+  // They count from when the outcome is on the screen: a page that is busy for longer would skip it
+  useEffect(() => {
+    if (!last) return;
+    const timer = window.setTimeout(() => setLast(undefined), 2000);
+    return () => window.clearTimeout(timer);
+  }, [last]);
 
   const copy = useCallback(() => {
-    const settle = (next: CopyState) => {
-      setState(next);
-      window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => setState('idle'), 2000);
-    };
     navigator.clipboard.writeText(text).then(
-      () => settle('copied'),
-      () => settle('failed')
+      () => setLast({ outcome: 'copied' }),
+      () => setLast({ outcome: 'failed' })
     );
   }, [text]);
 
-  return [state, copy];
+  return [last?.outcome ?? 'idle', copy];
 }

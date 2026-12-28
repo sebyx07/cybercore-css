@@ -414,7 +414,17 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
     if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
     const copied: string[] = [];
     await page.exposeBinding('tell', (_, text: string) => copied.push(text));
+    // "Copied" stands for two seconds, and a busy machine can be blocked for longer: the page
+    // reports what a button says, or the test could look before and after.
+    const said: string[] = [];
+    await page.exposeBinding('say', (_, text: string) => said.push(text));
     await page.addInitScript(() => {
+      const { say } = window as unknown as { say: (text: string) => Promise<void> };
+      new MutationObserver((changes) => {
+        for (const { target } of changes) {
+          if (target instanceof HTMLElement) void say(`${target.ariaLabel}: ${target.textContent}`);
+        }
+      }).observe(document, { subtree: true, attributeFilter: ['data-state'] });
       const write = navigator.clipboard.writeText.bind(navigator.clipboard);
       navigator.clipboard.writeText = async (text) => {
         await write(text);
@@ -432,8 +442,10 @@ for (const route of ['docs', 'templates', 'templates/console', 'components/drawe
     await expect(buttons.first()).toBeVisible();
     for (const button of await buttons.all()) {
       await expect(button).toBeEnabled();
+      said.length = 0;
       await button.click();
-      await expect(button).toHaveText('Copied');
+      const label = await button.getAttribute('aria-label');
+      await expect.poll(() => said).toContain(`${label}: Copied`);
       // A template's button stands alone: it copies the whole page of that template.
       const shown = await button.evaluate(
         (element) => element.closest('.site-code')?.querySelector('pre')?.textContent
