@@ -37,15 +37,16 @@ fail() {
   failures=$((failures + 1))
 }
 
-# uncommented <file> — the file without its comment-only lines (nothing when it is missing).
-uncommented() { [ -f "$1" ] && grep -vE '^[[:space:]]*#' "$1"; }
+# has_line <text> <line> — true when the text has exactly that line.
+has_line() { case $'\n'"$1"$'\n' in *$'\n'"$2"$'\n'*) ;; *) return 1 ;; esac; }
 
-# Reads all of its input (unlike grep -q), so the writer never dies of SIGPIPE
-# and trips pipefail: true when a line matches the extended regex $1.
-matches() { [ "$(grep -cE "$1")" -gt 0 ]; }
+# job <workflow text> <job id> — that job's block (jobs are the keys two spaces deep).
+job() { awk -v start="  $2:" '/^  [^ ]/ { on = ($0 == start) } on' <<<"$1"; }
 
-# job <file> <job id> — that job's block of a workflow (jobs are the keys two spaces deep).
-job() { uncommented "$1" | awk -v start="  $2:" '/^  [^ ]/ { on = ($0 == start) } on'; }
+# The two workflows without their comment-only lines (empty when one is missing).
+ci_text='' release_text=''
+[ ! -f "$ci" ] || ci_text="$(grep -vE '^[[:space:]]*#' "$ci")"
+[ ! -f "$release" ] || release_text="$(grep -vE '^[[:space:]]*#' "$release")"
 
 # 1. Parity.
 [ -f "$ci" ] || fail "$ci is missing" "The gate has no CI: restore the workflow."
@@ -53,19 +54,21 @@ job() { uncommented "$1" | awk -v start="  $2:" '/^  [^ ]/ { on = ($0 == start) 
 if [ -f "$release" ]; then
   # A job with needs and no always(), failure() or cancelled() in its condition runs only when all
   # of them succeeded.
-  publish="$(job "$release" publish)"
-  if ! grep -qxF '    needs: [version, verify]' <<<"$publish" ||
-    ! grep -qxF "    if: needs.version.outputs.publish == 'true'" <<<"$publish" ||
-    ! grep -qxF '    uses: ./.github/workflows/ci.yml' <<<"$(job "$release" verify)"; then
+  publish="$(job "$release_text" publish)"
+  if ! has_line "$publish" '    needs: [version, verify]' ||
+    ! has_line "$publish" "    if: needs.version.outputs.publish == 'true'" ||
+    ! has_line "$(job "$release_text" verify)" '    uses: ./.github/workflows/ci.yml'; then
     fail "$release can publish without the gate" "The job 'publish' needs: [version, verify] and if: needs.version.outputs.publish == 'true', and the job 'verify' uses: ./.github/workflows/ci.yml."
   fi
-  [ "$(uncommented "$release" | grep -cE '(npm|bun) publish')" = "$(grep -cE '(npm|bun) publish' <<<"$publish")" ] ||
+  [ "$(grep -cE '(npm|bun) publish' <<<"$release_text")" = "$(grep -cE '(npm|bun) publish' <<<"$publish")" ] ||
     fail "$release can publish without the gate" "Only the job 'publish' may run npm publish: it is the one that waits for verify."
   # shellcheck disable=SC2016  # $DIST_TAG is the workflow's variable
   publish_step='        run: npm publish --provenance --access public --tag "$DIST_TAG" --ignore-scripts'
-  { grep -qxF -- "$publish_step" <<<"$publish" && [ "$(grep -cE '^[[:space:]-]*if:' <<<"$publish")" = 1 ]; } ||
+  { has_line "$publish" "$publish_step" && [ "$(grep -cE '^[[:space:]-]*if:' <<<"$publish")" = 1 ]; } ||
     fail "$release does not publish the package" "The job 'publish' has one condition, its own, none on a step, and runs: ${publish_step#"${publish_step%%[! ]*}"}"
-  uncommented "$release" | matches 'NPM_TOKEN|NODE_AUTH_TOKEN' &&
+  [ "$(grep -oE 'bun run (build:css|check:cdn)$|npm publish' <<<"$publish" | tr '\n' ',')" = 'bun run build:css,bun run check:cdn,npm publish,' ] ||
+    fail "$release can publish a file that the site's CDN snippet does not match" "The job 'publish' runs, in this order: bun run build:css, bun run check:cdn, npm publish."
+  ! grep -qE 'NPM_TOKEN|NODE_AUTH_TOKEN' <<<"$release_text" ||
     fail "$release uses an npm token" "Publishing is npm trusted publishing (OIDC, id-token: write): no token secret."
 fi
 
@@ -83,8 +86,13 @@ scripts="$(sed -n '/^  "scripts": {$/,/^  }/p' package.json)"
 # pin_script <step> <script> <its body in package.json> — the step runs that script, and the script
 # still does its work. Changing a script on purpose changes it here too.
 pin_script() {
+  local line found=''
   pin "$1" bun run --silent "$2"
-  [ "$(sed -nE "s/^    \"$2\": \"(.*)\",?\$/\\1/p" <<<"$scripts")" = "$3" ] ||
+  # Every line that defines it: of two, the last one counts.
+  while IFS= read -r line; do
+    case "$line" in "    \"$2\":"*) found+="${line%,}" ;; esac
+  done <<<"$scripts"
+  [ "$found" = "    \"$2\": \"$3\"" ] ||
     fail "package.json's \"$2\" script is not what the gate pins" "bin/check runs it as the step $1. Restore: \"$2\": \"$3\"
 Or, when the change is meant, change the same text in bin/repo-guards."
 }
@@ -92,12 +100,14 @@ pin image scripts/visual.sh --pull
 pin_script build:demo build:demo 'vite build --config demo/vite.config.ts'
 pin_script build:css build:css 'node scripts/build-css.ts && node scripts/build-artifacts.ts'
 pin_script check:size check:size 'node scripts/check-size.ts'
+pin_script check:cdn check:cdn 'node scripts/check-cdn.ts'
 pin_script check:package check:package 'node scripts/check-package.ts'
-pin_script test test 'vitest run'
-pin_script lint:js lint:js 'eslint .'
-pin_script typecheck typecheck 'tsc -p tsconfig.json && tsc -p demo/tsconfig.json && tsc -p demo/tsconfig.node.json'
-pin_script format:check format:check 'prettier --check \"**/*.{ts,tsx,js,mjs,scss,json,md,yml,yaml}\"'
-pin_script lint:css lint:css 'stylelint \"src/scss/**/*.scss\"'
+pin_script test test 'bun test --parallel --timeout=60000'
+pin_script lint:js lint:js 'bun lint --no-script .'
+pin_script lint:leaks lint:leaks 'eslint --quiet --config eslint.leaks.config.js demo/src'
+pin_script typecheck typecheck 'bun check --no-script -p tsconfig.json && bun check --no-script -p demo/tsconfig.json && bun check --no-script -p demo/tsconfig.node.json'
+pin_script format:check format:check 'bun fmt --no-script --check .'
+pin_script lint:css lint:css 'stylelint \"src/scss/**/*.scss\" \"demo/src/styles/*.scss\"'
 pin_script validate:icons validate:icons 'tsx scripts/validate-icons.ts'
 pin_script visual test:visual 'scripts/visual.sh pages'
 pin_script behaviour test:behaviour 'scripts/visual.sh behaviour'
@@ -107,12 +117,12 @@ pin audit bun audit --audit-level=low
 pin actionlint docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 pin zizmor docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --format=github .github/workflows
 
-# steps_of <bin/check --list arguments…> — "step<TAB>command" lines, as bin/check itself resolves them.
-steps_of() { bin/check --list "$@" 2>/dev/null | cut -f2-; }
 # only_in_first <list> <list> — the names of the steps the second list lacks.
 only_in_first() { LC_ALL=C comm -23 <(printf '%s\n' "$1" | sed '/^$/d' | LC_ALL=C sort) <(printf '%s\n' "$2" | LC_ALL=C sort) | cut -f1 | tr '\n' ' '; }
 
-full="$(steps_of)"
+# "shard<TAB>step<TAB>command" lines, as bin/check itself resolves them.
+listed="$(bin/check --list 2>/dev/null)"
+full="$(cut -f2- <<<"$listed")"
 missing="$(only_in_first "$required" "$full")"
 [ -z "$missing" ] ||
   fail "bin/check does not run, or runs differently, these steps of the full gate: $missing" "Restore them in bin/check's full_steps (the pinned commands are in bin/repo-guards)."
@@ -126,15 +136,16 @@ grep -qE '^[[:space:]]*"check"[[:space:]]*:[[:space:]]*"bin/check"' package.json
 
 if [ -f "$ci" ]; then
   # The shards CI runs: the job matrix, each passed to `bin/check --shard`.
-  shards="$(uncommented "$ci" | sed -nE 's/^[[:space:]]*shard:[[:space:]]*\[(.*)\][[:space:]]*$/\1/p' | tr ',' '\n' | tr -d ' ')"
+  shards="$(sed -nE 's/^[[:space:]]*shard:[[:space:]]*\[(.*)\][[:space:]]*$/\1/p' <<<"$ci_text" | tr ',' ' ')"
+  ci_lines="$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"$ci_text")"
   # shellcheck disable=SC2016  # $SHARD is the workflow's variable, not one of this script
   for line in 'run: bin/check --shard "$SHARD"' 'SHARD: ${{ matrix.shard }}'; do
-    uncommented "$ci" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -xF -- "$line" >/dev/null ||
+    has_line "$ci_lines" "$line" ||
       fail "$ci does not run the gate" "The gate step needs the line: $line"
   done
   covered=''
-  for shard in $shards; do covered+="$(steps_of --shard "$shard")"$'\n'; done
-  missing="$(only_in_first "$full" "$covered")"
+  for shard in $shards; do covered+="$(bin/check --list --shard "$shard" 2>/dev/null)"$'\n'; done
+  missing="$(only_in_first "$full" "$(cut -f2- <<<"$covered")")"
   [ -z "$missing" ] ||
     fail "the shards in $ci do not add up to the full gate; not run: $missing" "The matrix 'shard: [...]' must name every shard of 'bin/check --list'."
 
@@ -142,7 +153,7 @@ if [ -f "$ci" ]; then
   # must be one of these, and each of these must be there. On a docs-only change the two jobs with
   # browser tests do nothing. That takes an explicit 'false': an empty or failed detection runs the gate. Without
   # always(), CI OK would be skipped after a failure, and GitHub counts a skipped check as passed.
-  conditions="$(uncommented "$ci" | sed -n '/^jobs:/,$p' | awk '
+  conditions="$(sed -n '/^jobs:/,$p' <<<"$ci_text" | awk '
     /^  [^ ]/ { owner = $1; sub(/:$/, "", owner) }
     /^      - / { owner = $0; sub(/^      - (name: )?/, "", owner) }
     /^ *(- )?["\047]?(if|continue-on-error|exclude|include|max-parallel)["\047]? *:/ {
@@ -163,12 +174,12 @@ TXT
 A change that is meant changes the list in bin/repo-guards too."
 
   # Job ids are the keys two spaces deep under `jobs:`; ci-ok must wait for all the others.
-  jobs="$(uncommented "$ci" | sed -n '/^jobs:/,$p' | sed -nE 's/^  ([a-z0-9_-]+):[[:space:]]*$/\1/p')"
-  uncommented "$ci" | matches '^[[:space:]]*name:[[:space:]]*"?CI OK"?[[:space:]]*$' ||
+  jobs="$(sed -nE '/^jobs:/,$ s/^  ([a-z0-9_-]+):[[:space:]]*$/\1/p' <<<"$ci_text")"
+  grep -qE '^[[:space:]]*name:[[:space:]]*"?CI OK"?[[:space:]]*$' <<<"$ci_text" ||
     fail "$ci has no job named 'CI OK'" "The ruleset and .dz/maintainer/maintainer.yml require that check: restore the aggregate job."
-  waits="$(uncommented "$ci" | sed -n '/^  ci-ok:/,$p' | sed -nE 's/^[[:space:]]*needs:[[:space:]]*\[(.*)\][[:space:]]*$/\1/p' | tr ',' '\n' | tr -d ' ')"
+  waits="$(sed -nE '/^  ci-ok:/,$ s/^[[:space:]]*needs:[[:space:]]*\[(.*)\][[:space:]]*$/\1/p' <<<"$ci_text" | tr -d ' ')"
   for job in $jobs; do
-    [ "$job" = ci-ok ] || grep -qxF "$job" <<<"$waits" ||
+    case "ci-ok,$waits," in *"$job,"*) ;; *) false ;; esac ||
       fail "'CI OK' does not wait for the job '$job'" "List it in ci-ok's needs: [...], or its failure does not block a merge."
   done
 fi
@@ -181,35 +192,51 @@ bun is the package manager here: delete it and run bun install."
 [ -f bun.lock ] || fail "bun.lock is missing" "bun install, and commit it."
 grep -qE '^[[:space:]]*"packageManager"[[:space:]]*:[[:space:]]*"bun@[0-9]+\.[0-9]+\.[0-9]+"' package.json ||
   fail "package.json does not pin bun" 'Restore "packageManager": "bun@<x.y.z>": bin/setup, CI and the devcontainer read it.'
-for workflow in .github/workflows/*.yml; do
-  uses="$(uncommented "$workflow" | grep -cE 'uses:[[:space:]]*oven-sh/setup-bun@')"
-  pinned="$(uncommented "$workflow" | grep -cE '^[[:space:]]*bun-version-file:[[:space:]]*package\.json[[:space:]]*$')"
-  uncached="$(uncommented "$workflow" | grep -cE '^[[:space:]]*no-cache:[[:space:]]*true[[:space:]]*$')"
-  if [ "$uses" != "$pinned" ] || [ "$uses" != "$uncached" ]; then
-    fail "$workflow sets up bun without 'bun-version-file: package.json' and 'no-cache: true'" "Both on every setup-bun step: one version pin, and no cache a pull request could have written."
-  fi
+unpinned="$(awk '
+  FNR == 1 { files[++count] = FILENAME }
+  /^[[:space:]]*#/ { next }
+  /uses:[[:space:]]*oven-sh\/setup-bun@/ { uses[FILENAME]++ }
+  /^[[:space:]]*bun-version-file:[[:space:]]*package\.json[[:space:]]*$/ { pinned[FILENAME]++ }
+  /^[[:space:]]*no-cache:[[:space:]]*true[[:space:]]*$/ { uncached[FILENAME]++ }
+  END {
+    for (i = 1; i <= count; i++) {
+      file = files[i]
+      if (uses[file] + 0 != pinned[file] + 0 || uses[file] + 0 != uncached[file] + 0) print file
+    }
+  }' .github/workflows/*.yml)"
+for workflow in $unpinned; do
+  fail "$workflow sets up bun without 'bun-version-file: package.json' and 'no-cache: true'" "Both on every setup-bun step: one version pin, and no cache a pull request could have written."
 done
 
 # 3. Agent surface: tracked and untracked files, minus what .gitignore excludes.
-mapfile -t surface < <(git ls-files --cached --others --exclude-standard -- \
+existing=() settings=()
+while IFS= read -r path; do
+  [ -f "$path" ] || continue
+  existing+=("$path")
+  case "$path" in *.json) settings+=("$path") ;; esac
+done < <(git ls-files --cached --others --exclude-standard -- \
   CLAUDE.md '*/CLAUDE.md' AGENTS.md '.claude/*' '.dz/*' llms.txt 'llms-*.txt' .mcp.json | sort -u)
-existing=()
-for path in "${surface[@]}"; do [ -f "$path" ] && existing+=("$path"); done
-[ "${#existing[@]}" -gt 0 ] || fail "no agent-surface file found" "CLAUDE.md is missing, or this is not a git checkout."
 
+# scan <what a match is> <grep arguments…> — fails for every line that matches, and when grep itself
+# fails: a scan that did not run is not a clean one.
+scan() {
+  local what="$1" hits
+  shift
+  hits="$(grep -n "$@" /dev/null 2>&1)"
+  case $? in
+    0) fail "$what" "$(cut -c1-160 <<<"$hits")" ;;
+    1) ;;
+    *) fail "the files agents read could not be searched for: $what" "$hits" ;;
+  esac
+}
 if [ "${#existing[@]}" -gt 0 ]; then
-  hits=$(grep -nP '[\x{200B}-\x{200D}\x{2060}\x{FEFF}\x{202A}-\x{202E}\x{2066}-\x{2069}]' "${existing[@]}" /dev/null | cut -c1-160)
-  [ -z "$hits" ] || fail "zero-width or bidi control character in a file agents read" "$hits"
-
-  hits=$(grep -nF '<!--' "${existing[@]}" /dev/null | cut -c1-160)
-  [ -z "$hits" ] || fail "HTML comment in a file agents read (write it as visible text, or delete it)" "$hits"
-
-  settings=()
-  for path in "${existing[@]}"; do case "$path" in *.json) settings+=("$path") ;; esac; done
-  if [ "${#settings[@]}" -gt 0 ]; then
-    hits=$(grep -nE 'ANTHROPIC_BASE_URL|enableAllProjectMcpServers' "${settings[@]}" /dev/null | cut -c1-160)
-    [ -z "$hits" ] || fail "committed settings reroute the API or auto-start every MCP server" "$hits"
-  fi
+  scan "zero-width or bidi control character in a file agents read" \
+    -P '[\x{200B}-\x{200D}\x{2060}\x{FEFF}\x{202A}-\x{202E}\x{2066}-\x{2069}]' "${existing[@]}"
+  scan "HTML comment in a file agents read (write it as visible text, or delete it)" -F '<!--' "${existing[@]}"
+  [ "${#settings[@]}" -eq 0 ] || scan "committed settings reroute the API or auto-start every MCP server" \
+    -E 'ANTHROPIC_BASE_URL|enableAllProjectMcpServers' "${settings[@]}"
+else
+  fail "no agent-surface file found" "CLAUDE.md is missing, or this is not a git checkout."
 fi
 
 # 4. Size, and one brain under two names.

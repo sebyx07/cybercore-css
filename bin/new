@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Scaffolds a new module: the partial, its registrations, a test and the demo docs entry, all in the
+# Scaffolds new modules: the partial, its registrations, a test and the demo docs entry, all in the
 # right place and passing lint, types, tests and the builds as generated. The full gate stays red
 # until its page has a screenshot baseline and llms.txt names its classes: write the real thing
 # first, then do both (the script prints the commands).
 #
-#   bin/new <component|effect|utility> <name> [--after <module>] [--sass-only]
+#   bin/new <component|effect|utility> <name>… [--after <module>] [--sass-only]
 #
-#   <name>        kebab-case and without the prefix: `bin/new component data-grid` makes .cyber-data-grid
+#   <name>…       kebab-case and without the prefix: `bin/new component data-grid` makes .cyber-data-grid.
+#                 Several follow each other in the cascade, in the order given
 #   --after       the module of the same kind it follows in the cascade (default: the last one).
 #                 Later rules win, so a module goes after the ones it must override.
 #   --sass-only   keep it out of the default bundle: it ships as Sass source only
 #
-# Refuses, and writes nothing, when the module or its test already exists.
+# Refuses, and writes nothing, when one of the modules or its test already exists.
 # Exit: 0 written · 1 refused · 2 usage · 75 environment missing (Node, bun, node_modules).
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh

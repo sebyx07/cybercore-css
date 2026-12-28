@@ -15,9 +15,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import postcss from 'postcss';
 import * as sass from 'sass';
 import { afterEach, describe, expect, it } from 'vitest';
+
+import { Refusal, run as scaffold } from '../scripts/new-module.ts';
 
 const SCRIPT = join(__dirname, '../scripts/new-module.ts');
 const FILES = [
@@ -46,8 +47,16 @@ function checkout() {
   const read = (file: string) => readFileSync(join(root, file), 'utf8');
   return {
     root,
-    run: (...args: string[]) =>
-      spawnSync(process.execPath, [SCRIPT, ...args], { cwd: root, encoding: 'utf8' }),
+    /** As the command line runs it: exit status, and what it prints when it refuses. */
+    run: (...args: string[]) => {
+      try {
+        scaffold(args, root);
+        return { status: 0, stderr: '' };
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        return { status: error.code, stderr: error.message };
+      }
+    },
     read,
     /** Every file the scaffolder may edit, as one string. */
     all: () => FILES.map(read).join('\n'),
@@ -93,26 +102,55 @@ describe('bin/new', () => {
   it('gives every name its own identifier in the demo data', () => {
     const { run, read } = checkout();
     // Valid names that differ only in their hyphens.
-    for (const name of ['sample2', 'sample-2', 'sam-ple2', 'sam-ple-2']) {
-      expect(run('component', name).status).toBe(0);
-    }
+    expect(run('component', 'sample2', 'sample-2', 'sam-ple2', 'sam-ple-2').status).toBe(0);
     const data = read('demo/src/data/components.ts');
     const identifiers = [...data.matchAll(/^const (sam\w*): ModuleDoc/gm)].map((match) => match[1]);
     expect(identifiers).toHaveLength(4);
     expect(new Set(identifiers).size).toBe(4);
   });
 
-  it('stops a new effect for data-motion on an ancestor and on the effect itself', () => {
-    const { run, compile } = checkout();
-    expect(run('effect', 'zero-day').status).toBe(0);
-    const stopped: string[] = [];
-    const effect = postcss.parse(compile('src/scss/effects/_zero-day.scss'));
-    effect.walkDecls('animation', (declaration) => {
-      if (declaration.value !== 'none') return;
-      stopped.push(...(declaration.parent as postcss.Rule).selectors);
-    });
-    expect(stopped).toContain('[data-motion=reduce] .cyber-zero-day::after');
-    expect(stopped).toContain('.cyber-zero-day[data-motion=reduce]::after');
+  it('takes several names, in the order given, and all or none of them', () => {
+    const { root, run, modules, all } = checkout();
+    const before = all();
+    expect(run('component', 'zero-day', 'buttons').status).toBe(1);
+    expect(run('component', 'zero-day', 'zero-day').status).toBe(1);
+    expect(all() === before).toBe(true);
+    expect(existsSync(join(root, 'src/scss/components/_zero-day.scss'))).toBe(false);
+
+    expect(run('component', 'zero-day', 'zero-hour', '--after', 'cards').status).toBe(0);
+    const index = modules('src/scss/components/_index.scss');
+    expect(next(index, 'cards')).toBe('zero-day');
+    expect(next(index, 'zero-day')).toBe('zero-hour');
+    const entry = modules('src/scss/cybercore.scss');
+    expect(next(entry, 'components/zero-day')).toBe('components/zero-hour');
+  });
+
+  it('follows the rules of src/scss/CLAUDE.md', () => {
+    const { run, read, compile } = checkout();
+    expect(run('component', 'zero-day').status).toBe(0);
+    expect(run('effect', 'zero-hour').status).toBe(0);
+    expect(run('utility', 'zero-trust').status).toBe(0);
+    const component = read('src/scss/components/_zero-day.scss');
+    const effect = read('src/scss/effects/_zero-hour.scss');
+    for (const source of [component, effect, read('src/scss/utilities/_zero-trust.scss')]) {
+      // The mixins cover the attribute as well; a second token is no fallback.
+      expect(source).not.toMatch(/@media \(prefers-|\[data-(motion|contrast)/);
+      expect(source).not.toMatch(/var\(--color-[\w-]+,/);
+    }
+    const inBoth = (css: string, query: string, attribute: string) => {
+      expect(css).toContain(`@media (${query})`);
+      expect(css).toContain(`:is([${attribute}], [${attribute}] *)`);
+    };
+    inBoth(
+      compile('src/scss/components/_zero-day.scss'),
+      'prefers-contrast: more',
+      'data-contrast=high'
+    );
+    inBoth(
+      compile('src/scss/effects/_zero-hour.scss'),
+      'prefers-reduced-motion: reduce',
+      'data-motion=reduce'
+    );
   });
 
   // Root writes to read-only files.
@@ -123,9 +161,8 @@ describe('bin/new', () => {
     chmodSync(locked, 0o444);
     const failed = run('component', 'zero-day');
     expect(failed.status).toBe(1);
-    expect(failed.stderr).toContain('✗ bin/new:');
     expect(failed.stderr).toContain('demo/src/data/components.ts');
-    expect(all()).toBe(before);
+    expect(all() === before).toBe(true);
     expect(existsSync(join(root, 'src/scss/components/_zero-day.scss'))).toBe(false);
     expect(existsSync(join(root, 'tests/zero-day.test.ts'))).toBe(false);
 
@@ -140,7 +177,7 @@ describe('bin/new', () => {
     const before = all();
     expect(run('component', 'zero-day').status).toBe(1);
     expect(readlinkSync(link)).toBe('missing/zero-day.test.ts');
-    expect(all()).toBe(before);
+    expect(all() === before).toBe(true);
   });
 
   it('keeps a --sass-only module out of the bundle', () => {
@@ -150,6 +187,20 @@ describe('bin/new', () => {
     expect(read('src/scss/abstracts/_manifest.scss')).toMatch(
       /\$sass-only: \([^)]*"utilities\/zero-day"/
     );
+  });
+
+  it('is a command: prints what it wrote, or why it refused', () => {
+    const { root, all } = checkout();
+    const command = (...args: string[]) =>
+      spawnSync('node', [SCRIPT, ...args], { cwd: root, encoding: 'utf8' });
+    const before = all();
+    const refused = command('component', 'buttons');
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain('✗ bin/new: src/scss/components/_buttons.scss already exists');
+    expect(all() === before).toBe(true);
+    const written = command('component', 'zero-day');
+    expect(written.status, written.stderr).toBe(0);
+    expect(written.stdout).toContain('  src/scss/components/_zero-day.scss\n');
   });
 
   it.each([
@@ -166,7 +217,7 @@ describe('bin/new', () => {
     const before = all();
     const { status, stderr } = run(...args);
     expect(status).toBe(code);
-    expect(stderr).toContain('✗ bin/new:');
-    expect(all()).toBe(before);
+    expect(stderr).not.toBe('');
+    expect(all() === before).toBe(true);
   });
 });

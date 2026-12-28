@@ -1,0 +1,119 @@
+// bin/api-diff: what counts as a removal. The registry is a stub that hands out a package made here.
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, expect, it } from 'vitest';
+
+const ROOT = join(import.meta.dirname, '..');
+const NODE = spawnSync('node', ['-p', 'process.execPath'], { encoding: 'utf8' }).stdout.trim();
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+interface Framework {
+  /** Modules of the default bundle, and the ones that ship as Sass only: name and CSS. */
+  bundle: Record<string, string>;
+  sassOnly?: Record<string, string>;
+}
+
+function write(scss: string, { bundle, sassOnly = {} }: Framework) {
+  mkdirSync(join(scss, 'components'), { recursive: true });
+  for (const [name, css] of Object.entries({ ...bundle, ...sassOnly })) {
+    writeFileSync(join(scss, 'components', `_${name}.scss`), css);
+  }
+  const use = (names: string[], rule: string, path: string) =>
+    names.map((name) => `@${rule} "${path}${name}";\n`).join('');
+  const all = Object.keys({ ...bundle, ...sassOnly });
+  writeFileSync(join(scss, 'cybercore.scss'), use(Object.keys(bundle), 'use', 'components/'));
+  writeFileSync(join(scss, 'components/_index.scss'), use(all, 'forward', ''));
+  for (const group of ['effects', 'utilities']) {
+    mkdirSync(join(scss, group));
+    writeFileSync(join(scss, group, '_index.scss'), '');
+  }
+}
+
+/** Runs bin/api-diff on a checkout of `here`, with `published` on npm (null: npm fails). */
+function diff(published: Framework | null, here: Framework) {
+  const root = mkdtempSync(join(tmpdir(), 'cybercore api-'));
+  dirs.push(root);
+  for (const dir of ['bin', 'tools', 'registry/package', 'tmp']) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  for (const file of ['api-diff', '_dx.sh']) {
+    copyFileSync(join(ROOT, 'bin', file), join(root, 'bin', file));
+  }
+  symlinkSync(join(ROOT, 'node_modules'), join(root, 'node_modules'));
+  writeFileSync(join(root, '.nvmrc'), '24\n');
+  writeFileSync(
+    join(root, 'package.json'),
+    '{\n  "name": "cybercore-css",\n  "packageManager": "bun@1.5.0"\n}\n'
+  );
+  write(join(root, 'src/scss'), here);
+  if (published) write(join(root, 'registry/package/src/scss'), published);
+  const stubs = {
+    bun: 'case "$1" in --version) echo 1.5.0 ;; *) echo "(no changes)" ;; esac',
+    npm: published ? `tar -czf p.tgz -C '${root}/registry' package && echo p.tgz` : 'exit 1',
+  };
+  for (const [name, body] of Object.entries(stubs)) {
+    writeFileSync(join(root, 'tools', name), `#!/bin/bash\n${body}\n`);
+    chmodSync(join(root, 'tools', name), 0o755);
+  }
+  symlinkSync(NODE, join(root, 'tools/node'));
+  const { status, stdout, stderr } = spawnSync('bash', [join(root, 'bin/api-diff')], {
+    encoding: 'utf8',
+    env: {
+      // Without mise or nvm: they would put the real npm before the stub.
+      PATH: `${join(root, 'tools')}:/usr/bin:/bin`,
+      HOME: root,
+      TMPDIR: join(root, 'tmp'),
+    },
+  });
+  // mktemp names them tmp.…; Node keeps a compile cache beside them.
+  const left = readdirSync(join(root, 'tmp')).filter((name) => name.startsWith('tmp.'));
+  expect(left, 'temporary files left behind').toEqual([]);
+  return { status, stdout, stderr };
+}
+
+const button = '.cyber-btn { --btn-size: 1px; }';
+
+it('accepts what is only added', () => {
+  const more = { btn: `${button} .cyber-btn--big { top: 0; }` };
+  const { status, stdout } = diff({ bundle: { btn: button } }, { bundle: more });
+  expect(stdout).toContain('+ cyber-btn--big');
+  expect(status).toBe(0);
+});
+
+it.each<[string, Framework, string]>([
+  ['a class', { bundle: { btn: '.x { --btn-size: 1px; }' } }, 'cyber-btn'],
+  ['a custom property', { bundle: { btn: '.cyber-btn { top: 0; }' } }, '--btn-size'],
+  ['a module from the bundle', { bundle: {}, sassOnly: { btn: button } }, 'cyber-btn'],
+])('reports the removal of %s', (_, here, name) => {
+  const { status, stdout } = diff({ bundle: { btn: button } }, here);
+  expect(stdout).toMatch(new RegExp(`REMOVED \\(breaking\\):\\n(    - .*\\n)*    - ${name}\\n`));
+  expect(status).toBe(1);
+});
+
+it('reports the removal of a class that ships as Sass only', () => {
+  const published = { bundle: { btn: button }, sassOnly: { orb: '.cyber-orb { top: 0; }' } };
+  const { status, stdout } = diff(published, { bundle: { btn: button } });
+  expect(stdout).toContain('- cyber-orb');
+  expect(status).toBe(1);
+});
+
+it('compares nothing, and says so, when the registry does not answer', () => {
+  const { status, stderr } = diff(null, { bundle: { btn: button } });
+  expect(status).toBe(75);
+  expect(stderr).toContain('could not download');
+});

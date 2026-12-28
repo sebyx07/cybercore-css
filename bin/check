@@ -5,9 +5,11 @@
 #   bin/check                  full gate: every step in the table below
 #   bin/check --shard <name>   one shard of it: static, test, build, visual or behaviour (CI runs one
 #                              job each), with the steps of other shards that its own ones need
-#   bin/check fast             inner loop: the FAST_STEPS (no demo, no typecheck)
-#   bin/check files <path>…    only the named files: stylelint on .scss, eslint on .ts/.tsx,
-#                              prettier on all of them, vitest on the tests related to them
+#   bin/check fast             inner loop: guards, linters, types, formatting and unit tests
+#   bin/check files <path>…    only the named files: linters, types and formatting of each, and the
+#                              unit tests that are about them (scripts/related-tests.ts)
+#   bin/check changed          the same for every file that differs from origin/main (committed,
+#                              uncommitted or new), and the guards
 #   bin/check --list [--shard <name>]   print the steps (shard, step, command) and run nothing
 #
 # Steps run in parallel, one per CPU at most (BIN_CHECK_JOBS=<1 to 999> changes that). Each step's
@@ -17,9 +19,9 @@
 # Exit: 0 green · 75 environment missing (nothing was graded) · 1 a check failed.
 # Every failure prints the failing command and the command to rerun just that step.
 #
-# `fast` blind spots: the demo (its lint, types and build), formatting, the icon validation, the
-# bundle-size budget, package contents, docs truth, workflow lint, audit and visual tests.
-# `files` also skips the repo guards and the Sass build of files no test compiles.
+# `fast` blind spots: the builds (CSS, demo), the icon validation, the bundle-size budget, package
+# contents, docs truth, workflow lint, audit and the browser tests.
+# `files` and `changed` also miss a type error that the change causes in a file they were not given.
 # Agents sharing this checkout run `bin/check files <their paths>` only.
 set -uo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh
@@ -48,9 +50,11 @@ full_steps() {
   gate behaviour behaviour image,build:demo bun run --silent test:behaviour
   gate build:css build - bun run --silent build:css
   gate check:size build build:css bun run --silent check:size
+  gate check:cdn build build:css bun run --silent check:cdn
   gate check:package build build:css bun run --silent check:package
   gate test test - bun run --silent test
   gate lint:js static - bun run --silent lint:js
+  gate lint:leaks static - bun run --silent lint:leaks
   gate typecheck static - bun run --silent typecheck
   gate format:check static - bun run --silent format:check
   gate zizmor static - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --format=github .github/workflows
@@ -61,7 +65,7 @@ full_steps() {
   gate validate:icons static - bun run --silent validate:icons
   gate guards static - bin/repo-guards
 }
-FAST_STEPS=(guards lint:css test)
+FAST_STEPS=(guards lint:css lint:js lint:leaks typecheck format:check test)
 
 usage() { sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; }
 bad_usage() { usage >&2; exit 2; }
@@ -83,28 +87,54 @@ keep() {
   done
 }
 
-# files_steps <path…> — the steps that grade only those files.
+# files_steps <path…> — the steps that grade only those files. $ungraded: the ones none of them reads.
 files_steps() {
-  local path scss=() js=() all=()
+  local path project scss=() js=() jsx=() formatted=() root=() demo=() demo_node=()
+  local steps="${#names[@]}"
   for path in "$@"; do
-    [ -e "$path" ] || { echo "bin/check files: no such file: $path" >&2; exit 2; }
+    path="${path#"$ROOT/"}" path="${path#./}"
     case "$path" in
-      *.scss) scss+=("$path"); all+=("$path") ;;
-      *.ts | *.tsx | *.js | *.mjs) js+=("$path"); all+=("$path") ;;
-      *.json | *.md | *.yml | *.yaml | *.css | *.html) all+=("$path") ;;
+      src/scss/*.scss | demo/src/styles/*.scss) scss+=("$path") ;; # as lint:css
+      *.ts | *.tsx | *.js | *.mjs) js+=("$path") ;;
+    esac
+    # The project that includes it; plain JavaScript has no types.
+    case "$path" in
+      demo/src/*.ts | demo/src/*.tsx) demo+=("$path") ;;
+      demo/*.ts) demo_node+=("$path") ;;
+      *.ts) root+=("$path") ;;
+    esac
+    # The rule of lint:leaks is about `&&`.
+    case "$path" in demo/src/*.tsx) ! grep -q '&&' "$path" || jsx+=("$path") ;; esac
+    case "$path" in
+      *.scss | *.ts | *.tsx | *.js | *.mjs | *.json | *.md | *.yml | *.yaml | *.css)
+        formatted+=("$path") ;;
+      bin/* | scripts/* | *.html) ;; # graded by the tests about them
+      *) ungraded+=("$path") ;;
     esac
   done
   if [ "${#scss[@]}" -gt 0 ]; then gate lint:css files - bunx --no-install stylelint "${scss[@]}"; fi
-  if [ "${#js[@]}" -gt 0 ]; then gate lint:js files - bunx --no-install eslint "${js[@]}"; fi
-  if [ "${#all[@]}" -gt 0 ]; then
-    gate format:check files - bunx --no-install prettier --check --ignore-unknown "${all[@]}"
+  if [ "${#js[@]}" -gt 0 ]; then gate lint:js files - bun lint --no-script "${js[@]}"; fi
+  if [ "${#jsx[@]}" -gt 0 ]; then
+    gate lint:leaks files - bunx --no-install eslint --quiet --config eslint.leaks.config.js "${jsx[@]}"
   fi
-  # `vitest related` runs the tests whose import graph reaches the named files. The CSS tests
-  # compile src/scss/ through Sass, not through imports, so a named .scss runs the whole suite.
-  if [ "${#scss[@]}" -gt 0 ]; then
-    gate test files - bunx --no-install vitest run
+  # Only the errors of these files: someone else may be in the middle of an edit of another.
+  project='bun check --no-script --no-follow-imports -p'
+  # shellcheck disable=SC2086  # $project is a command
+  {
+    if [ "${#root[@]}" -gt 0 ]; then gate types files - $project tsconfig.json "${root[@]}"; fi
+    if [ "${#demo[@]}" -gt 0 ]; then gate types:demo files - $project demo/tsconfig.json "${demo[@]}"; fi
+    if [ "${#demo_node[@]}" -gt 0 ]; then
+      gate types:demo-node files - $project demo/tsconfig.node.json "${demo_node[@]}"
+    fi
+  }
+  if [ "${#formatted[@]}" -gt 0 ]; then
+    gate format:check files - bun fmt --no-script --check "${formatted[@]}"
+  fi
+  # Nothing else grades them: then a test has to.
+  if [ "${#names[@]}" -gt "$steps" ]; then
+    gate test files - node scripts/related-tests.ts "$@"
   else
-    gate test files - bunx --no-install vitest related --run --passWithNoTests "$@"
+    gate test files - node scripts/related-tests.ts --required "$@"
   fi
 }
 
@@ -114,12 +144,37 @@ case "${1:-}" in
   '') ;;
   fast) [ "$#" -eq 1 ] || bad_usage; mode=fast ;;
   files) [ "$#" -ge 2 ] || bad_usage; mode=files; shift ;;
+  changed) [ "$#" -eq 1 ] || bad_usage; mode=changed; shift ;;
   --shard) [ "$#" -eq 2 ] || bad_usage; mode="shard $2" shard="$2" ;;
   -h | --help) usage; exit 0 ;;
   *) bad_usage ;;
 esac
 
-if [ "$mode" = files ]; then files_steps "$@"; else full_steps; fi
+ungraded=()
+case "$mode" in
+  files)
+    for path in "$@"; do
+      [ -e "$path" ] || { echo "bin/check files: no such file: $path" >&2; exit 2; }
+    done
+    files_steps "$@"
+    if [ "${#ungraded[@]}" -eq "$#" ]; then
+      echo "bin/check files: no step reads $* (try bin/check fast)" >&2
+      exit 2
+    fi
+    ;;
+  changed)
+    base="$(git merge-base origin/main HEAD 2>/dev/null)" ||
+      env_missing "this clone has no origin/main to compare with" "git fetch origin main"
+    paths=()
+    while IFS= read -r -d '' path; do paths+=("$path"); done < <(
+      git diff -z --name-only --diff-filter=d "$base"
+      git ls-files -z --others --exclude-standard
+    )
+    gate guards files - bin/repo-guards
+    if [ "${#paths[@]}" -gt 0 ]; then files_steps "${paths[@]}"; fi
+    ;;
+  *) full_steps ;;
+esac
 [ "$mode" != fast ] || keep "${FAST_STEPS[@]}"
 if [ -n "$shard" ]; then
   own=()
@@ -276,7 +331,7 @@ finish_step() {
   else
     state[i]=failed
   fi
-  step "${names[$i]}: ${commands[$i]}"
+  step "${names[$i]}: $(brief "${commands[$i]}")"
   # shellcheck disable=SC1003  # sed's `$a\`: ends the last line with a newline if it has none
   sed '$a\' "$work/$i.log"
   if [ "$code" -eq 0 ]; then
@@ -286,6 +341,9 @@ finish_step() {
     printf '  ✗ %s (exit %s, %s)\n' "${names[$i]}" "$code" "$time"
   fi
 }
+
+# brief <command> — a command that names too many files to read, cut short.
+brief() { if [ "${#1}" -gt 600 ]; then printf '%s…' "${1:0:200}"; else printf '%s' "$1"; fi; }
 
 began="$(now)"
 start_ready
@@ -310,16 +368,19 @@ for i in "${!names[@]}"; do
   case "${state[$i]}" in ok) mark='✔' ;; failed) mark='✗' ;; *) mark='-' ;; esac
   printf '  %s %-15s %7s\n' "$mark" "${names[$i]}" "$(case "${state[$i]}" in ok | failed) seconds "${took[$i]}" ;; *) echo 'not run' ;; esac)"
 done
+if [ "${#ungraded[@]}" -gt 0 ]; then printf '  not graded, no step reads them: %s\n' "${ungraded[*]}"; fi
 [ "$verdict" != GREEN ] || exit 0
 
 echo
 for i in "${!names[@]}"; do
   [ "${state[$i]}" = failed ] || continue
   case "${names[$i]}" in
-    test) rerun='bunx vitest run <tests/file.test.ts>   (one file; -t "<name>" for one test)' ;;
+    test) rerun='bun test --timeout=60000 ./tests/<file>.test.ts   (-t "<name>" for one test)' ;;
     *) rerun="${commands[$i]}" ;;
   esac
-  printf '  ✗ %s\n      failing command: %s\n      rerun:           %s\n' "${names[$i]}" "${commands[$i]}" "$rerun"
+  command="$(brief "${commands[$i]}")"
+  [ "$command" = "${commands[$i]}" ] || rerun='bin/check files <the files the output above names>'
+  printf '  ✗ %s\n      failing command: %s\n      rerun:           %s\n' "${names[$i]}" "$command" "$rerun"
 done
-printf '  autofix: "bun run lint:fix" (stylelint, eslint) and "bun run format" (prettier).\n'
+printf '  autofix: "bun run lint:fix" and "bun run format".\n'
 exit 1

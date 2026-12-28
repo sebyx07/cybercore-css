@@ -1,4 +1,4 @@
-// bin/check as a runner: which steps each mode runs, in what order, what it prints and how it
+// bin/check, with bin/_dx.sh, as a runner: which steps each mode runs, in what order, what it prints and how it
 // exits. Every tool it calls is a stub that records its command line, so nothing is graded here.
 // That CI runs all of it is tests/check-parity.test.ts.
 import { spawn, spawnSync } from 'node:child_process';
@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -26,9 +26,11 @@ const FULL_STEPS = [
   'bun run --silent test:behaviour',
   'bun run --silent build:css',
   'bun run --silent check:size',
+  'bun run --silent check:cdn',
   'bun run --silent check:package',
   'bun run --silent test',
   'bun run --silent lint:js',
+  'bun run --silent lint:leaks',
   'bun run --silent typecheck',
   'bun run --silent format:check',
   'bun run --silent lint:css',
@@ -38,7 +40,7 @@ const FULL_STEPS = [
   'bin/repo-guards',
 ];
 const SHELL_TOOLS = ['dirname', 'tr', 'grep', 'sed', 'id', 'mktemp', 'mkfifo', 'rm', 'sort'].concat(
-  ['getconf', 'sleep', 'cat', 'touch']
+  ['getconf', 'sleep', 'cat', 'touch', 'git']
 );
 
 interface Options {
@@ -52,6 +54,10 @@ interface Options {
   install?: string | null;
   nodeModules?: boolean;
   jobs?: string;
+  /** More files of the checkout. */
+  files?: Record<string, string>;
+  /** Commits the checkout as origin/main, then runs this shell in it. */
+  since?: string;
   /** Changes bin/check itself, to see what the runner makes of a broken step table. */
   edit?: (source: string) => string;
 }
@@ -75,7 +81,7 @@ function fixture(options: Options) {
     const check = join(root, 'bin/check');
     const source = readFileSync(check, 'utf8');
     const edited = options.edit(source);
-    expect(edited, 'the edit of bin/check changes nothing').not.toBe(source);
+    expect(edited === source, 'the edit of bin/check changes nothing').toBe(false);
     writeFileSync(check, edited);
   }
   if (options.nodeModules !== false)
@@ -83,6 +89,10 @@ function fixture(options: Options) {
   writeFileSync(join(root, '.nvmrc'), '24\n');
   writeFileSync(join(root, 'package.json'), '{\n  "packageManager": "bun@1.5.0"\n}\n');
   writeFileSync(join(root, 'sample.md'), 'sample');
+  for (const [file, text] of Object.entries(options.files ?? {})) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  }
 
   for (const tool of SHELL_TOOLS) symlinkSync(`/usr/bin/${tool}`, join(tools, tool));
   const stub = (path: string, body: string) => {
@@ -96,7 +106,7 @@ ${options.hook ?? ''}
 case "$call" in *"$FAIL"*) [ -z "$FAIL" ] || exit 42 ;; esac
 exit 0`;
 
-  stub(join(tools, 'node'), 'echo 24.0.0');
+  stub(join(tools, 'node'), `case "$1" in -*) echo 24.0.0; exit 0 ;; esac${step('node')}`);
   if (options.bun !== null) {
     const install =
       options.install === undefined ? 'Checked 1 install (no changes)' : options.install;
@@ -119,6 +129,13 @@ esac${step('bun')}`
   stub(join(root, 'bin/repo-guards'), step('bin/repo-guards'));
   stub(join(root, 'bin/docs-check'), step('bin/docs-check'));
   stub(join(root, 'scripts/visual.sh'), step('scripts/visual.sh'));
+
+  if (options.since !== undefined) {
+    const commit = 'git init -q; git add -A; git -c user.name=t -c user.email=t@t commit -qm x';
+    const main = 'git update-ref refs/remotes/origin/main HEAD';
+    const script = `${commit}; ${main}\n${options.since}`;
+    expect(spawnSync('/bin/bash', ['-ec', script], { cwd: root }).status).toBe(0);
+  }
 
   const log = join(root, 'calls');
   const env = {
@@ -199,7 +216,7 @@ fi`;
   it('fails when a step fails, whichever it is, and says how to rerun it', () => {
     // Every step that can start fails; the ones that need them cannot start.
     const { status, stdout } = runGate([], { hook: 'exit 42' });
-    const blocked = ['test:visual', 'test:behaviour', 'check:size', 'check:package'];
+    const blocked = ['test:visual', 'test:behaviour', 'check:size', 'check:cdn', 'check:package'];
     const failing = FULL_STEPS.filter((step) => !blocked.some((name) => step.endsWith(name)));
     expect(status).toBe(1);
     expect(stdout).toContain(
@@ -261,7 +278,7 @@ esac`;
     expect(status).toBe(1);
     // An empty table, and a scheduler that starts nothing.
     for (const [from, to] of [
-      ['else full_steps; fi', 'else :; fi'],
+      ['  *) full_steps ;;', '  *) ;;'],
       ['\nstart_ready\nwhile', '\nwhile'],
     ] as const) {
       const broken = runGate([], { edit: (source) => source.replace(from, to) });
@@ -326,14 +343,18 @@ describe('bin/check, a missing environment (exit 75, nothing graded)', () => {
 });
 
 describe('bin/check, the smaller tiers', () => {
-  it('fast runs the guards, stylelint and the tests, without Docker', () => {
+  it('fast runs the guards, the linters, types, formatting and the tests, without Docker', () => {
     const { status, stdout, calls } = runGate(['fast'], { docker: 'missing' });
     expect(status).toBe(0);
     expect(stdout).toContain('bin/check fast: GREEN');
     expect(calls.sort()).toEqual([
       'bin/repo-guards',
+      'bun run --silent format:check',
       'bun run --silent lint:css',
+      'bun run --silent lint:js',
+      'bun run --silent lint:leaks',
       'bun run --silent test',
+      'bun run --silent typecheck',
     ]);
   });
 
@@ -341,9 +362,92 @@ describe('bin/check, the smaller tiers', () => {
     const { status, calls } = runGate(['files', 'sample.md'], { docker: 'missing' });
     expect(status).toBe(0);
     expect(calls.sort()).toEqual([
-      'bunx --no-install prettier --check --ignore-unknown sample.md',
-      'bunx --no-install vitest related --run --passWithNoTests sample.md',
+      'bun fmt --no-script --check sample.md',
+      'node scripts/related-tests.ts sample.md',
     ]);
+  });
+
+  // One of each kind, at paths that need quoting where the shell would split or expand them.
+  const files = {
+    'src/scss/_a b.scss': '',
+    'src/icons/$x.ts': '',
+    'demo/src/App.tsx': '{open && <Panel />}',
+    'demo/src/Plain.tsx': '<Panel />',
+    'demo/vite/plugin.ts': '',
+    'tool.config.js': '',
+    'bin/tool': '',
+    'page.html': '',
+    'art.png': '',
+  };
+  const graded = [
+    'bunx --no-install eslint --quiet --config eslint.leaks.config.js demo/src/App.tsx',
+    'bunx --no-install stylelint src/scss/_a b.scss',
+    'bun check --no-script --no-follow-imports -p demo/tsconfig.json demo/src/App.tsx demo/src/Plain.tsx',
+    'bun check --no-script --no-follow-imports -p demo/tsconfig.node.json demo/vite/plugin.ts',
+    'bun check --no-script --no-follow-imports -p tsconfig.json src/icons/$x.ts',
+    'bun lint --no-script src/icons/$x.ts demo/src/App.tsx demo/src/Plain.tsx demo/vite/plugin.ts tool.config.js',
+  ];
+
+  it('files gives each kind of file to the tools that read it', () => {
+    const { status, stdout, calls } = runGate(['files', ...Object.keys(files)], { files });
+    expect(status, stdout).toBe(0);
+    for (const call of graded) expect(calls).toContain(call);
+    expect(calls).toHaveLength(graded.length + 2);
+    expect(stdout).toContain('not graded, no step reads them: art.png');
+  });
+
+  it('files asks for a test about a file that nothing else grades', () => {
+    expect(runGate(['files', 'bin/tool', 'page.html'], { files }).calls).toEqual([
+      'node scripts/related-tests.ts --required bin/tool page.html',
+    ]);
+  });
+
+  it('files is not green when no step reads the file', () => {
+    const { status, stderr, stdout, calls } = runGate(['files', 'art.png'], { files });
+    expect(status).toBe(2);
+    expect(stderr).toContain('no step reads art.png');
+    expect(stdout).not.toContain('GREEN');
+    expect(calls).toEqual([]);
+  });
+
+  it('changed grades what differs from origin/main: committed, uncommitted and new', () => {
+    const since = `
+      echo x >> tool.config.js; git add tool.config.js
+      git -c user.name=t -c user.email=t@t commit -qm y
+      echo x >> 'src/scss/_a b.scss'
+      echo x > 'new file.md'
+      rm sample.md`;
+    const { status, stdout, calls } = runGate(['changed'], { files, since, docker: 'missing' });
+    expect(status, stdout).toBe(0);
+    expect(calls.sort()).toEqual([
+      'bin/repo-guards',
+      'bun fmt --no-script --check src/scss/_a b.scss tool.config.js new file.md',
+      'bun lint --no-script tool.config.js',
+      'bunx --no-install stylelint src/scss/_a b.scss',
+      'node scripts/related-tests.ts src/scss/_a b.scss tool.config.js new file.md',
+    ]);
+  });
+
+  it('cuts short a failing command that names too many files to read', () => {
+    const many = Object.fromEntries(
+      Array.from({ length: 60 }, (_, i) => [`docs/a-long-name-${i}.md`, ''])
+    );
+    const { status, stdout } = runGate(['files', ...Object.keys(many)], {
+      files: many,
+      fail: 'bun fmt',
+    });
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/failing command: bun fmt --no-script --check .*…\n/);
+    expect(stdout).toContain('rerun:           bin/check files <the files the output above names>');
+    expect(Math.max(...stdout.split('\n').map((line) => line.length))).toBeLessThan(300);
+  });
+
+  it('changed runs the guards when nothing differs, and needs an origin/main', () => {
+    expect(runGate(['changed'], { since: '' }).calls).toEqual(['bin/repo-guards']);
+    const { status, stderr, calls } = runGate(['changed']);
+    expect(status).toBe(75);
+    expect(stderr).toContain('git fetch origin main');
+    expect(calls).toEqual([]);
   });
 
   it('a shard runs its own steps, and needs Docker only when one of them does', () => {
@@ -352,6 +456,7 @@ describe('bin/check, the smaller tiers', () => {
     expect(calls.sort()).toEqual([
       'bun run --silent build:css',
       'bun run --silent build:demo',
+      'bun run --silent check:cdn',
       'bun run --silent check:package',
       'bun run --silent check:size',
     ]);
@@ -388,6 +493,7 @@ describe('bin/check, the smaller tiers', () => {
     [['--shard']],
     [['files']],
     [['files', 'no-such-file']],
+    [['changed', 'sample.md']],
     [['typo']],
   ])('rejects %j as a usage error', (args) => {
     const { status, calls } = runGate(args);

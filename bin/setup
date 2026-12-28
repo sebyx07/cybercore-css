@@ -38,7 +38,7 @@ ok "node_modules matches bun.lock"
 cat <<TXT
 
 Ready. Next steps:
-  bin/check fast    repo guards + stylelint + unit tests (seconds; run while iterating)
+  bin/check fast    guards, linters, types, formatting, unit tests (run while iterating)
   bin/check         the pre-PR gate; also requires Docker and registry access (bin/doctor checks)
   bin/dev           the demo site with hot reload at http://127.0.0.1:5173/cybercore-css/
 TXT

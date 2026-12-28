@@ -1,14 +1,14 @@
-// The production CSS build for tests: scripts/build-css.ts, which `bun run build:css` runs too,
-// writing to a directory of the test file's own. Tests never touch dist/, so files can run in
-// parallel with each other and with a build.
-import { execFileSync } from 'node:child_process';
+// Runs the build scripts for tests as package.json does, with Node, writing to a directory of the
+// test file's own. Tests never touch dist/, so files can run in parallel with each other and with a
+// build.
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll } from 'vitest';
 
-const ROOT = join(__dirname, '..');
+const ROOT = join(import.meta.dirname, '..');
 
 /** A temporary output directory, removed when the test file ends. */
 export function outputDir(): string {
@@ -17,14 +17,8 @@ export function outputDir(): string {
   return dir;
 }
 
-export function buildCss(
-  out: string,
-  target: 'expanded' | 'minified' | 'optimize',
-  env: NodeJS.ProcessEnv = {}
-): void {
-  execFileSync(process.execPath, ['scripts/build-css.ts', '--out', out, target], {
+export const runScript = (name: string, args: string[]) =>
+  spawnSync('node', [join(ROOT, 'scripts', name), ...args], {
     cwd: ROOT,
-    stdio: 'pipe',
-    env: { ...process.env, ...env },
+    encoding: 'utf8',
   });
-}

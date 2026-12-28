@@ -3,13 +3,14 @@
 //
 //   bun run check:size
 //
-// Raising the budget is a deliberate, reviewed change to this file: say in the pull request
-// what the extra bytes buy.
+// Raising the budget is a deliberate, reviewed change to this file: say here what the bytes bought.
+// 38 KB, since 1.0: five components (stat, gauge, tree, calendar, chat: 3.1 KB) and the new form,
+// table and overlay features.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
-const BUDGET_GZIP_BYTES = 30 * 1024;
+const BUDGET_GZIP_BYTES = 38 * 1024;
 const file = resolve(import.meta.dirname, '../dist/cybercore.min.css');
 
 if (!existsSync(file)) {

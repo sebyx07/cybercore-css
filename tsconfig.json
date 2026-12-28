@@ -1,6 +1,7 @@
 {
   // The published icon sources (src/icons), the tests, scripts and root configs.
-  // The demo app has its own project: demo/tsconfig.json. `bun run typecheck` checks both.
+  // The demo app has its own project: demo/tsconfig.json. `bun run typecheck` checks both. Some tests
+  // render a component of the demo: hence `jsx`, and the declarations of its virtual modules.
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
@@ -8,6 +9,7 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
     "isolatedModules": true,
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,
@@ -25,6 +27,7 @@
 
     "types": ["node"]
   },
+  "files": ["demo/src/vite-env.d.ts"],
   "include": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "*.config.ts"],
   "exclude": ["node_modules", "dist", "demo", "coverage"]
 }

@@ -34,8 +34,8 @@ else
   for doc in docs/*.md; do [ -f "$doc" ] && files+=("$doc"); done
 fi
 
-work="$ROOT/tmp/docs-check"
-rm -rf "$work" && mkdir -p "$work"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 printf '@use "cybercore";\n@use "components";\n@use "effects";\n@use "utilities";\n' >"$work/all.scss"
 node_modules/.bin/sass --quiet --no-source-map --load-path=src/scss "$work/all.scss" "$work/all.css" ||
   { echo "bin/docs-check: the Sass sources do not compile" >&2; exit 1; }

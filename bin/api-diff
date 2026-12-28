@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# Public API diff: the cyber-* classes and the custom properties of this checkout's build against
-# a published version. A class or token that disappears breaks sites silently (nothing errors,
-# the style is gone), so a removal is a breaking change.
+# Public API diff: the cyber-* classes and the custom properties of this checkout against a published
+# version, in the default bundle and in all modules together (some ship as Sass only). A class or
+# token that disappears breaks sites silently (nothing errors, the style is gone), so a removal is a
+# breaking change; so is one that only leaves the bundle.
 #
 #   bin/api-diff             against the version npm serves as `latest`
 #   bin/api-diff 0.3.0       against that published version
 #
-# Prints what was removed and what was added. Exit: 0 nothing removed · 1 something was removed
-# (breaking: needs a major, or a pre-1.0 minor flagged breaking, and the owner) · 75 environment
-# missing (Node, bun, node_modules, or the registry is unreachable: nothing was compared).
+# Prints what was removed and what was added; writes nothing to the checkout. Exit: 0 nothing removed
+# · 1 something was removed (breaking: needs a major, or a pre-1.0 minor flagged breaking, and the
+# owner) · 75 environment missing (Node, bun, node_modules, or the registry is unreachable: nothing
+# was compared).
 set -uo pipefail
 # shellcheck source-path=SCRIPTDIR source=_dx.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
 cd "$ROOT" || exit 1
 
 case "${1:-}" in
-  -h | --help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
 esac
 [ "$#" -le 1 ] || { echo "usage: bin/api-diff [version]" >&2; exit 2; }
 
@@ -25,11 +27,8 @@ require_deps
 
 name="$(node -p 'require("./package.json").name')"
 base="${1:-latest}"
-work="$ROOT/tmp/api-diff"
-rm -rf "$work" && mkdir -p "$work/published"
-
-step "build this checkout (bun run build:css)"
-bun run --silent build:css || { echo "bin/api-diff: the build failed" >&2; exit 1; }
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 
 # npm, not bun: `bun pm pack` packs only the current project.
 step "fetch $name@$base from npm"
@@ -37,33 +36,43 @@ tarball="$(cd "$work" && npm pack --silent "$name@$base" 2>/dev/null | tail -n 1
 if [ -z "$tarball" ] || [ ! -f "$work/$tarball" ]; then
   env_missing "could not download $name@$base from the npm registry" "check the network and that the version exists: npm view $name versions"
 fi
-tar -xzf "$work/$tarball" -C "$work/published"
-published="$work/published/package/dist/cybercore.css"
-[ -f "$published" ] || { echo "bin/api-diff: $tarball has no dist/cybercore.css" >&2; exit 1; }
+tar -xzf "$work/$tarball" -C "$work"
 ok "$tarball"
 
-# api <css file> <out prefix> — writes <prefix>.classes and <prefix>.tokens, sorted and unique.
+# api <src/scss directory> <out prefix> — writes <prefix>.<bundle|modules>.<classes|tokens>, sorted.
 api() {
-  grep -oE '\.cyber-[A-Za-z0-9_-]+' "$1" | sed 's/^\.//' | LC_ALL=C sort -u >"$2.classes"
-  grep -oE '(^|[;{[:space:]])--[A-Za-z0-9_-]+[[:space:]]*:' "$1" | grep -oE -e '--[A-Za-z0-9_-]+' | LC_ALL=C sort -u >"$2.tokens"
+  local part css
+  printf '@use "cybercore";\n' >"$work/bundle.scss"
+  printf '@use "%s";\n' cybercore components effects utilities >"$work/modules.scss"
+  for part in bundle modules; do
+    css="$2.$part.css"
+    node_modules/.bin/sass --quiet --no-source-map --load-path="$1" "$work/$part.scss" "$css" ||
+      { echo "bin/api-diff: $1 does not compile" >&2; exit 1; }
+    grep -oE '\.cyber-[A-Za-z0-9_-]+' "$css" | sed 's/^\.//' | LC_ALL=C sort -u >"$2.$part.classes"
+    grep -oE '(^|[;{[:space:]])--[A-Za-z0-9_-]+[[:space:]]*:' "$css" | grep -oE -e '--[A-Za-z0-9_-]+' | LC_ALL=C sort -u >"$2.$part.tokens"
+  done
 }
-api "$published" "$work/old"
-api dist/cybercore.css "$work/new"
+step "compile both"
+api "$work/package/src/scss" "$work/old"
+api src/scss "$work/new"
 
 removed=0
-for kind in classes tokens; do
-  gone="$(LC_ALL=C comm -23 "$work/old.$kind" "$work/new.$kind")"
-  added="$(LC_ALL=C comm -13 "$work/old.$kind" "$work/new.$kind")"
-  printf '\n%s: %s published, %s in this build\n' "$kind" "$(wc -l <"$work/old.$kind")" "$(wc -l <"$work/new.$kind")"
-  if [ -n "$gone" ]; then
-    removed=$((removed + $(printf '%s\n' "$gone" | wc -l)))
-    printf '  REMOVED (breaking):\n'
-    printf '%s\n' "$gone" | sed 's/^/    - /'
-  fi
-  if [ -n "$added" ]; then
-    printf '  added:\n'
-    printf '%s\n' "$added" | sed 's/^/    + /'
-  fi
+for part in bundle modules; do
+  for kind in classes tokens; do
+    old="$work/old.$part.$kind" new="$work/new.$part.$kind"
+    gone="$(LC_ALL=C comm -23 "$old" "$new")"
+    added="$(LC_ALL=C comm -13 "$old" "$new")"
+    printf '\n%s, %s: %s published, %s here\n' "$part" "$kind" "$(wc -l <"$old")" "$(wc -l <"$new")"
+    if [ -n "$gone" ]; then
+      removed=$((removed + $(printf '%s\n' "$gone" | wc -l)))
+      printf '  REMOVED (breaking):\n'
+      printf '%s\n' "$gone" | sed 's/^/    - /'
+    fi
+    if [ -n "$added" ]; then
+      printf '  added:\n'
+      printf '%s\n' "$added" | sed 's/^/    + /'
+    fi
+  done
 done
 
 if [ "$removed" -gt 0 ]; then

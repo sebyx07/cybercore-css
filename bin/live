@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Is production right? Compares npm, the GitHub release, jsDelivr, unpkg and the documentation site
+# with each other and with this checkout. Reads only, installs nothing; takes a few seconds. For after
+# a release, after a merge that deploys the site, and when somebody reports a broken CDN link.
+#
+#   bin/live
+#   bin/live --wait <minutes>   asks again until all is right: for a release that is on its way
+#
+# GH_TOKEN or GITHUB_TOKEN is used for GitHub's API when set (60 requests an hour without one).
+#
+# Exit: 0 all as it should be · 1 something is wrong · 75 environment missing (Node), or a service did
+# not answer: what it serves is not known.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_dx.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_dx.sh"
+
+case "${1:-}" in
+  "") ;;
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  --wait) [[ "$#" -eq 2 && "$2" =~ ^[0-9]{1,3}$ ]] || { echo "usage: bin/live --wait <minutes>" >&2; exit 2; } ;;
+  *) echo "usage: bin/live [--wait <minutes>]" >&2; exit 2 ;;
+esac
+
+use_node require
+exec node "$ROOT/scripts/live.ts" "$@"

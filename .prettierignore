@@ -17,6 +17,9 @@ AGENTS.md
 llms.txt
 **/llms*.txt
 
+# Pages laid out by hand for people to copy; the demo build looks for exact lines in them
+*.html
+
 # Visual regression baselines
 tests/visual/**/*-snapshots/
 
