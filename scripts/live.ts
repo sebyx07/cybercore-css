@@ -248,6 +248,9 @@ export async function check(project: Project, request: Get, released = false): P
         if (`sha384-${hash('sha384', bytes)}` !== cdn.integrity) {
           throw new Error(`${host}/${path} does not match the integrity in demo/src/data/cdn.json`);
         }
+        if (!packed.get(cdn.file)?.equals(bytes)) {
+          throw new Error(`${host}/${path} is not the file in the npm tarball`);
+        }
       }
       return `${cdn.file}: both CDNs serve the bytes its integrity names`;
     });
@@ -307,11 +310,10 @@ export async function check(project: Project, request: Get, released = false): P
     const assets = [...home.matchAll(/\b(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map(
       (match) => new URL(match[1] ?? '', homepage).href
     );
-    for (const type of ['.js', '.css']) {
-      if (!assets.some((url) => url.endsWith(type))) {
-        throw new Error(`the home page loads no ${type}`);
-      }
+    if (!/<script\b[^>]*\ssrc="\/[^"]+\.js"/.test(home)) {
+      throw new Error('the home page runs no script');
     }
+    if (!assets.some((url) => url.endsWith('.css'))) throw new Error('the home page loads no .css');
     const silent: string[] = [];
     const answers = await each([...urls, ...assets], 8, async (url) => {
       try {

@@ -22,17 +22,27 @@ export interface Snippet {
   integrity: string;
 }
 
+interface Manifest {
+  name: string;
+  version: string;
+  jsdelivr?: string;
+  style?: string;
+}
+
 export const integrityOf = (bytes: Buffer) =>
   `sha384-${createHash('sha384').update(bytes).digest('base64')}`;
 
 function readSnippet(root: string) {
   const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
-  const { name, version } = JSON.parse(read('package.json')) as { name: string; version: string };
+  const { name, version, jsdelivr, style } = JSON.parse(read('package.json')) as Manifest;
   const snippet = JSON.parse(read(SNIPPET)) as Snippet;
   const again = `Run bin/release ${version} on the newest main and commit what it writes.`;
   if (snippet.version !== version) {
     throw new Error(`${SNIPPET} has ${snippet.version}, package.json ${version}. ${again}`);
   }
+  // What jsDelivr serves for the name of the package alone.
+  const main = (jsdelivr ?? style?.replace(/\.css$/, '.min.css') ?? '').replace(/^\.\//, '');
+  if (snippet.file !== main) throw new Error(`${SNIPPET} has ${snippet.file}, not ${main}`);
   return { ...snippet, name, again };
 }
 

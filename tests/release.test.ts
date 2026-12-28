@@ -107,6 +107,7 @@ function repository({ build = 'mkdir -p dist && cat package.json src.txt > dist/
       {
         name: 'pkg',
         version: '1.0.0',
+        jsdelivr: './dist/a.js',
         scripts: { build },
         devEngines: { runtime: { name: 'node', version: '1.0.0' } },
       },
@@ -327,6 +328,9 @@ describe('a release is refused, and nothing is written,', () => {
     await refuses(failing, run(failing, '1.1.0'), /every file is as it was[^]*no such mixin/);
     const lazy = repository({ build: 'true' });
     await refuses(lazy, run(lazy, '1.1.0'), /every file is as it was[^]*dist\/a\.js/);
+    mkdirSync(join(lazy, 'dist'));
+    writeFileSync(join(lazy, 'dist/a.js'), 'of an earlier build');
+    await refuses(lazy, run(lazy, '1.1.0'), /every file is as it was[^]*dist\/a\.js/);
   });
 
   it('when it is interrupted', async () => {
@@ -359,8 +363,21 @@ describe('the check of the CDN snippet', () => {
 
   it('fails when the published version does not have the file at all', async () => {
     const root = pinned('');
-    writeFileSync(join(root, SNIPPET), read(root, SNIPPET).replace('dist/a.js', 'dist/b.js'));
+    for (const file of [SNIPPET, 'package.json']) {
+      writeFileSync(join(root, file), read(root, file).replace('dist/a.js', 'dist/b.js'));
+    }
     await expect(checkSnippet(root, NPM('1.0.0'))).rejects.toThrow('1.0.0 on npm has no dist/b.js');
+  });
+
+  it('fails on another file than the one package.json names for the CDNs', async () => {
+    const root = pinned('newer');
+    writeFileSync(join(root, 'dist/b.min.css'), 'newer');
+    writeFileSync(join(root, SNIPPET), read(root, SNIPPET).replace('dist/a.js', 'dist/b.min.css'));
+    await expect(checkSnippet(root, NPM())).rejects.toThrow('has dist/b.min.css, not dist/a.js');
+    // Without one jsDelivr takes the stylesheet, minified
+    const style = read(root, 'package.json').replace(/"jsdelivr".*/, '"style": "dist/b.css",');
+    writeFileSync(join(root, 'package.json'), style);
+    expect(await checkSnippet(root, NPM())).toContain('dist/b.min.css is the 1.0.0 it names');
   });
 
   it('compares with dist/ until then, and passes nothing when npm does not answer', async () => {

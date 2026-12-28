@@ -2,7 +2,7 @@
 // is the release. It publishes nothing and changes nothing in git. Run it as `bin/release` (its
 // header has the usage). cybercore-css and cybercore-charts have the same file, except for SETUP.
 import { execFile, execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -147,6 +147,9 @@ export async function prepare(root: string, version: string, options: Options): 
   }
 
   if (!dryRun) {
+    const built = resolve(root, snippet.file);
+    const writtenAt = () => statSync(built, { throwIfNoEntry: false })?.mtimeMs;
+    const earlier = writtenAt();
     try {
       for (const [file, text] of after) writeFileSync(resolve(root, file), text);
       await promisify(execFile)('bun', ['run', '--silent', setup.build], {
@@ -154,7 +157,8 @@ export async function prepare(root: string, version: string, options: Options): 
         maxBuffer: 1 << 28,
         ...(signal ? { signal } : {}),
       });
-      snippet.integrity = integrityOf(readFileSync(resolve(root, snippet.file)));
+      if (writtenAt() === earlier) throw new Error(`The build did not write ${snippet.file}.`);
+      snippet.integrity = integrityOf(readFileSync(built));
       const { file, integrity } = snippet;
       const text = `${JSON.stringify({ version, file, integrity }, null, 2)}\n`;
       writeFileSync(resolve(root, SNIPPET), text);

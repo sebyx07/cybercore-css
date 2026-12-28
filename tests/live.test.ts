@@ -309,6 +309,16 @@ describe('a production that is wrong', () => {
       'not that of dist/a.css in 1.2.0',
     ],
     [
+      'other bytes on both CDNs, with their hash in the snippet',
+      {
+        'https://cdn.jsdelivr.net/npm/pkg@1.2.0/dist/a.css': '.b{}',
+        'https://unpkg.com/pkg@1.2.0/dist/a.css': '.b{}',
+      },
+      { cdn: { ...PROJECT.cdn, integrity: `sha384-${digest('sha384', '.b{}')}` } },
+      'CDN snippet',
+      'is not the file in the npm tarball',
+    ],
+    [
       'an llms.txt that names no version',
       { [`${SITE}/llms.txt`]: '# pkg' },
       {},
@@ -317,10 +327,13 @@ describe('a production that is wrong', () => {
     ],
     [
       'a home page without a script',
-      { [`${SITE}/`]: '<link href="/pkg/assets/a.css">' },
+      {
+        [`${SITE}/`]:
+          '<link rel="modulepreload" href="/pkg/assets/a.js"><link href="/pkg/assets/a.css">',
+      },
       {},
       'site pages',
-      'the home page loads no .js',
+      'the home page runs no script',
     ],
     [
       'a home page without a stylesheet',
