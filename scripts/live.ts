@@ -69,7 +69,15 @@ export function compareVersions(a: string, b: string): number {
     if (difference !== 0) return difference;
   }
   if (x.includes('-') !== y.includes('-')) return x.includes('-') ? -1 : 1;
-  return x.localeCompare(y, 'en', { numeric: true });
+  // Part by part, as semver.org says: a number is older than a word, fewer parts than more.
+  const [before = '', after = ''] = [x, y].map((version) =>
+    version
+      .replace(/^[^-]*-?/, '')
+      .split('.')
+      .map((part) => (/^\d+$/.test(part) ? `0${part.padStart(16, '0')}` : `1${part}`))
+      .join(' ')
+  );
+  return before === after ? 0 : before < after ? -1 : 1;
 }
 
 /** The files of an npm tarball, by their path in the package. */
@@ -273,6 +281,11 @@ export async function check(project: Project, request: Get, released = false): P
       .map((match) => match[2] ?? '');
     const other = named.filter((found) => onNpm && found !== release);
     if (other.length > 0) throw new Error(`names ${some([...new Set(other)])}, not ${release}`);
+    const file = packed.get(cdn.file);
+    const hashes = file ? (text.match(/sha384-[\w+/=]+/g) ?? []) : [];
+    if (file && hashes.some((found) => found !== `sha384-${hash('sha384', file)}`)) {
+      throw new Error(`has an integrity that is not that of ${cdn.file} in ${release}`);
+    }
     return `${Math.round(text.length / 1024)} KB${named.length > 0 ? `, names ${named[0]}` : ''}`;
   });
 

@@ -97,9 +97,11 @@ describe('cyber-warp', () => {
     const cut = { 'view-transition-class': 'cyber-warp cyber-warp--cut' };
     expect(declarations('.cyber-warp', REDUCED)).toEqual(cut);
     expect(declarations(forced)).toEqual(cut);
+    // The page, too, when only a part of it has the class: the browser fades the root by itself
+    const page = ':root:is(.cyber-warp, :has(.cyber-warp))';
     for (const [selector, inside] of [
-      ['.cyber-warp:root', REDUCED],
-      [`${forced}:root`, ''],
+      [page, REDUCED],
+      [`${page}:is([data-motion=reduce], [data-motion=reduce] *)`, ''],
       [':root.cyber-warp--cut', ''],
     ] as const) {
       expect(declarations(selector, inside)).toEqual({ 'view-transition-name': 'none' });

@@ -159,14 +159,20 @@ export async function prepare(root: string, version: string, options: Options): 
       const text = `${JSON.stringify({ version, file, integrity }, null, 2)}\n`;
       writeFileSync(resolve(root, SNIPPET), text);
     } catch (error) {
+      const left: string[] = [];
       for (const [file, text] of before) {
-        // One that cannot be written was not changed.
         const path = resolve(root, file);
-        if (readFileSync(path, 'utf8') !== text) writeFileSync(path, text);
+        const found = readFileSync(path, 'utf8');
+        // One that cannot be written was not changed.
+        if (found === text) continue;
+        if (found === after.get(file)) writeFileSync(path, text);
+        else left.push(file);
       }
+      const except =
+        left.length > 0 ? `, except ${some(left)}: changed by somebody else meanwhile` : '';
       const { stdout = '', stderr = '', message } = error as Error & Record<string, string>;
       throw new Refused(
-        `That did not work, and every file is as it was.\n${stdout}${stderr}${message}`
+        `That did not work, and every file is as it was${except}.\n${stdout}${stderr}${message}`
       );
     }
   }

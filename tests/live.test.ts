@@ -87,7 +87,7 @@ function production(version = '1.2.0', latest = version) {
     [`${SITE}/`]: '<script src="/pkg/assets/a.js"></script>',
     [`${SITE}/a/`]: '<p>a</p>',
     [`${SITE}/assets/a.js`]: '1',
-    [`${SITE}/llms.txt`]: `# pkg\n\nhttps://unpkg.com/pkg@${version}/dist/a.css and other@9.9.9`,
+    [`${SITE}/llms.txt`]: `# pkg\n\nhttps://unpkg.com/pkg@${version}/dist/a.css and other@9.9.9, ${PROJECT.cdn.integrity}`,
   };
   return world;
 }
@@ -289,6 +289,13 @@ describe('a production that is wrong', () => {
       'llms.txt',
       'names 1.1.0, not 1.2.0',
     ],
+    [
+      'an llms.txt with the hash of another file',
+      { [`${SITE}/llms.txt`]: '# pkg\n\npkg@1.2.0 integrity="sha384-b+/older="' },
+      {},
+      'llms.txt',
+      'not that of dist/a.css in 1.2.0',
+    ],
   ])('fails on %s', async (_, change, project, row, message) => {
     const { bad, text, code } = await live(change, project);
     // Without npm there is nothing to compare the CDNs with.
@@ -326,6 +333,13 @@ describe('a production that does not answer', () => {
 });
 
 describe('the parts', () => {
+  it('order prereleases by the rules of semver.org', () => {
+    const parts = ['2', '10', '1a', 'RC', 'alpha', 'alpha.1', 'alpha.1.0', 'alpha.beta', 'alpha-1'];
+    const sorted = [...parts.map((part) => `1.2.0-${part}`), '1.2.0'];
+    expect([...sorted].reverse().sort(compareVersions)).toEqual(sorted);
+    expect(compareVersions('1.2.0-rc.1', '1.2.0-rc.1')).toBe(0);
+  });
+
   it('order versions as npm does', () => {
     const sorted = ['0.9.0', '1.0.0-rc.1', '1.0.0-rc.2', '1.0.0', '1.0.10', '1.2.0', '10.0.0'];
     expect([...sorted].reverse().sort(compareVersions)).toEqual(sorted);

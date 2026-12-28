@@ -40,12 +40,15 @@ function readSnippet(root: string) {
 export async function isPublished(root: string, request: Get): Promise<boolean> {
   const { name, version, file, integrity } = readSnippet(root);
   const files = await published(name, version, request);
-  if (files && integrityOf(files.get(file) ?? Buffer.from('')) !== integrity) {
+  if (!files) return false;
+  const served = files.get(file);
+  if (!served) throw new Error(`${name}@${version} on npm has no ${file}: correct ${SNIPPET}`);
+  if (integrityOf(served) !== integrity) {
     throw new Error(
       `${SNIPPET} has a wrong hash: browsers refuse ${version}. node demo/scripts/sync-cdn.mjs`
     );
   }
-  return files !== undefined;
+  return true;
 }
 
 /** What is right about the snippet; throws what is wrong. */

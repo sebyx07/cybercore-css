@@ -281,6 +281,17 @@ describe('a release is refused, and nothing is written,', () => {
     await refuses(root, run(root, '1.1.0'), /every file is as it was[^]*EACCES/);
   });
 
+  it('when the build fails, without a loss for who saved a file meanwhile', async () => {
+    const root = repository({ build: 'echo "- Saved." >> CHANGELOG.md; exit 1' });
+    const others = ['package.json', 'README.md', SNIPPET];
+    const before = others.map((file) => read(root, file));
+    await expect(run(root, '1.1.0')).rejects.toThrow(
+      'every file is as it was, except CHANGELOG.md'
+    );
+    expect(read(root, 'CHANGELOG.md')).toMatch(/- Saved\.\n$/);
+    expect(others.map((file) => read(root, file))).toEqual(before);
+  });
+
   it.each(['1.1.0-rc.1', '1.1.0-0', '1.1.0-alpha-2.10', '1.1.0-0a'])(
     'but not for a prerelease such as %s',
     async (version) => {
@@ -333,6 +344,12 @@ describe('the check of the CDN snippet', () => {
     for (const hash of ['newer', 'neither']) {
       await expect(checkSnippet(pinned(hash), NPM('1.0.0'))).rejects.toThrow('sync-cdn.mjs');
     }
+  });
+
+  it('fails when the published version does not have the file at all', async () => {
+    const root = pinned('');
+    writeFileSync(join(root, SNIPPET), read(root, SNIPPET).replace('dist/a.js', 'dist/b.js'));
+    await expect(checkSnippet(root, NPM('1.0.0'))).rejects.toThrow('1.0.0 on npm has no dist/b.js');
   });
 
   it('compares with dist/ until then, and passes nothing when npm does not answer', async () => {

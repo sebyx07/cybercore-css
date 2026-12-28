@@ -323,10 +323,13 @@ $warp-slices: (
   .cyber-warp {
     @include cyber.when-reduced-motion {
       view-transition-class: cyber-warp cyber-warp--cut;
+    }
+  }
 
-      &:root {
-        view-transition-name: none;
-      }
+  // Also when only a part of the page has the class: the browser fades the rest
+  :root:is(.cyber-warp, :has(.cyber-warp)) {
+    @include cyber.when-reduced-motion {
+      view-transition-name: none;
     }
   }
 }
