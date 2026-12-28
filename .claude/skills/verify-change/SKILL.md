@@ -1,21 +1,17 @@
 ---
 name: verify-change
-description: Use when proving a change in cybercore-css before a commit or pull request, when bin/check, stylelint, eslint, prettier, vitest, the Sass build or a visual test fails, when a script exits 75, or when asked how to run the tests, the linters, the demo site or how to check that a class or token was not removed.
+description: Use when proving a change in cybercore-css before a commit or pull request, when bin/check, stylelint, the linter, the type checker, the formatter, a unit test, the Sass build or a visual test fails, when a script exits 75, when asked whether production (npm, the CDNs, the site) is right, or how to run the tests, the linters or the demo site, or how to check that a class or token was not removed.
 ---
 
 # Verify a change
 
 `bin/check` is the gate. CI runs the same steps, so green locally is green there (`bin/repo-guards` fails when the two drift).
 
-| Tier | Command | When |
-|---|---|---|
-| tightest | `bin/check files <paths>` | after each edit; the only tier allowed when agents share the checkout |
-| fast | `bin/check fast` | after a slice works |
-| full | `bin/check` | once, before the pull request |
+The tiers (`files <paths>`, `changed`, `fast`, full) and when to use each: `CLAUDE.md` § The loop.
 
-`bin/check --list` prints every step of the full gate with its command and shard; `--help` says what `fast` and `files` do not see. Steps run in parallel, each step's output is printed whole when it ends, and a table with the timings closes the run. CI runs the same steps as five jobs: `bin/check --shard static|test|build|visual|behaviour` reproduces one. The full gate requires a running Docker daemon and registry access (`bin/doctor` checks the machine).
+`bin/check --list` prints every step of the full gate with its command and shard; `--help` says what the smaller tiers do not see. Each step's output is printed whole when it ends, and a table with the timings closes the run. `bin/check --shard static|test|build|visual|behaviour` reproduces one CI job.
 
-Other commands: `bin/docs-check [files]` (every class and token named in README, `llms.txt` and `docs/` exists; part of the full tier) · `bin/setup` (install, idempotent) · `bin/doctor` (what this machine lacks, with the fix) · `bin/dev [--detach]` (the demo, http://127.0.0.1:5173/cybercore-css/) · `bin/stop` · `bin/api-diff [version]` (classes and tokens removed or added against the published package).
+Around it: `bin/api-diff [version]` (classes and tokens removed or added against the published package) · `bin/docs-check [files]` (every class and token the docs name exists) · `bin/live` (npm, the GitHub release, both CDNs and the site agree; run it after a release or a deploying merge) · `bin/dev [--detach]`, `bin/stop` (the demo).
 
 ## Exit codes
 
@@ -29,12 +25,12 @@ Other commands: `bin/docs-check [files]` (every class and token named in README,
 
 1. Run from anywhere; the scripts `cd` to the repo root and pick the Node from `.nvmrc`.
 2. Changed dependencies in `package.json` → `bun install`, and commit `bun.lock` with it (otherwise exit 75). A lockfile that a pull changed is installed by the next `bin/check` itself.
-3. Fail one, fix one: rerun only the failing step (`bunx stylelint <file>`, `bunx vitest run <file>`, `bunx vitest run <file> -t "<name>"`, `bunx prettier --check <file>`), then the tier. `bun run lint:fix` and `bun run format` apply the autofixes.
+3. Fail one, fix one: rerun only the failing step (`bunx stylelint <file>`, `bun lint --no-script <file>`, `bun test --timeout=60000 ./tests/<file> -t "<name>"`), then the tier. `bun run lint:fix` and `bun run format` apply the autofixes.
 4. A new class, modifier or token gets an assertion in `tests/` that it is in the built CSS. Write it first and see it fail: a green run that never went red proves nothing.
 5. Changed or removed a selector or a custom property → `bin/api-diff`. Exit 1 means a published class or token is gone: that is a breaking change, stop and say so.
 6. Red gate → fix the cause. Never a `stylelint-disable`, `eslint-disable`, loosened rule, skipped test, or a step removed from `bin/check`.
 7. Never trust a piped exit code: `bin/check | tail` reports `tail`. Run it bare, or read `${PIPESTATUS[0]}`.
-8. Sharing the checkout with other agents: `bin/check files <your paths>` only. Never bare `bin/check` or `fast` (they grade everyone's uncommitted work), never `bin/dev` on the default port (`PORT=<free port> bin/dev --detach`).
+8. Sharing the checkout with other agents: `bin/check files <your paths>` only. Never bare `bin/check`, `fast` or `changed` (they grade everyone's uncommitted work), never `bin/dev` on the default port (`PORT=<free port> bin/dev --detach`).
 
 ## Visible changes
 

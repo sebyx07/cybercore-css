@@ -1,6 +1,6 @@
 # demo/ — the documentation site
 
-React + Vite + TypeScript, deployed to GitHub Pages at https://sebyx07.github.io/cybercore-css/ by `.github/workflows/deploy.yml` on every merge that touches `demo/` or `src/`. It is not part of the npm package: nothing here ships to users of the framework.
+React + Vite + TypeScript, deployed to GitHub Pages at https://sebyx07.github.io/cybercore-css/ by `.github/workflows/deploy.yml` on every push to `main`, except while npm does not have the version `src/data/cdn.json` names: the release deploys it then. It is not part of the npm package: nothing here ships to users of the framework.
 
 The site exists to show the framework exactly as it ships and to hand people markup they can paste.
 
@@ -11,9 +11,9 @@ bin/dev                      # http://127.0.0.1:5173/cybercore-css/ , hot reload
 PORT=5199 bin/dev --detach   # background, for browser tools; bin/stop ends it
 bun run build:demo           # production build into demo/dist (one HTML file per route)
 bun run preview              # serve demo/dist as Pages would
-bun run build && bun run test:visual           # screenshots against the baselines (Docker)
-bun run build && bun run test:visual:update    # accept an intended visual change
-bin/check files demo/src/<file>                # eslint + prettier + related tests for one file
+bun run build:demo && bun run test:visual          # screenshots against the baselines (Docker)
+bun run build:demo && bun run test:visual:update   # accept an intended visual change
+bin/check files demo/src/<file>                # lint, types, format and the tests about one file
 ```
 
 ## Layout
@@ -35,14 +35,14 @@ src/data/effects.ts     same for effects        src/data/utilities.ts  same for 
 src/data/hero.ts        the home page console, framework classes only
 src/data/site-data.ts   builds the slices above     src/data/whats-new.ts  the 1.0 band on the home page
 src/data/template-list.ts  names and notes of the page templates; markup: examples/templates/<slug>.html
-src/data/cdn.json       the published version and its SRI hash (written by scripts/sync-cdn.mjs)
+src/data/cdn.json       the version people copy and its SRI hash (written by bin/release)
 src/pages/              Home (first screen) + HomeBands (the rest, a chunk of its own), GettingStarted, Theming,
                         ThemeBuilder, Templates, TemplatePage, Icons, ModuleIndex, ModulePage, NotFound, OgCard
 src/components/         Layout, Example (preview + code from one string), Playground (its edit mode),
                         PreviewFrame (sandboxed document), CommandPalette, CodeBlock, …
 src/lib/theme-config.ts the theme builder without its UI: URL, exported CSS, contrast (tests/demo-theme-config.test.ts)
 src/styles/site.scss    the site's own styles: `site-*` classes reading the framework's tokens
-src/styles/all-modules.scss  every SCSS module, loaded by docs pages so Sass-only modules preview too
+src/styles/on-demand.scss  the modules the default bundle leaves out, loaded by docs pages so they preview too
 public/                 favicon, og.png (rendered by scripts/make-og.mjs), robots.txt
 ```
 
@@ -55,13 +55,13 @@ public/                 favicon, og.png (rendered by scripts/make-og.mjs), robot
 - **What a visitor types runs in `PreviewFrame`, nowhere else.** The frame is sandboxed without `allow-same-origin`. Never put edited markup into this document, and check every message the frame sends (`parseFrameMessage`).
 - **URL state is untrusted.** `parseTheme` accepts list members, six-digit hex and numbers in range; anything else falls back to the default. A new parameter goes through the same gate, and into the hostile-link test.
 - **A template is framework-only.** `examples/templates/*.html` holds no `<script>`, no `<style>` and only classes of the default bundle (guard: `tests/demo-site.test.ts`). Inline `style` is for layout values from tokens. If a page needs more, the framework is missing something.
-- **Say honestly whether a component needs script.** `behaviour: 'no-js'` only when the example works with HTML and CSS alone. When state needs script (tabs, modal, dropdown, toast, the mobile nav), mark `needs-js`, put the few lines in `Example.js`, and document the ARIA attributes and keys in `aria` / `keyboard`. When only browsers without `command` on buttons need it (drawer), mark `fallback-js`. The framework itself never ships that script.
+- **Say honestly whether a component needs script.** `behaviour: 'no-js'` only when the example works with HTML and CSS alone. When state needs script (tabs with tab roles, dropdown in its class form, toast, command), mark `needs-js`, put the few lines in `Example.js`, and document the ARIA attributes and keys in `aria` / `keyboard`. When only browsers without `command` on buttons need it (drawer, modal), mark `fallback-js`. The framework itself never ships that script.
 - **Examples teach accessible markup.** Real `<button>`s and labels, `type="button"`, `aria-label` on icon-only controls, an accessible name for every landmark. People copy these.
-- **Copyable facts come from `src/site.ts`.** Never type a CDN URL, a version, an SRI hash or the fonts link into a page. After a release reaches npm, `node demo/scripts/sync-cdn.mjs` rewrites `src/data/cdn.json` (version and hash of the published file); a hand-edited hash breaks every page that pastes the snippet, because the browser refuses the stylesheet.
+- **Copyable facts come from `src/site.ts`.** Never type a CDN URL, a version, an SRI hash or the fonts link into a page. `bin/release` writes `src/data/cdn.json`, `check:cdn` proves its hash, and `node demo/scripts/sync-cdn.mjs` repairs it from what the CDNs serve; a hand-edited hash breaks every page that pastes the snippet, because the browser refuses the stylesheet.
 - **Routes are real paths, declared once.** Add a page to `src/routes.ts` (or as a module doc, which generates its route); the prerender, the sitemap and the document title follow. Links go through the router so the `/cybercore-css/` base is applied: never hardcode `/components/…`. Old `#/…` links are redirected in `src/main.tsx`; do not reintroduce hash routing.
 - **A new framework module appears by itself.** `buildEntries` lists every SCSS module the build finds, documented or not. Writing its docs means adding a `ModuleDoc` with the same `slug` as the SCSS file name.
 - **A new or changed page changes a screenshot.** `tests/visual/pages.spec.ts` shoots every page; an intended change needs its baseline re-rendered in the pinned image (`bun run test:visual:update`) in the same pull request, and the pull request says so.
-- **The home page loads the default bundle only**, as the CDN serves it. Docs pages add `all-modules.scss`. Do not import `all-modules` on the home page: it would hide "this class is not in the default bundle" bugs.
+- **The home page loads the default bundle only**, as the CDN serves it. Docs pages add `on-demand.scss`. Do not import it on the home page: it would hide "this class is not in the default bundle" bugs.
 - **React is fine here, and only here.** Keep it light: no state library, no CSS-in-JS, no component kit. Each route gets its own HTML file with its title and meta tags (`vite/static-pages.ts`); the body renders client-side.
 
 ## Checks before a pull request

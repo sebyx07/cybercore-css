@@ -21,13 +21,13 @@ People install it with a `<link>` tag or `npm install`; it ships no JavaScript.
 - `dist/cybercore.css` and `dist/cybercore.min.css` — built by `bun run build:css` (Sass, then
   PostCSS for the minified file). Not committed; built at release.
 - `src/icons/` — SVG icon definitions and TypeScript helpers, shipped as source.
-- `demo/` — the documentation site (React + Vite, hash routing), deployed to GitHub Pages. Not
-  part of the npm package.
-- `tests/` — Vitest: the SCSS compiles, the built CSS contains the expected classes and tokens,
-  the icon registry is valid. `tests/visual/` — Playwright snapshots.
+- `demo/` — the documentation site (React + Vite, one HTML file per route), deployed to GitHub
+  Pages. Not part of the npm package.
+- `tests/` — `bun test`: the SCSS compiles, the built CSS contains the expected classes and tokens,
+  the icon registry is valid. `tests/visual/` — Playwright screenshots and behaviour tests.
 - `bin/check` is the gate, locally and in CI; `bin/api-diff` compares the build's classes and
   tokens with the published version; `bin/docs-check` proves README, `llms.txt` and `docs/`
-  name only classes and tokens that exist.
+  name only classes and tokens that exist; `bin/release` prepares a release pull request.
 
 ## Tone: this is a community project
 
@@ -56,7 +56,7 @@ fixes. Their work is welcome, and a maintainer merges it once CI is green.
 - A shipped `cyber-*` class, a custom property (`--cyber-*`, `--space-*`, `--glow-*`, `--font-*`
   and the other tokens under `:root`), a `package.json` `exports` entry or an icon export renamed
   or removed. Sites built on a CDN `<link>` break silently: nothing errors, the style is gone.
-  It is breaking, needs a major (or pre-1.0 minor flagged breaking) and escalates to the owner.
+  It is breaking, needs a major and escalates to the owner.
   `bin/api-diff` lists removals.
 - A token's default value changed in a way that restyles existing pages (a new accent hue, a
   different spacing step), unless the pull request is a deliberate, stated design change.
@@ -126,9 +126,9 @@ fixes. Their work is welcome, and a maintainer merges it once CI is green.
 - A weakened gate: a `stylelint-disable` or `eslint-disable` without a reason, a loosened rule, a
   skipped test, a step removed from `bin/check`, a guard removed from `bin/repo-guards`, a visual
   snapshot updated without the pull request saying the change is intended.
-- A release by hand: a `v*` tag, `npm publish`, `changeset publish`. Merging a `package.json`
-  version bump to `main` is the release; a release pull request changes only the version
-  (`package.json`), CHANGELOG and versioned URLs in the docs.
+- A release by hand: a `v*` tag, `npm publish`. Merging a `package.json` version bump to `main`
+  is the release. A release pull request holds what `bin/release` writes and nothing else:
+  `package.json`, `CHANGELOG.md`, `README.md`, `llms.txt`, `demo/src/data/cdn.json`.
 - Backwards-compatibility shims, commented-out code, or speculative abstractions.
 
 ## Gates that matter
@@ -143,7 +143,7 @@ fixes. Their work is welcome, and a maintainer merges it once CI is green.
 
 ## Never flag
 
-- Formatting, property order and import order: Prettier, Stylelint and ESLint own them.
+- Formatting, property order and import order: `bun fmt`, stylelint and `bun lint` own them.
 - The dark-only palette, neon colours, uppercase labels, angular clipped corners and heavy glow:
   that is the design. Contrast findings need a measured ratio, not a taste.
 - `!important` inside `@layer utilities`: utilities are meant to win.

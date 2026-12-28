@@ -1,23 +1,16 @@
 # `.dz/`
 
-Repo-scoped configuration for the [developerz.ai](https://developerz.ai) maintainer agent, which runs
-this repository as an AI-managed project.
+Configuration of the [developerz.ai](https://developerz.ai) maintainer agent for this repository
+([format](https://developerz.ai/docs/maintainer-yml)).
 
-- `maintainer/maintainer.yml`: the maintainer policy (triage, PRs, review, releases, schedules).
-- `maintainer/reviewer.md`: this repo's layer of the reviewer prompt (what to reject, what never to flag).
-- `pipeline/agent-pipeline.json`: the agent pipeline definition.
-- `schedules/`: the scheduled checkup briefs the policy fires: this repo's own (`release-due`,
-  `improve`) and the developerz.ai platform's standard ones (`repo-census` and
-  `repo-score` on; `hygiene`, `devops` and `fix-sweep` offered, their entries commented out).
-- `onboarding/scorecard.md`: the AI-first scorecard; each onboarding run rewrites it.
+- `maintainer/maintainer.yml`: the policy (triage, pull requests, review, schedules). Its values are
+  the owner's rulings.
+- `maintainer/reviewer.md`: what a review here rejects, and what it never flags.
+- `schedules/`: one brief per checkup. On: `release-due` (weekly), `improve` (monthly), `repo-census`
+  and `repo-score` (weekly, read-only). Offered and off: `hygiene`, `devops`, `fix-sweep`.
+- `pipeline/agent-pipeline.json`: the agent pipeline.
+- `onboarding/scorecard.md`: written whole by each onboarding run; not edited by hand.
 
-Releasing is merging a `package.json` version bump to `main`: `.github/workflows/release.yml`
-publishes `cybercore-css` to npm through trusted publishing (OIDC, no token), then tags it and
-creates the GitHub release. Nobody tags or runs `npm publish` by hand.
-
-Outside contributors are welcome: their CSS, demo and docs pull requests are merged by a
-maintainer once CI is green. Changes to CI, release or publish automation stay with the owner.
-
-Agent instructions for working on the code live in `CLAUDE.md`. The gate is `bin/check` locally and
-the `CI OK` check on GitHub.
-Docs: https://developerz.ai/docs/maintainer-yml
+A release is one pull request that `bin/release` prepares (`RELEASE.md`), and `bin/live` says whether
+it arrived. Outside contributors' CSS, demo and docs pull requests are welcome; changes to
+`.github/`, `bin/`, `.dz/` and `.claude/` are the owner's. How to work on the code: `CLAUDE.md`.

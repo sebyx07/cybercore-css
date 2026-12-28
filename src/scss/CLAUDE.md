@@ -27,7 +27,7 @@ A new partial is registered in three places, in the same position in each:
 
 Default bundle or `$sass-only`? The bundle is what every CDN user downloads: `bun run check:size` enforces the gzip budget (`scripts/check-size.ts`), and raising it is a reviewed decision, not a fix. Moving a module **out** of the bundle removes its classes from the CDN build: breaking (`bin/api-diff`). A `$sass-only` module still ships as source; the demo and `llms.txt` mark it.
 
-A new class also gets an assertion in `tests/css-output.test.ts`, and a new token one in `tests/variables.test.ts`.
+What a new class promises gets an assertion in the module's own test (`tests/<name>.test.ts`, from `bin/new`), a new token one in `tests/variables.test.ts`. Tests read compiled CSS through `compileModule('components/<name>')` of `tests/sass.ts`, never through `sass` itself: it keeps each sheet until a source changes.
 
 ## Layers
 
@@ -99,7 +99,7 @@ Order, lowest priority first: `reset, base, theme, components, utilities`. Token
 ## Verify
 
 ```bash
-bin/check files src/scss/components/_<name>.scss   # stylelint, prettier, the unit suite
+bin/check files src/scss/components/_<name>.scss   # stylelint, format, every test that reads a stylesheet
 bin/api-diff                                       # nothing under REMOVED
 bin/check                                          # before the pull request
 ```
