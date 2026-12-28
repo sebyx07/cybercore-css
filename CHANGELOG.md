@@ -8,6 +8,8 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
 ### Added
 
 - **Chat** (`cyber-chat`): messages, notices, attachments, a typing signal and a composer. The log opens at the last message and stays there while new ones arrive, without a script.
