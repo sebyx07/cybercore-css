@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Public API diff: the cyber-* classes and the custom properties of this checkout against a published
-# version, in the default bundle and in all modules together (some ship as Sass only). A class or
+# version, file by file: the default bundle and every module, which a page can load alone. A class or
 # token that disappears breaks sites silently (nothing errors, the style is gone), so a removal is a
-# breaking change; so is one that only leaves the bundle.
+# breaking change; so is a move from one file to another.
 #
 #   bin/api-diff             against the version npm serves as `latest`
 #   bin/api-diff 0.3.0       against that published version
@@ -27,7 +27,7 @@ require_deps
 
 name="$(node -p 'require("./package.json").name')"
 base="${1:-latest}"
-work="$(mktemp -d)"
+work="$(mktemp -d)" || env_missing "mktemp cannot make a temporary directory" "point TMPDIR to one that exists"
 trap 'rm -rf "$work"' EXIT
 
 # npm, not bun: `bun pm pack` packs only the current project.
@@ -39,44 +39,37 @@ fi
 tar -xzf "$work/$tarball" -C "$work"
 ok "$tarball"
 
-# api <src/scss directory> <out prefix> — writes <prefix>.<bundle|modules>.<classes|tokens>, sorted.
+# api <src/scss directory> <out> — compiles each file of it alone, and writes a line
+# "<class or token> <file>" for each name a file has to <out>.txt, sorted.
 api() {
-  local part css
-  printf '@use "cybercore";\n' >"$work/bundle.scss"
-  printf '@use "%s";\n' cybercore components effects utilities >"$work/modules.scss"
-  for part in bundle modules; do
-    css="$2.$part.css"
-    node_modules/.bin/sass --quiet --no-source-map --load-path="$1" "$work/$part.scss" "$css" ||
-      { echo "bin/api-diff: $1 does not compile" >&2; exit 1; }
-    grep -oE '\.cyber-[A-Za-z0-9_-]+' "$css" | sed 's/^\.//' | LC_ALL=C sort -u >"$2.$part.classes"
-    grep -oE '(^|[;{[:space:]])--[A-Za-z0-9_-]+[[:space:]]*:' "$css" | grep -oE -e '--[A-Za-z0-9_-]+' | LC_ALL=C sort -u >"$2.$part.tokens"
-  done
+  local file sheets=()
+  while IFS= read -r file; do
+    sheets+=("$1/$file:$2/${file%.scss}.css")
+  done < <(cd "$1" && find . -name '*.scss' | sed 's/^\.\///')
+  node_modules/.bin/sass --quiet --no-source-map --load-path="$1" "${sheets[@]}" ||
+    { echo "bin/api-diff: $1 does not compile" >&2; exit 1; }
+  # components/_index.scss is the module `components`, components/_tabs.scss is components/tabs.
+  (cd "$2" && grep -roE '\.cyber-[A-Za-z0-9_-]+|^[[:space:]]*--[A-Za-z0-9_-]+:' .) |
+    sed -E 's/^\.\/(.*)\.css:[[:space:]]*\.?([A-Za-z0-9_-]+):?$/\2 \1/; s/\/_/\//; s/\/index$//' |
+    LC_ALL=C sort -u >"$2.txt"
 }
 step "compile both"
 api "$work/package/src/scss" "$work/old"
 api src/scss "$work/new"
 
-removed=0
-for part in bundle modules; do
-  for kind in classes tokens; do
-    old="$work/old.$part.$kind" new="$work/new.$part.$kind"
-    gone="$(LC_ALL=C comm -23 "$old" "$new")"
-    added="$(LC_ALL=C comm -13 "$old" "$new")"
-    printf '\n%s, %s: %s published, %s here\n' "$part" "$kind" "$(wc -l <"$old")" "$(wc -l <"$new")"
-    if [ -n "$gone" ]; then
-      removed=$((removed + $(printf '%s\n' "$gone" | wc -l)))
-      printf '  REMOVED (breaking):\n'
-      printf '%s\n' "$gone" | sed 's/^/    - /'
-    fi
-    if [ -n "$added" ]; then
-      printf '  added:\n'
-      printf '%s\n' "$added" | sed 's/^/    + /'
-    fi
-  done
-done
-
-if [ "$removed" -gt 0 ]; then
-  printf '\nbin/api-diff: %s removal(s) since %s@%s — a breaking change.\n' "$removed" "$name" "$base"
+# by_name <bullet> — one line for each name, with its files.
+by_name() {
+  awk -v bullet="$1" '
+    $1 == name { line = line ", " $2; next }
+    { if (NR > 1) print line ")"; name = $1; line = "    " bullet " " $1 " (" $2 }
+    END { if (NR) print line ")" }'
+}
+added="$(LC_ALL=C comm -13 "$work/old.txt" "$work/new.txt" | by_name +)"
+gone="$(LC_ALL=C comm -23 "$work/old.txt" "$work/new.txt" | by_name -)"
+[ -z "$added" ] || printf '\n  added:\n%s\n' "$added"
+if [ -n "$gone" ]; then
+  printf '\n  REMOVED (breaking):\n%s\n' "$gone"
+  printf '\nbin/api-diff: %s removal(s) since %s@%s — a breaking change.\n' "$(wc -l <<<"$gone")" "$name" "$base"
   exit 1
 fi
 printf '\nbin/api-diff: nothing removed since %s@%s.\n' "$name" "$base"

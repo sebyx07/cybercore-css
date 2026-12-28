@@ -53,6 +53,14 @@ describe('cyber-warp', () => {
     expect(declarations(`::view-transition-new(*.cyber-warp--${modifier})`)).not.toEqual({});
   });
 
+  it('paints behind the picture of the page, not over a page that has none', () => {
+    // `--cut` and reduced motion take the root's picture away while a part of the page still moves
+    expect(declarations(':root.cyber-warp::view-transition')).toEqual({});
+    expect(declarations(':root.cyber-warp::view-transition-group(root)')).toEqual({
+      background: 'var(--color-bg-inset)',
+    });
+  });
+
   it('names an element without weight, and leaves the root its name', () => {
     const selector = ':where(.cyber-warp:not(:root))';
     expect(declarations(selector)).toEqual({ 'view-transition-name': 'match-element' });

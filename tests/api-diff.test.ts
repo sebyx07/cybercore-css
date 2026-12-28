@@ -71,6 +71,7 @@ function diff(published: Framework | null, here: Framework) {
     chmodSync(join(root, 'tools', name), 0o755);
   }
   symlinkSync(NODE, join(root, 'tools/node'));
+  const before = readdirSync(root);
   const { status, stdout, stderr } = spawnSync('bash', [join(root, 'bin/api-diff')], {
     encoding: 'utf8',
     env: {
@@ -83,6 +84,7 @@ function diff(published: Framework | null, here: Framework) {
   // mktemp names them tmp.…; Node keeps a compile cache beside them.
   const left = readdirSync(join(root, 'tmp')).filter((name) => name.startsWith('tmp.'));
   expect(left, 'temporary files left behind').toEqual([]);
+  expect(readdirSync(root), 'files left in the checkout').toEqual(before);
   return { status, stdout, stderr };
 }
 
@@ -96,12 +98,20 @@ it('accepts what is only added', () => {
 });
 
 it.each<[string, Framework, string]>([
-  ['a class', { bundle: { btn: '.x { --btn-size: 1px; }' } }, 'cyber-btn'],
-  ['a custom property', { bundle: { btn: '.cyber-btn { top: 0; }' } }, '--btn-size'],
-  ['a module from the bundle', { bundle: {}, sassOnly: { btn: button } }, 'cyber-btn'],
+  [
+    'a class',
+    { bundle: { btn: '.x { --btn-size: 1px; }' } },
+    'cyber-btn (components, components/btn, cybercore)',
+  ],
+  [
+    'a custom property',
+    { bundle: { btn: '.cyber-btn { top: 0; }' } },
+    '--btn-size (components, components/btn, cybercore)',
+  ],
+  ['a module from the bundle', { bundle: {}, sassOnly: { btn: button } }, 'cyber-btn (cybercore)'],
 ])('reports the removal of %s', (_, here, name) => {
   const { status, stdout } = diff({ bundle: { btn: button } }, here);
-  expect(stdout).toMatch(new RegExp(`REMOVED \\(breaking\\):\\n(    - .*\\n)*    - ${name}\\n`));
+  expect(stdout.split('REMOVED (breaking):\n')[1]).toContain(`    - ${name}\n`);
   expect(status).toBe(1);
 });
 
@@ -111,6 +121,20 @@ it('reports the removal of a class that ships as Sass only', () => {
   expect(stdout).toContain('- cyber-orb');
   expect(status).toBe(1);
 });
+
+// A page can load one module file and not the others.
+it.each(['bundle', 'sassOnly'] as const)(
+  'reports a class that moves to another module (%s)',
+  (list) => {
+    const orb = '.cyber-orb { top: 0; }';
+    const published = { bundle: { btn: button }, [list]: { btn: button, a: orb, b: '' } };
+    const here = { bundle: { btn: button }, [list]: { btn: button, a: '', b: orb } };
+    const { status, stdout } = diff(published, here);
+    expect(stdout).toContain('- cyber-orb (components/a)\n');
+    expect(stdout).toContain('+ cyber-orb (components/b)\n');
+    expect(status).toBe(1);
+  }
+);
 
 it('compares nothing, and says so, when the registry does not answer', () => {
   const { status, stderr } = diff(null, { bundle: { btn: button } });

@@ -267,11 +267,24 @@ export interface Options {
   sassOnly?: boolean | undefined;
 }
 
-/** Every file that the new modules add or change under `root`, with its new text. */
-function plan(root: string, kind: Kind, names: string[], options: Options): Map<string, string> {
+interface Plan {
+  /** Every file that the new modules add or change, with its new text. */
+  files: Map<string, string>;
+  /** What the ones that exist held when the plan was made. */
+  originals: Map<string, string>;
+}
+
+function plan(root: string, kind: Kind, names: string[], options: Options): Plan {
   const { group, docs } = KINDS[kind];
   const files = new Map<string, string>();
-  const read = (file: string) => files.get(file) ?? readFileSync(join(root, file), 'utf8');
+  const originals = new Map<string, string>();
+  const read = (file: string) => {
+    const planned = files.get(file);
+    if (planned !== undefined) return planned;
+    const original = readFileSync(join(root, file), 'utf8');
+    originals.set(file, original);
+    return original;
+  };
   const index = `src/scss/${group}/_index.scss`;
   const data = `demo/src/data/${group}.ts`;
   let after = options.after;
@@ -335,17 +348,18 @@ function plan(root: string, kind: Kind, names: string[], options: Options): Map<
     after = name;
   }
   files.set(data, format(data, read(data)));
-  return files;
+  return { files, originals };
 }
 
-/** Writes all of the files, or none. */
-function writeAll(root: string, files: Map<string, string>): void {
+/** Writes all of the files, or none: not over what somebody saved since the plan was made. */
+function writeAll(root: string, { files, originals }: Plan): void {
   const undo: (() => void)[] = [];
   try {
     for (const [name, text] of files) {
       const file = join(root, name);
-      if (existsSync(file)) {
-        const original = readFileSync(file, 'utf8');
+      const original = originals.get(name);
+      if (original !== undefined) {
+        if (readFileSync(file, 'utf8') !== original) throw new Error(`${name} has just changed`);
         // The file that failed may be untouched, and not writable now either.
         undo.push(() => {
           if (readFileSync(file, 'utf8') !== original) writeFileSync(file, original);
@@ -384,11 +398,11 @@ export function run(args: string[], root: string): string {
     }
   }
 
-  const files = plan(root, kind as Kind, names, { after, sassOnly });
-  writeAll(root, files);
+  const planned = plan(root, kind as Kind, names, { after, sassOnly });
+  writeAll(root, planned);
   const { group } = KINDS[kind as Kind];
   return `Written:
-${[...files.keys()].map((file) => `  ${file}`).join('\n')}
+${[...planned.files.keys()].map((file) => `  ${file}`).join('\n')}
 
 Now write ${names.length > 1 ? 'them' : 'it'}, following src/scss/CLAUDE.md (the skill add-component has the checklist), then:
   llms.txt                      a "### <name>" section each, then: bun run docs:llms

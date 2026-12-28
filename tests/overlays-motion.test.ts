@@ -65,8 +65,9 @@ describe('dialog', () => {
 
 describe('dropdown', () => {
   const closed =
-    '.cyber-dropdown:not(.cyber-dropdown--open, [open], .cyber-dropdown--css-only:focus-within) .cyber-dropdown__menu';
+    '.cyber-dropdown:not(.cyber-dropdown--open, [open], .cyber-dropdown--css-only:focus-within) > .cyber-dropdown__menu';
 
+  // Only its own menu, or a closed dropdown around it would close an open one
   it('keeps the closed menu inside an open one closed', () => {
     const { opacity, visibility } = style('dropdown', closed);
     expect({ opacity, visibility }).toEqual({ opacity: '0%', visibility: 'hidden' });
@@ -146,5 +147,9 @@ describe('toast region', () => {
     const sides = Object.keys(region).filter((prop) => prop.startsWith('inset'));
     expect(sides).toEqual(['inset', 'inset-block-end', 'inset-inline-end']);
     expect(region.inset).toBe('auto');
+  });
+
+  it('is gone while the popover is closed, and so are the buttons of its toasts', () => {
+    expect(style('toast', '.cyber-toast-region[popover]:not(:popover-open)').display).toBe('none');
   });
 });

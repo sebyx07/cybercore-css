@@ -78,6 +78,10 @@ $tab-color: var(--tab-color, var(--color-accent));
       &[role="tabpanel"]:not([hidden]) {
         display: block;
         animation: cyber-tab-in var(--duration-normal) var(--ease-out-expo);
+
+        @include cyber.when-reduced-motion {
+          animation: none;
+        }
       }
 
       &:focus-visible {
@@ -187,6 +191,10 @@ $tab-color: var(--tab-color, var(--color-accent));
       > :has(> input:checked) + .cyber-tabs__panel {
         display: block;
         animation: cyber-tab-in var(--duration-normal) var(--ease-out-expo);
+
+        @include cyber.when-reduced-motion {
+          animation: none;
+        }
       }
     }
 
@@ -348,16 +356,6 @@ $tab-color: var(--tab-color, var(--color-accent));
     from {
       opacity: 0%;
       transform: translateY(4px);
-    }
-  }
-
-  .cyber-tabs__panel {
-    &--active,
-    &[role="tabpanel"],
-    .cyber-tabs--radio > & {
-      @include cyber.when-reduced-motion {
-        animation: none;
-      }
     }
   }
 

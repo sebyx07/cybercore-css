@@ -41,7 +41,6 @@ const GRIDS = ['2', '3', '4', 'auto-sm', 'auto-md', 'auto-lg'].map(
 
 describe.each(GRIDS)('%s', (grid) => {
   it.each([2, 3])('has room for an item that spans %i columns, at every width', (span) => {
-    if (grid === '.cyber-grid--2' && span === 3) return; // more than it ever has
     const item = `.cyber-col-span-${span}`;
     const wrong: string[] = [];
     for (let width = 320; width <= 1400; width += 10) {

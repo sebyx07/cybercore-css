@@ -430,7 +430,7 @@ ${november((date, name) => {
       id: 'range',
       title: 'Pick a period',
       description:
-        'With `cyber-calendar--range` every day between the first and the last checked one is filled. Two checkboxes make a period, and the form sends both.',
+        'With `cyber-calendar--range` every day between the first and the last checked one is filled. The CSS only draws the period. It does not stop a third checkbox, and a form sends every checked day: your code takes the earliest and the latest as the two ends.',
       html: `<div class="cyber-calendar cyber-calendar--range cyber-calendar--magenta">
   <div class="cyber-calendar__header">
     <h3 class="cyber-calendar__title" id="range-month">November 2077</h3>
@@ -520,7 +520,7 @@ const chat: ModuleDoc = {
       id: 'channel',
       title: 'Channel',
       description:
-        '`cyber-chat__message--out` is your side. The log scrolls after `--chat-height`, starts at its end and stays there while messages arrive.',
+        '`cyber-chat__message--out` is your side. The log scrolls after `--chat-height`, starts at its end and stays there while messages arrive. The composer is a plain form: Send does nothing here, and the example "Sending" adds the message with a script.',
       html: `<section class="cyber-chat" aria-labelledby="channel-name">
   <header class="cyber-chat__header">
     <h3 class="cyber-chat__title" id="channel-name">Kestrel job</h3>
@@ -552,7 +552,7 @@ const chat: ModuleDoc = {
     </ol>
   </div>
   <p class="cyber-chat__typing">Moth is typing</p>
-  <form class="cyber-chat__composer">
+  <form class="cyber-chat__composer" method="post">
     <input class="cyber-input" name="message" aria-label="Message" placeholder="Message the crew" autocomplete="off">
     <button class="cyber-btn cyber-btn--filled" type="submit">Send</button>
   </form>
@@ -610,7 +610,7 @@ const chat: ModuleDoc = {
       </li>
     </ol>
   </div>
-  <form class="cyber-chat__composer">
+  <form class="cyber-chat__composer" method="post">
     <input class="cyber-input cyber-input--green" name="message" aria-label="Message to the operator" autocomplete="off" required>
     <button class="cyber-btn cyber-btn--green" type="submit">Send</button>
   </form>

@@ -75,6 +75,13 @@ describe('cyber-power-on', () => {
   it('collapses as a dialog or popover closes, with the page usable again', () => {
     expect(declarations(CLOSED)).toMatchObject({ 'pointer-events': 'none' });
     expect(declarations(CLOSED).animation).toMatch(/^cyber-power-off var\(--duration-normal\)/);
+    // Added to the opacity of the box, the fade would never get below it: only the light is added
+    expect(declarations(CLOSED)['animation-composition']).toBe('replace, add');
+    expect(frames('cyber-power-off', 'opacity', /([\d.]+)%/g)).toEqual([100, 100, 0]);
+    expect(frames('cyber-power-off-bloom', 'opacity', /([\d.]+)%/g)).toEqual([]);
+    expect(frames('cyber-power-off-bloom', 'filter', /brightness\(([\d.]+)\)/g)).toEqual([
+      1, 2, 20,
+    ]);
     // Without `overlay` it would leave the top layer at once, and fade behind the page
     const hold = declarations(
       ':where(.cyber-power-on:is(dialog, [popover]))',

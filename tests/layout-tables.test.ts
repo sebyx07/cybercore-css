@@ -121,7 +121,7 @@ describe('rows that open', () => {
   it('hide the row after them until their <details> is open', () => {
     expect(style(OPEN)['display']).toBe('none');
     // Also where rows are blocks
-    const blocks = '.cyber-table--stacked :is(tbody, tfoot, tr, caption)';
+    const blocks = '.cyber-table--stacked :is(thead, tbody, tfoot, tr, caption)';
     expect(style(blocks, 'cyber-table')['display']).toBe('block');
     expect(specificity(OPEN)).toBeGreaterThan(specificity(blocks));
   });
@@ -143,10 +143,19 @@ describe('--stacked', () => {
     expect(contents).toEqual(['attr(data-label)', 'attr(data-label)/""']);
   });
 
-  it('keeps the column headers for screen readers', () => {
-    const head = style('.cyber-table--stacked thead', NARROW);
-    expect(head).toMatchObject({ position: 'absolute', 'clip-path': 'inset(50%)' });
-    expect(head).not.toHaveProperty('display');
+  it('keeps the column headers for screen readers, and in sight those that hold a control', () => {
+    const clipped: string[] = [];
+    table.root.walkDecls('clip-path', (decl) => {
+      const rule = decl.parent as postcss.Rule;
+      expect(decl.value).toBe('inset(50%)');
+      expect(style(rule.selector, NARROW)).toMatchObject({ position: 'absolute' });
+      expect(style(rule.selector, NARROW)).not.toHaveProperty('display');
+      clipped.push(...rule.selectors);
+    });
+    // The keyboard still gets to a button to sort by, or a box that selects every row
+    expect(clipped).toEqual([
+      '.cyber-table--stacked :is(thead, thead th):not(:has(a, button, input, select))',
+    ]);
   });
 
   it('is measured only where a table asks for it: a container has no width of its own', () => {

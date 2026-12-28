@@ -368,8 +368,15 @@ $status-color: var(--status-color, var(--cyber-green-500));
       opacity var(--duration-fast) ease,
       translate var(--duration-fast) ease;
     inset: 3.75rem 0 auto; // the usual height of the bar, for browsers without anchors
-    inset-block-start: anchor(end);
     position-anchor: --cyber-nav; // named here, so that the menu follows a scrolled bar
+
+    // What is left of the screen under the bar, however tall that is
+    @supports (position-area: block-end) {
+      width: 100%;
+      max-height: 100%;
+      inset: 0;
+      position-area: block-end;
+    }
 
     @starting-style {
       opacity: 0%;

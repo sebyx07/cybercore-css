@@ -51,9 +51,11 @@
 
   // Closed, and still on screen for as long as the transition of `display` lasts
   .cyber-power-on:is(dialog:not([open]), [popover]:not(:popover-open)) {
-    animation: cyber-power-off var(--duration-normal) var(--ease-in) forwards;
+    animation:
+      cyber-power-off var(--duration-normal) var(--ease-in) forwards,
+      cyber-power-off-bloom var(--duration-normal) var(--ease-in) forwards;
     pointer-events: none;
-    animation-composition: add;
+    animation-composition: replace, add;
   }
 
   // Only where it also stays in the top layer: elsewhere it would drop behind the
@@ -136,16 +138,10 @@
   @keyframes cyber-power-off {
     0% {
       opacity: 100%;
-      filter: brightness(1);
       scale: 1;
     }
 
-    40% {
-      filter: brightness(2);
-    }
-
     55% {
-      filter: brightness(20);
       scale: 1 0.015;
     }
 
@@ -155,8 +151,22 @@
 
     100% {
       opacity: 0%;
-      filter: brightness(20);
       scale: 0 0.015;
+    }
+  }
+
+  @keyframes cyber-power-off-bloom {
+    0% {
+      filter: brightness(1);
+    }
+
+    40% {
+      filter: brightness(2);
+    }
+
+    55%,
+    100% {
+      filter: brightness(20);
     }
   }
 

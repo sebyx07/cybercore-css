@@ -428,6 +428,16 @@ describe('bin/check, the smaller tiers', () => {
     ]);
   });
 
+  it('changed says which staged content it did not see', () => {
+    const since = `
+      echo x >> sample.md; git add sample.md; git show HEAD:sample.md > sample.md
+      echo x > gone.md; git add gone.md; rm gone.md
+      echo x >> tool.config.js; git add tool.config.js`;
+    const { stdout, calls } = runGate(['changed'], { files, since });
+    expect(calls).not.toContain('bun fmt --no-script --check sample.md');
+    expect(stdout).toMatch(/not graded, staged .*: gone\.md sample\.md \n/);
+  });
+
   it('cuts short a failing command that names too many files to read', () => {
     const many = Object.fromEntries(
       Array.from({ length: 60 }, (_, i) => [`docs/a-long-name-${i}.md`, ''])

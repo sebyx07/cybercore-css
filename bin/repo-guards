@@ -2,6 +2,8 @@
 # Repository guards that need no Node and no node_modules. bin/check runs them (full and fast),
 # and through it the CI gate.
 #
+#   bin/repo-guards
+#
 #   1. Parity: the shards ci.yml runs add up to the whole gate (every step of bin/check, with the
 #      commands and package.json scripts pinned below), nothing in ci.yml skips or forgives a
 #      shard, and the aggregate "CI OK" job waits for every other job; in release.yml only a job
@@ -23,6 +25,11 @@
 #
 # Exit: 0 clean · 1 a guard failed (each failure names the file and the fix).
 set -uo pipefail
+case "${1:-}" in
+  "") ;;
+  -h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) echo "usage: bin/repo-guards" >&2; exit 2 ;;
+esac
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 export LC_ALL=C.UTF-8
 
@@ -210,12 +217,12 @@ done
 
 # 3. Agent surface: tracked and untracked files, minus what .gitignore excludes.
 existing=() settings=()
-while IFS= read -r path; do
+while IFS= read -r -d '' path; do
   [ -f "$path" ] || continue
   existing+=("$path")
   case "$path" in *.json) settings+=("$path") ;; esac
-done < <(git ls-files --cached --others --exclude-standard -- \
-  CLAUDE.md '*/CLAUDE.md' AGENTS.md '.claude/*' '.dz/*' llms.txt 'llms-*.txt' .mcp.json | sort -u)
+done < <(git ls-files -z --cached --others --exclude-standard -- \
+  CLAUDE.md '*/CLAUDE.md' AGENTS.md '.claude/*' '.dz/*' llms.txt 'llms-*.txt' .mcp.json)
 
 # scan <what a match is> <grep arguments…> — fails for every line that matches, and when grep itself
 # fails: a scan that did not run is not a clean one.
@@ -230,8 +237,9 @@ scan() {
   esac
 }
 if [ "${#existing[@]}" -gt 0 ]; then
-  scan "zero-width or bidi control character in a file agents read" \
-    -P '[\x{200B}-\x{200D}\x{2060}\x{FEFF}\x{202A}-\x{202E}\x{2066}-\x{2069}]' "${existing[@]}"
+  # U+200B to 200D, 202A to 202E, 2060, 2066 to 2069 and FEFF. Without -P, which grep on macOS lacks.
+  invisible="$(printf '%b\n' '\xe2\x80\x8'{b,c,d} '\xe2\x80\xa'{a,b,c,d,e} '\xe2\x81\xa'{0,6,7,8,9} '\xef\xbb\xbf')"
+  scan "zero-width or bidi control character in a file agents read" -F "$invisible" "${existing[@]}"
   scan "HTML comment in a file agents read (write it as visible text, or delete it)" -F '<!--' "${existing[@]}"
   [ "${#settings[@]}" -eq 0 ] || scan "committed settings reroute the API or auto-start every MCP server" \
     -E 'ANTHROPIC_BASE_URL|enableAllProjectMcpServers' "${settings[@]}"

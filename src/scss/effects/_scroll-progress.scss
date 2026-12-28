@@ -165,7 +165,7 @@
       position: absolute;
       border-radius: inherit;
       background: conic-gradient(
-        var(--to-top-color) var(--to-top-done),
+        var(--to-top-color) var(--to-top-done, 100%),
         color-mix(in srgb, var(--to-top-color) 25%, transparent) 0
       );
       pointer-events: none;

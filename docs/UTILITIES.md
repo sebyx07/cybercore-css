@@ -102,7 +102,7 @@ Utilities read the design tokens, so load the framework, or at least its core, f
 - `cyber-col-span-3` - grid-column: span 3
 - `cyber-col-span-full` - grid-column: 1 / -1
 
-In the grids above, an item that spans 2 or 3 columns takes the whole row on screens too narrow for that many.
+In a grid above that is about as wide as the screen, an item that spans 2 or 3 columns takes the whole row where there are fewer, and so does one that spans 3 in `cyber-grid--2`. The rules go by the width of the screen, not of the grid: in a sidebar or another narrow box use `cyber-col-span-full` instead, or the grid adds a thin column for the item.
 
 ---
 

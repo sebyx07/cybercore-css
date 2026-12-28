@@ -286,6 +286,13 @@ $invalid: '[aria-invalid="true"]', ":user-invalid";
     &:focus-visible {
       background-color: color-mix(in srgb, var(--input-accent) 16%, var(--input-bg));
       box-shadow: inset 0 -2px var(--input-accent);
+
+      // Both again over the colour of the browser
+      &:autofill {
+        box-shadow:
+          inset 0 -2px var(--input-accent),
+          inset 0 0 0 100vmax color-mix(in srgb, var(--input-accent) 16%, var(--input-bg));
+      }
     }
   }
 
@@ -342,11 +349,11 @@ $invalid: '[aria-invalid="true"]', ":user-invalid";
       @include -invalid;
     }
 
-    &:has(.cyber-input--success) {
+    &:has(.cyber-input--success, .cyber-textarea--success, .cyber-select--success) {
       --input-accent: var(--cyber-green-500);
     }
 
-    &:has(.cyber-input--warning) {
+    &:has(.cyber-input--warning, .cyber-textarea--warning, .cyber-select--warning) {
       --input-accent: var(--cyber-yellow-500);
     }
 
@@ -711,7 +718,8 @@ $invalid: '[aria-invalid="true"]', ":user-invalid";
   // Marks under a range, a tick and a label for each option of its list:
   // <input class="cyber-range" type="range" list="gain" …>
   // <datalist class="cyber-range__scale" id="gain"><option value="0">Off</option>…
-  // The label is the text: Safari does not show the `label` attribute here.
+  // The marks stand at equal distances, whatever the values: list values that do, from
+  // `min` to `max`. The label is the text: Safari does not show the `label` attribute here.
   .cyber-range__scale {
     display: flex;
     justify-content: space-between;

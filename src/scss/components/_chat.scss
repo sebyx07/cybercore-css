@@ -17,7 +17,7 @@
 //     </ol>
 //   </div>
 //   <p class="cyber-chat__typing">Vesper is typing</p>
-//   <form class="cyber-chat__composer">input and button</form>
+//   <form class="cyber-chat__composer" method="post">input and button</form>
 // </section>
 // The log opens at its last message and stays there while new ones arrive, by
 // layout alone. The page appends messages; the framework ships no script.

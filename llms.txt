@@ -87,9 +87,9 @@ Wrap each control in `cyber-field` with a label. Invalid state: `aria-invalid="t
 
 `cyber-field--row` sets the control beside label and hint: keep the order label, control, hint. `cyber-select--picker` draws the option list like the dropdown menu, with a second fact in `cyber-select__hint`; browsers that cannot open their own list. `cyber-textarea--grow` grows with its text.
 
-One-time code: `<input class="cyber-input cyber-input--code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">`. For another length set `maxlength` and `--input-cells` to the same number. Put it directly in a `cyber-field`: the cells then get narrower where the field is narrow.
+One-time code: `<div class="cyber-field"><label class="cyber-field__label" for="code">One-time code</label><input class="cyber-input cyber-input--code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>`. For another length set `maxlength` and `--input-cells` to the same number. Directly in a `cyber-field`, as here, the cells get narrower where the field is narrow.
 
-A range is filled up to its thumb without script. Marks: `list="gain"` on the input and `<datalist class="cyber-range__scale" id="gain"><option value="0">Off</option>…</datalist>`, options evenly spaced from `min` to `max`.
+A range is filled up to its thumb without script. Marks: `list="gain"` on the input and `<datalist class="cyber-range__scale" id="gain"><option value="0">Off</option>…</datalist>`, with evenly spaced values from `min` to `max`: the marks stand at equal distances whatever the values.
 
 ```html
 <div class="cyber-field">
@@ -382,7 +382,7 @@ Wrap in `cyber-table-wrapper` to scroll sideways (give the wrapper `tabindex="0"
 
 `cyber-table--sticky` keeps the header in place, `cyber-table--pinned` the first column; `--table-height` on the wrapper limits its height, `--table-top` puts the header below a bar of the page, `--table-pin` is the width of a pinned column wider than 8rem. `cyber-table--selectable`: a checked box in the first cell lights the row.
 
-`cyber-table--stacked`: in a wrapper narrower than 36rem each row becomes a block. Give the cells a `data-label`, and the table its roles, which some browsers drop with the table layout: `role="table"`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`.
+`cyber-table--stacked`: in a wrapper narrower than 36rem each row becomes a block, and of the column headers only those with a control in them show. Give the cells a `data-label`, and the table its roles, which some browsers drop with the table layout: `role="table"`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`.
 
 A `<details class="cyber-table__toggle">` that holds only its `<summary>` opens the next row, a `cyber-table__detail`; no script (second snippet).
 
@@ -487,7 +487,7 @@ A message log with a composer. `cyber-chat__message--out` is your side; `--magen
     </ol>
   </div>
   <p class="cyber-chat__typing">Moth is typing</p>
-  <form class="cyber-chat__composer">
+  <form class="cyber-chat__composer" method="post">
     <input class="cyber-input" name="message" aria-label="Message"><button class="cyber-btn" type="submit">Send</button>
   </form>
 </section>

@@ -443,12 +443,19 @@ $table-accent: var(--table-accent, var(--color-accent));
   @container cyber-table (width < 36rem) {
     .cyber-table--stacked {
       &,
-      :is(tbody, tfoot, tr, caption) {
+      :is(thead, tbody, tfoot, tr, caption) {
         display: block;
       }
 
-      // Out of sight, not out of the table: screen readers still read the headers
-      thead {
+      thead tr {
+        display: flex;
+        flex-wrap: wrap;
+        background: $table-head;
+      }
+
+      // Out of sight, not out of the table: screen readers still read the headers.
+      // One that holds a control stays, to sort by or to select every row.
+      :is(thead, thead th):not(:has(a, button, input, select)) {
         position: absolute;
         width: 1px;
         height: 1px;

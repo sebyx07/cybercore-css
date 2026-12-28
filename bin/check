@@ -8,8 +8,8 @@
 #   bin/check fast             inner loop: guards, linters, types, formatting and unit tests
 #   bin/check files <path>…    only the named files: linters, types and formatting of each, and the
 #                              unit tests that are about them (scripts/related-tests.ts)
-#   bin/check changed          the same for every file that differs from origin/main (committed,
-#                              uncommitted or new), and the guards
+#   bin/check changed          the same for every file whose working copy differs from origin/main
+#                              (committed, uncommitted or new), and the guards
 #   bin/check --list [--shard <name>]   print the steps (shard, step, command) and run nothing
 #
 # Steps run in parallel, one per CPU at most (BIN_CHECK_JOBS=<1 to 999> changes that). Each step's
@@ -150,7 +150,7 @@ case "${1:-}" in
   *) bad_usage ;;
 esac
 
-ungraded=()
+ungraded=() staged=''
 case "$mode" in
   files)
     for path in "$@"; do
@@ -170,6 +170,8 @@ case "$mode" in
       git diff -z --name-only --diff-filter=d "$base"
       git ls-files -z --others --exclude-standard
     )
+    # The tools read the working copy: what is staged can be something else.
+    staged="$(git status --porcelain | sed -n 's/^[MARCT][MDT] //p' | tr '\n' ' ')"
     gate guards files - bin/repo-guards
     if [ "${#paths[@]}" -gt 0 ]; then files_steps "${paths[@]}"; fi
     ;;
@@ -206,7 +208,7 @@ done
 # --- Runner: state of step i is pending, running, ok, failed or skipped.
 state=() took=() pids=() running=0
 for i in "${!names[@]}"; do state+=(pending) took+=(0) pids+=(''); done
-work="$(mktemp -d)"
+work="$(mktemp -d)" || env_missing "mktemp cannot make a temporary directory" "point TMPDIR to one that exists"
 mkfifo "$work/done"
 exec 3<>"$work/done"
 
@@ -369,6 +371,7 @@ for i in "${!names[@]}"; do
   printf '  %s %-15s %7s\n' "$mark" "${names[$i]}" "$(case "${state[$i]}" in ok | failed) seconds "${took[$i]}" ;; *) echo 'not run' ;; esac)"
 done
 if [ "${#ungraded[@]}" -gt 0 ]; then printf '  not graded, no step reads them: %s\n' "${ungraded[*]}"; fi
+if [ -n "$staged" ]; then printf '  not graded, staged with a content the working copy does not have: %s\n' "$staged"; fi
 [ "$verdict" != GREEN ] || exit 0
 
 echo

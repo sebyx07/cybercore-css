@@ -6,8 +6,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 
-import { integrityOf, isPublished, SNIPPET, type Snippet } from './check-cdn.ts';
-import { compareVersions, type Get, get, NoAnswer } from './live.ts';
+import { integrityOf, SNIPPET, type Snippet } from './check-cdn.ts';
+import { compareVersions, type Get, get, NoAnswer, published } from './live.ts';
 
 export interface Setup {
   /** The script of package.json that writes dist/. */
@@ -26,8 +26,9 @@ export const SETUP: Setup = {
 
 const MANIFEST = 'package.json';
 const CHANGELOG = 'CHANGELOG.md';
-/** As release.yml reads it. */
-const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/;
+/** https://semver.org, without build metadata: npm drops that. */
+const SEMVER =
+  /^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}(-(0|[1-9]\d*|\d*[a-z-][\da-z-]*)(\.(0|[1-9]\d*|\d*[a-z-][\da-z-]*))*)?$/i;
 
 /** The release cannot be prepared, and nothing was changed. */
 export class Refused extends Error {}
@@ -106,7 +107,7 @@ export async function prepare(root: string, version: string, options: Options): 
   if (compareVersions(version, now) < 0) {
     throw new Refused(`${version} is older than ${now} in ${MANIFEST}.`);
   }
-  if (await isPublished(name, version, request)) {
+  if (await published(name, version, request)) {
     throw new Refused(`${name}@${version} is on npm, and a published version is never reused.`);
   }
 
@@ -133,10 +134,12 @@ export async function prepare(root: string, version: string, options: Options): 
   const snippet = JSON.parse(current(SNIPPET)) as Snippet;
   const files = [...after.keys(), SNIPPET];
   // The hash is the one of the commit only when dist/ is built from what is committed.
-  const uncommitted = [
-    ...git('diff', '-z', '--name-only', 'HEAD').split('\0'),
-    ...git('ls-files', '-z', '--others', '--exclude-standard').split('\0'),
-  ].filter((file) => file !== '' && !files.includes(file));
+  const changes = [
+    git('diff', '-z', '--name-only', 'HEAD'),
+    git('diff', '-z', '--name-only', '--cached', 'HEAD'),
+    git('ls-files', '-z', '--others', '--exclude-standard'),
+  ].flatMap((list) => list.split('\0'));
+  const uncommitted = [...new Set(changes)].filter((file) => file !== '' && !files.includes(file));
   if (uncommitted.length > 0 && !dryRun) {
     throw new Refused(
       `Not committed: ${some(uncommitted)}. The build would contain what the release does not.`
@@ -156,10 +159,14 @@ export async function prepare(root: string, version: string, options: Options): 
       const text = `${JSON.stringify({ version, file, integrity }, null, 2)}\n`;
       writeFileSync(resolve(root, SNIPPET), text);
     } catch (error) {
-      for (const [file, text] of before) writeFileSync(resolve(root, file), text);
+      for (const [file, text] of before) {
+        // One that cannot be written was not changed.
+        const path = resolve(root, file);
+        if (readFileSync(path, 'utf8') !== text) writeFileSync(path, text);
+      }
       const { stdout = '', stderr = '', message } = error as Error & Record<string, string>;
       throw new Refused(
-        `The build failed, and every file is as it was.\n${stdout}${stderr}${message}`
+        `That did not work, and every file is as it was.\n${stdout}${stderr}${message}`
       );
     }
   }

@@ -16,7 +16,9 @@
 
 @use "kit";
 
-$gauge-size: min(11rem, 100vw - 5rem); // large text makes a rem wider than a phone
+// Large text makes a rem wider than a phone, and 5rem as wide as all of it
+$gauge-room: max(50vw, 100vw - 5rem);
+$gauge-size: min(11rem, $gauge-room);
 
 @layer components {
   // Registered, so that a change of the value sweeps. Where it is not known
@@ -37,7 +39,10 @@ $gauge-size: min(11rem, 100vw - 5rem); // large text makes a rem wider than a ph
 
     // Where the scale ends, half a tick past the last cell, and the zones begin
     --gauge-end: calc(var(--gauge-arc) + 1deg);
-    --gauge-warning-at: min(var(--gauge-end), var(--gauge-arc) * var(--gauge-warning, 101) / 100);
+    --gauge-warning-at: min(
+      var(--gauge-end),
+      var(--gauge-arc) * var(--gauge-warning, var(--gauge-danger, 101)) / 100
+    );
     --gauge-danger-at: min(var(--gauge-end), var(--gauge-arc) * var(--gauge-danger, 101) / 100);
 
     position: relative;
@@ -159,7 +164,7 @@ $gauge-size: min(11rem, 100vw - 5rem); // large text makes a rem wider than a ph
     }
 
     &--lg {
-      --gauge-size: min(16rem, 100vw - 5rem);
+      --gauge-size: #{min(16rem, $gauge-room)};
     }
 
     &--magenta {

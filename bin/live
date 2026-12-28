@@ -4,7 +4,8 @@
 # a release, after a merge that deploys the site, and when somebody reports a broken CDN link.
 #
 #   bin/live
-#   bin/live --wait <minutes>   asks again until all is right: for a release that is on its way
+#   bin/live --wait <minutes>   for a release that is on its way: the version in package.json has to be
+#                               there, on npm and everywhere else. Asks again until it is
 #
 # GH_TOKEN or GITHUB_TOKEN is used for GitHub's API when set (60 requests an hour without one).
 #

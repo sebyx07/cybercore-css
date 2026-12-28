@@ -51,7 +51,8 @@ or started by hand on `main`:
    files from it.
 5. **site**: starts `deploy.yml`. A push whose version npm does not have yet does
    not deploy, so the site never names a file that is not there.
-6. **live**: `bin/live --wait 20` compares npm, GitHub, both CDNs and the site.
+6. **live**: `bin/live --wait 20` asks until npm, GitHub, both CDNs and the site
+   have the version of this commit, and is red when they do not get there.
 
 When npm has the version already, 2 and 3 are skipped; when the GitHub release
 exists too, so is the rest. That is every `package.json` change that keeps the
@@ -62,14 +63,14 @@ version.
 `bin/live` says what users get at the moment. A version that npm has is never
 published again or reused.
 
-| What happened                                                                          | Do                                                                                                                                                                                                                         |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:cdn` is red in the pull request: `main` changed the sources after `bin/release` | start again from the newest `main` (`git switch -C release/<version> origin/main`), run `bin/release <version>`, push with `--force-with-lease`                                                                            |
-| the run stopped before npm had the version                                             | fix it on `main` and keep the version. If the fix changes what ships, run `bin/release <version>` again in the same pull request. Then `gh workflow run release.yml --ref main`, unless the merge touched `package.json`   |
-| npm has it, a later job failed                                                         | `gh run rerun <run> --failed`, or start the workflow by hand. Do it before the next version is merged: the run reads the version from `main`. After that: `gh release create v<version> --target <the commit that set it>` |
-| only the site is behind                                                                | `gh workflow run deploy.yml --ref main`                                                                                                                                                                                    |
-| the snippet on the site is wrong all the same                                          | `node demo/scripts/sync-cdn.mjs` takes version and hash from both CDNs; a pull request with that one file                                                                                                                  |
-| the published version is broken                                                        | `npm deprecate cybercore-css@<version> "<why>"`, and a fixed patch version                                                                                                                                                 |
+| What happened                                                                          | Do                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:cdn` is red in the pull request: `main` changed the sources after `bin/release` | start again from the newest `main` (`git switch -C release/<version> origin/main`), run `bin/release <version>`, push with `--force-with-lease`                                                                                          |
+| the run stopped before npm had the version                                             | fix it on `main` and keep the version. If the fix changes what ships, run `bin/release <version>` again in the same pull request. Then `gh workflow run release.yml --ref main`, unless the merge touched `package.json`                 |
+| npm has it, the GitHub release is missing                                              | `gh run rerun <run> --failed`, or `gh workflow run release.yml --ref main`. Do it before the next version is merged: the run reads the version from `main`. After that: `gh release create v<version> --target <the commit that set it>` |
+| the GitHub release is there, the site is behind or `live` is red                       | `gh run rerun <run> --failed`, or `gh workflow run deploy.yml --ref main`, then `bin/live --wait 20`. A new run of `release.yml` does nothing here: it has no release to create                                                          |
+| the snippet on the site is wrong all the same                                          | `node demo/scripts/sync-cdn.mjs` takes version and hash from both CDNs; a pull request with that one file                                                                                                                                |
+| the published version is broken                                                        | `npm deprecate cybercore-css@<version> "<why>"`, and a fixed patch version                                                                                                                                                               |
 
 ## One-time setup
 

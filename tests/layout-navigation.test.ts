@@ -1,4 +1,5 @@
 // Getting around a page: the bar and its menu, tabs, accordion, breadcrumb, pagination, sidebar.
+import type postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 import { component } from './layout-css';
@@ -17,9 +18,13 @@ describe('nav', () => {
     expect(nav.style(MENU)).toMatchObject({
       position: 'fixed',
       display: 'flex',
-      'inset-block-start': 'anchor(end)',
       // Only the default anchor counts how far it was scrolled
       'position-anchor': '--cyber-nav',
+    });
+    // The box it may fill ends with the screen, however tall the bar is
+    expect(nav.style(MENU, '@supports (position-area: block-end)')).toMatchObject({
+      'position-area': 'block-end',
+      'max-height': '100%',
     });
     const bar = nav.style('.cyber-nav:has(> .cyber-nav__menu[popover])');
     expect(bar).toMatchObject({ 'anchor-name': '--cyber-nav', 'anchor-scope': '--cyber-nav' });
@@ -61,6 +66,19 @@ describe('tabs without a script', () => {
     const shown = '.cyber-tabs--radio > :has(> input:checked) + .cyber-tabs__panel';
     expect(tabs.style('.cyber-tabs__panel')['display']).toBe('none');
     expect(tabs.style(shown)['display']).toBe('block');
+  });
+
+  it('do not move the panel under reduced motion, also where the page sets the durations', () => {
+    const moving: string[] = [];
+    tabs.root.walkDecls('animation', (decl) => {
+      const rule = decl.parent as postcss.Rule;
+      if (decl.value !== 'none') moving.push(...rule.selectors);
+    });
+    expect(moving).toHaveLength(3);
+    // On the same selector: a plainer one would lose to it
+    for (const panel of moving) {
+      expect(tabs.style(panel, 'prefers-reduced-motion')['animation'], panel).toBe('none');
+    }
   });
 
   it('put every panel below the row of tabs', () => {

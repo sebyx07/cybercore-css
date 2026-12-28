@@ -40,13 +40,16 @@ for (const { route, words, width, font } of CASES) {
     // At 200% this is like 160px: words of any length may have to break
     if (width === 320) return;
 
-    // A word of up to five letters fits everywhere; one on two lines was squeezed
+    // A word of up to five letters fits everywhere; one on two lines was squeezed. A word ends at a
+    // space or a hyphen, where a line can: "uplink.log" is one of ten
     const split = await page.locator(words).evaluateAll((labels) =>
       labels.flatMap((label) => {
         const found: string[] = [];
         const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
         for (let node = texts.nextNode(); node; node = texts.nextNode()) {
-          for (const word of (node.textContent ?? '').matchAll(/\b[a-z0-9]{2,5}\b/gi)) {
+          for (const word of (node.textContent ?? '').matchAll(
+            /(?<![^\s-])[a-z0-9:.,]{2,5}(?![^\s-])/gi
+          )) {
             const range = document.createRange();
             range.setStart(node, word.index);
             range.setEnd(node, word.index + word[0].length);

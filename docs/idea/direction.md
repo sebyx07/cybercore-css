@@ -51,7 +51,7 @@ and waits for the owner.
 2. **Large text on a phone.** At 200% on a 390 px screen the `h1` and `cyber-gauge--lg` of the
    operations template leave the screen, and an alert inside a card is one letter wide. `kit.large-text`
    is there for it.
-3. **Room in the default bundle.** 0.8 KB of its 38 KB budget is left after 1.1: find some before the
+3. **Room in the default bundle.** 1.3 KB of its 39 KB budget is left after 1.1, for fixes: find some before the
    next component goes in, or ship that one on demand.
 4. **Column spans that follow their container.** `cyber-col-span-*` folds by the width of the window, so
    in a narrow column of a wide page it still makes the grid overflow.

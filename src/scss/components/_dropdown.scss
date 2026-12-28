@@ -194,9 +194,9 @@ $dropdown-accent: var(--dropdown-accent, var(--color-accent));
       }
     }
 
-    // Closed, also inside an open one
+    // Closed, also inside an open one. Its own menu only: an open one may stand beside it.
     &:not(.cyber-dropdown--open, [open], .cyber-dropdown--css-only:focus-within)
-      .cyber-dropdown__menu {
+      > .cyber-dropdown__menu {
       opacity: 0%;
       visibility: hidden;
 

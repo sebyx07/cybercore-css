@@ -4,6 +4,7 @@
 import { execFile, execFileSync } from 'node:child_process';
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -12,7 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -43,14 +44,17 @@ afterAll(() => {
 /** Runs the guards on a copy of the repository's files, after `edit` changed some of them. */
 function guard(
   edit: Record<string, (source: string) => string> = {},
-  extra: string[] = [],
+  extra: Record<string, string> = {},
   env = process.env
 ) {
   const root = mkdtempSync(join(tmpdir(), 'cybercore parity-'));
   dirs.push(root);
   for (const file of FILES) cpSync(file, join(root, file), { recursive: true });
   symlinkSync('CLAUDE.md', join(root, 'AGENTS.md'));
-  for (const file of extra) writeFileSync(join(root, file), '');
+  for (const [file, text] of Object.entries(extra)) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  }
   for (const [file, change] of Object.entries(edit)) {
     const source = readFileSync(join(root, file), 'utf8');
     const changed = change(source);
@@ -324,7 +328,7 @@ describe.concurrent('the release and the toolchain', () => {
   it.each(['package-lock.json', 'yarn.lock'])(
     'cannot have %s beside bun.lock',
     async (lockfile) => {
-      const { status, stdout } = await guard({}, [lockfile]);
+      const { status, stdout } = await guard({}, { [lockfile]: '' });
       expect(stdout).toContain('a second lockfile');
       expect(status).toBe(1);
     }
@@ -354,6 +358,19 @@ describe.concurrent('the release and the toolchain', () => {
 });
 
 describe.concurrent('the files agents read', () => {
+  /** The environment with a grep that fails, as real ones do, when `when` holds for an argument. */
+  function withGrep(when: string, message: string) {
+    const tools = mkdtempSync(join(tmpdir(), 'cybercore grep-'));
+    dirs.push(tools);
+    const fails = `for a; do case "$a" in ${when}) echo 'grep: ${message}' >&2; exit 2 ;; esac; done`;
+    writeFileSync(join(tools, 'grep'), `#!/bin/sh\n${fails}\nexec /usr/bin/grep "$@"\n`, {
+      mode: 0o755,
+    });
+    return { ...process.env, PATH: `${tools}:${process.env['PATH']}` };
+  }
+  /** BSD grep, on macOS. */
+  const withoutPerl = () => withGrep('-*P*', 'invalid option -- P');
+
   it('cannot hide text: no invisible character, no HTML comment', async () => {
     await rejects(
       {
@@ -365,17 +382,32 @@ describe.concurrent('the files agents read', () => {
     );
   });
 
-  it('are not passed as clean by a grep that cannot look for invisible characters', async () => {
-    // BSD grep, on macOS, has no -P.
-    const tools = mkdtempSync(join(tmpdir(), 'cybercore grep-'));
-    dirs.push(tools);
-    writeFileSync(
-      join(tools, 'grep'),
-      `#!/bin/sh\nfor a; do case "$a" in -*P*) echo 'grep: invalid option -- P' >&2; exit 2 ;; esac; done\nexec /usr/bin/grep "$@"\n`,
-      { mode: 0o755 }
-    );
-    const env = { ...process.env, PATH: `${tools}:${process.env['PATH']}` };
-    const { status, stdout } = await guard({}, [], env);
+  it('cannot hold any invisible character, also where grep has no -P', async () => {
+    const invisible = [0x200b, 0x200c, 0x200d, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2060]
+      .concat([0x2066, 0x2067, 0x2068, 0x2069, 0xfeff])
+      .map((code) => `U+${code.toString(16)} ${String.fromCodePoint(code)}`);
+    const visible = ['…', '–', '—', '’', '\u{1f916}', 'é'].map((text) => `visible ${text}`);
+    const text = [...visible, ...invisible].join('\n');
+    const { status, stdout } = await guard({}, { '.claude/a.md': text }, withoutPerl());
+    for (const line of invisible) expect(stdout).toContain(line);
+    expect(stdout).not.toContain('visible …');
+    expect(stdout.match(/\.claude\/a\.md:\d+:/g)).toHaveLength(invisible.length);
+    expect(status).toBe(1);
+    expect((await guard({}, {}, withoutPerl())).status).toBe(0);
+  });
+
+  it('are found whatever they are called', async () => {
+    const files = {
+      '.claude/skills/résumé/SKILL.md': '<!-- a -->',
+      '.claude/a "b"\n.md': '<!-- b -->',
+    };
+    const { status, stdout } = await guard({}, files);
+    for (const text of Object.values(files)) expect(stdout).toContain(text);
+    expect(status).toBe(1);
+  });
+
+  it('are not passed as clean by a grep that cannot read them', async () => {
+    const { status, stdout } = await guard({}, {}, withGrep('llms.txt', 'llms.txt: I/O error'));
     expect(stdout).toContain('could not be searched');
     expect(status).toBe(1);
   });

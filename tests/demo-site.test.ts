@@ -249,6 +249,15 @@ describe('examples', () => {
     expect(dead).toEqual([]);
   });
 
+  it('never put what is typed into a form in the address: each says how it is sent', () => {
+    const open = pages.flatMap(({ slug, examples = [] }) =>
+      examples
+        .filter(({ html }) => /<form(?![^>]*\smethod="(post|dialog)")/.test(html))
+        .map(({ id }) => `${slug}#${id}`)
+    );
+    expect(open).toEqual([]);
+  });
+
   it('say what is current on the element that takes the focus, not on a label around it', () => {
     const silent = pages.flatMap(({ slug, thumbnail = '', examples = [] }) =>
       [thumbnail, ...examples.map(({ html }) => html)].filter((html) =>

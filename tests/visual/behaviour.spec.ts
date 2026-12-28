@@ -743,15 +743,17 @@ test.describe('components without a script', () => {
     await expect(day('Thursday 18 November 2077')).toBeChecked();
 
     const period = await example(page, 'components/calendar', 'range');
-    // The 10th and the 24th are checked: a period over three rows
-    await period.getByRole('checkbox', { name: 'Wednesday 24 November 2077' }).click();
-    await period.getByRole('checkbox', { name: 'Tuesday 16 November 2077' }).click();
     const filled = () =>
       period.locator('td').evaluateAll((cells) => {
         const fill = (cell: Element) => getComputedStyle(cell).backgroundColor;
         const none = cells[0] && fill(cells[0]);
         return cells.filter((cell) => fill(cell) !== none).map((cell) => cell.textContent?.trim());
       });
+    // The 10th and the 24th are checked: a period over three rows, one of them whole
+    const between = Array.from({ length: 13 }, (_, i) => String(11 + i));
+    await expect.poll(filled).toEqual(between);
+    await period.getByRole('checkbox', { name: 'Wednesday 24 November 2077' }).click();
+    await period.getByRole('checkbox', { name: 'Tuesday 16 November 2077' }).click();
     await expect.poll(filled).toEqual(['11', '12', '13', '14', '15']);
   });
 
@@ -821,8 +823,9 @@ test.describe('components without a script', () => {
       await button('7.5').focus();
       const hidden: string[] = [];
       // Backwards, from the last row and the last column to the first
-      for (let step = 7 * 6 + 5; step > 0; step -= 1) {
+      for (let step = 7 * 6 + 4; step >= 0; step -= 1) {
         await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+        await expect(button(`${Math.floor(step / 6)}.${step % 6}`)).toBeFocused();
         const covered = await preview.locator(':focus').evaluate((element) => {
           const { left, top, width, height } = element.getBoundingClientRect();
           const seen = [0.1, 0.5, 0.9].some((x) =>
@@ -851,7 +854,7 @@ test.describe('components without a script', () => {
   });
 
   test('nav: the popover menu hangs under the bar and gives the focus back', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 780 });
+    await page.setViewportSize({ width: 390, height: 300 });
     const preview = await example(page, 'components/nav', 'bar');
     const bar = preview.locator('.cyber-nav');
     const menu = preview.locator('.cyber-nav__menu');
@@ -864,6 +867,9 @@ test.describe('components without a script', () => {
       return Math.round((below?.y ?? 0) - (above?.y ?? 0) - (above?.height ?? 0));
     };
     await expect.poll(gap).toBe(0);
+    // It scrolls inside the screen, or its last links would be out of reach
+    const end = await menu.evaluate((box) => box.getBoundingClientRect().bottom);
+    expect(end).toBeLessThanOrEqual(300);
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(toggle).toBeFocused();
@@ -887,31 +893,33 @@ test.describe('components without a script', () => {
     await slider.focus();
     const box = await slider.boundingBox();
     if (!box) throw new Error('the slider has no box');
-    // Of the same colour when both are filled or both are empty
-    const track = async () => {
-      const [start, end] = await Promise.all(
-        [0.1, 0.9].map((part) =>
-          page.screenshot({
-            clip: {
-              x: box.x + box.width * part,
-              y: box.y + box.height / 2 - 1,
-              width: 4,
-              height: 2,
-            },
-          })
-        )
+    const sample = async (x: number, y: number) =>
+      (await page.screenshot({ clip: { x, y, width: 4, height: 2 } })).toString('base64');
+    // At a tenth of its width and at nine tenths
+    const track = () =>
+      Promise.all(
+        [0.1, 0.9].map((part) => sample(box.x + box.width * part, box.y + box.height / 2 - 1))
       );
-      return start?.equals(end ?? Buffer.alloc(0)) ? 'one colour' : 'two colours';
+    // The colours to find there: a fill on the wrong side looks as good without them
+    const swatch = async (token: string) => {
+      await page.evaluate((name) => {
+        const paint = document.createElement('i');
+        paint.style.cssText = `position: fixed; top: 0; left: 0; z-index: 9999; width: 4px; height: 2px; background: var(${name})`;
+        document.body.append(paint);
+      }, token);
+      return sample(0, 0);
     };
-    await expect.poll(track).toBe('two colours'); // at 64
+    const filled = await swatch('--color-accent');
+    const empty = await swatch('--color-bg-tertiary');
+    await expect.poll(track).toEqual([filled, empty]); // at 64
     await slider.press('Home');
-    await expect.poll(track).toBe('one colour');
+    await expect.poll(track).toEqual([empty, empty]);
     await slider.press('PageUp');
     await slider.press('PageUp');
     await slider.press('PageUp');
-    await expect.poll(track).toBe('two colours');
+    await expect.poll(track).toEqual([filled, empty]);
     await slider.press('End');
-    await expect.poll(track).toBe('one colour');
+    await expect.poll(track).toEqual([filled, filled]);
   });
 
   test('power-on: under reduced motion the box is simply there', async ({ page }) => {

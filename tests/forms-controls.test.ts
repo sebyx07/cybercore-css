@@ -64,6 +64,15 @@ describe('an input group', () => {
         '--input-accent'
       ]
     ).toBe(MAGENTA);
+    for (const [state, hue] of [
+      ['success', 'green'],
+      ['warning', 'yellow'],
+    ]) {
+      const controls = ['input', 'textarea', 'select'].map((name) => `.cyber-${name}--${state}`);
+      expect(group(`:has(${controls.join(', ')})`)['--input-accent'], state).toBe(
+        `var(--cyber-${hue}-500)`
+      );
+    }
     expect(group(':has(> [readonly])')['border-inline-start-style']).toBe('dashed');
     expect(group(':has(> :is(input, select, textarea):disabled)')['--input-accent']).toBe(
       'var(--cyber-chrome-600)'
@@ -233,6 +242,11 @@ describe('one-time code', () => {
     const focused = '.cyber-input--code:focus-visible';
     expect(style('inputs', focused)['box-shadow']).toBe('inset 0 -2px var(--input-accent)');
     expect(style('inputs', focused, FORCED)['border-bottom-width']).toBe('4px');
+    // Filled in by the browser: the shadow that covers its colour has to show the focus as well
+    const fill = style('inputs', focused)['background-color'];
+    expect(style('inputs', `${focused}:autofill`)['box-shadow']).toBe(
+      `inset 0 -2px var(--input-accent), inset 0 0 0 100vmax ${fill}`
+    );
   });
 });
 

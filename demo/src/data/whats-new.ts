@@ -103,6 +103,7 @@ export const WHATS_NEW: NewsItem[] = [
       <th><details class="cyber-table__toggle"><summary>relay-11</summary></details></th>
       <td><span class="cyber-badge cyber-badge--magenta">Dropped</span></td>
     </tr>
+    <tr class="cyber-table__detail"><td colspan="3">No answer since 01:52.</td></tr>
   </tbody>
 </table>`,
     },

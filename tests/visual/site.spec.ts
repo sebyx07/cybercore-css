@@ -31,6 +31,35 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('a form in an example sends nothing and stays on the page', async ({ page }) => {
+  await page.goto('./components/chat/');
+  const channel = page.locator('#channel .site-example__preview');
+  await channel.getByLabel('Message', { exact: true }).fill('secret');
+  const left = page.waitForRequest((request) => request.isNavigationRequest(), { timeout: 1500 });
+  await channel.getByRole('button', { name: 'Send' }).click({ noWaitAfter: true });
+  await expect(left).rejects.toThrow('Timeout');
+  expect(page.url()).not.toContain('secret');
+
+  // The example with a script of its own still gets the message
+  const own = page.locator('#send .site-example__preview');
+  await own.getByLabel('Message to the operator').fill('In position');
+  await own.getByRole('button', { name: 'Send' }).click();
+  await expect(own.getByRole('log')).toContainText('In position');
+});
+
+test('a gauge keeps a size when the text is four times as large on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 64, fixed: 64 } });
+  await page.goto('./components/gauge/');
+  const dials = page.locator('.site-example__preview .cyber-gauge:not(.cyber-gauge--sm)');
+  await expect(dials.first()).toBeAttached();
+  const widths = await dials.evaluateAll((all) =>
+    all.map((dial) => dial.getBoundingClientRect().width)
+  );
+  expect(Math.min(...widths)).toBeGreaterThanOrEqual(160);
+});
+
 // "Good" ends at a layout shift of 0.1. Each page was above it: the footer stood in the place of a
 // page whose code had not arrived yet, and the pictures of the templates had no height at first.
 for (const [route, chunk, title] of [

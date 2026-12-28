@@ -96,6 +96,27 @@ export function readTarball(gzipped: Buffer): Map<string, Buffer> {
   return files;
 }
 
+/** The files of a version on npm, or undefined while npm does not have it. */
+export async function published(
+  name: string,
+  version: string,
+  request: Get
+): Promise<Map<string, Buffer> | undefined> {
+  const url = `https://registry.npmjs.org/${name}/${version}`;
+  const { status, body } = await request(url);
+  if (status === 404) return undefined;
+  if (status !== 200) throw new NoAnswer(`${url} answered ${status}`);
+  const { dist } = JSON.parse(body.toString('utf8')) as {
+    dist: { tarball: string; integrity: string };
+  };
+  const tarball = await request(dist.tarball);
+  if (tarball.status !== 200) throw new NoAnswer(`${dist.tarball} answered ${tarball.status}`);
+  if (`sha512-${hash('sha512', tarball.body)}` !== dist.integrity) {
+    throw new Error(`the tarball of ${version} is not what its integrity says`);
+  }
+  return readTarball(tarball.body);
+}
+
 export const sitemapUrls = (xml: string) =>
   [...xml.matchAll(/<loc>\s*(.*?)\s*<\/loc>/g)].map((match) =>
     (match[1] ?? '').replaceAll('&amp;', '&')
@@ -123,7 +144,8 @@ interface Listing {
   files: { name?: string; path?: string; hash?: string; integrity?: string }[];
 }
 
-export async function check(project: Project, request: Get): Promise<Row[]> {
+/** `released`: the version of this checkout has to be in production, and may be on its way. */
+export async function check(project: Project, request: Get, released = false): Promise<Row[]> {
   const { name, version, homepage, repository, cdn } = project;
   const rows: Row[] = [];
   const api = `https://api.github.com/repos/${repository}`;
@@ -148,38 +170,39 @@ export async function check(project: Project, request: Get): Promise<Row[]> {
   };
 
   let latest = '';
+  /** What production has to serve: the version here once npm has it, npm's latest until then. */
+  let release = '';
   let packed = new Map<string, Buffer>();
   const onNpm = await row('npm', async () => {
-    const { version: published, dist } = await json<{
-      version: string;
-      dist: { tarball: string; integrity: string };
-    }>(`https://registry.npmjs.org/${name}/latest`);
-    const tarball = await page(dist.tarball);
-    if (`sha512-${hash('sha512', tarball)}` !== dist.integrity) {
-      throw new Error(`the tarball of ${published} is not what its integrity says`);
+    latest = (await json<{ version: string }>(`https://registry.npmjs.org/${name}/latest`)).version;
+    const order = compareVersions(version, latest);
+    const here = order < 0 ? undefined : await published(name, version, request);
+    if (released && !here) throw new Error(`does not have ${version} yet, latest is ${latest}`);
+    // A prerelease has the dist-tag "next".
+    if (here && order > 0 && !version.includes('-')) {
+      throw new Error(`has ${version}, but latest is ${latest}`);
     }
-    latest = published;
-    packed = readTarball(tarball);
-    return `latest is ${latest}, ${packed.size} files`;
-  });
-
-  await row('GitHub release', async () => {
-    const { tag_name: tag } = await json<{ tag_name: string }>(`${api}/releases/latest`);
-    if (onNpm && tag !== `v${latest}`) throw new Error(`latest is ${tag}, npm has ${latest}`);
-    return `latest is ${tag}`;
+    release = here ? version : latest;
+    packed = here ?? (await published(name, latest, request)) ?? packed;
+    return `latest is ${latest}, ${release} has ${packed.size} files`;
   });
 
   if (onNpm) {
     await row('package.json', () => {
       const order = compareVersions(version, latest);
       if (order < 0) throw new Error(`${version} here is older than ${latest} on npm: pull main`);
-      return Promise.resolve(order > 0 ? `${version}, not released yet` : version);
+      return Promise.resolve(release === version ? version : `${version}, not released yet`);
+    });
+
+    await row('GitHub release', async () => {
+      const url = `${api}/releases/tags/v${release}`;
+      return (await json<{ tag_name: string }>(url)).tag_name;
     });
 
     // Each CDN lists the hash of every file it serves.
     const listings = {
-      jsDelivr: `https://data.jsdelivr.com/v1/packages/npm/${name}@${latest}?structure=flat`,
-      unpkg: `https://unpkg.com/${name}@${latest}/?meta`,
+      jsDelivr: `https://data.jsdelivr.com/v1/packages/npm/${name}@${release}?structure=flat`,
+      unpkg: `https://unpkg.com/${name}@${release}/?meta`,
     };
     for (const [title, url] of Object.entries(listings)) {
       await row(title, async () => {
@@ -194,19 +217,18 @@ export async function check(project: Project, request: Get): Promise<Row[]> {
           .filter(([path, bytes]) => served.get(path) !== hash('sha256', bytes))
           .map(([path]) => path);
         if (different.length > 0) throw new Error(`not as in the npm tarball: ${some(different)}`);
-        return `${packed.size} files of ${latest}, all as in the npm tarball`;
+        return `${packed.size} files of ${release}, all as in the npm tarball`;
       });
     }
 
     await row('CDN snippet', async () => {
-      const order = compareVersions(cdn.version, latest);
-      if (order > 0) return `${cdn.version}, not released yet`;
-      if (order < 0) {
+      if (cdn.version !== release) {
+        if (cdn.version === version) return `${version}, not released yet`;
         throw new Error(
-          `demo/src/data/cdn.json has ${cdn.version}, npm ${latest}: node demo/scripts/sync-cdn.mjs`
+          `demo/src/data/cdn.json has ${cdn.version}, not ${release}: node demo/scripts/sync-cdn.mjs`
         );
       }
-      const path = `${name}@${latest}/${cdn.file}`;
+      const path = `${name}@${release}/${cdn.file}`;
       for (const host of ['https://cdn.jsdelivr.net/npm', 'https://unpkg.com']) {
         const bytes = await page(`${host}/${path}`);
         if (`sha384-${hash('sha384', bytes)}` !== cdn.integrity) {
@@ -233,7 +255,7 @@ export async function check(project: Project, request: Get): Promise<Row[]> {
         if (sha === object.sha) return `${head}, the newest commit of main`;
         const why = running
           ? 'A deployment is running: try again'
-          : onNpm && compareVersions(version, latest) > 0
+          : onNpm && release !== version
             ? `The site waits until npm has ${version}`
             : 'A deployment takes some minutes. After that, read the last run of deploy.yml';
         throw new Error(`serves ${sha.slice(0, 7)}, main is at ${head}. ${why}`);
@@ -243,6 +265,19 @@ export async function check(project: Project, request: Get): Promise<Row[]> {
     throw new Error('no deployment of the site succeeded');
   });
 
+  await row('llms.txt', async () => {
+    const text = (await page(`${homepage}/llms.txt`)).toString('utf8');
+    if (!text.startsWith('# ')) throw new Error('is not the Markdown it should be');
+    const named = [...text.matchAll(/([\w-]+)@(\d+\.\d+\.\d+[\w.-]*)/g)]
+      .filter((match) => match[1] === name)
+      .map((match) => match[2] ?? '');
+    const other = named.filter((found) => onNpm && found !== release);
+    if (other.length > 0) throw new Error(`names ${some([...new Set(other)])}, not ${release}`);
+    return `${Math.round(text.length / 1024)} KB${named.length > 0 ? `, names ${named[0]}` : ''}`;
+  });
+
+  // Every page of the site: while a release is on its way, once, at the end.
+  if (released && rows.some(({ state }) => state !== 'ok')) return rows;
   await row('site pages', async () => {
     const urls = sitemapUrls((await page(`${homepage}/sitemap.xml`)).toString('utf8'));
     if (urls.length === 0) throw new Error('sitemap.xml lists no page');
@@ -253,24 +288,21 @@ export async function check(project: Project, request: Get): Promise<Row[]> {
       (match) => new URL(match[1] ?? '', homepage).href
     );
     if (assets.length === 0) throw new Error('the home page loads no script and no stylesheet');
+    const silent: string[] = [];
     const answers = await each([...urls, ...assets], 8, async (url) => {
-      const { status, redirected } = await request(url);
-      return status !== 200 ? `${url} answers ${status}` : redirected ? `${url} redirects` : '';
+      try {
+        const { status, redirected } = await request(url);
+        return status !== 200 ? `${url} answers ${status}` : redirected ? `${url} redirects` : '';
+      } catch (error) {
+        if (!(error instanceof NoAnswer)) throw error;
+        silent.push(error.message);
+        return '';
+      }
     });
     const broken = answers.filter(Boolean);
     if (broken.length > 0) throw new Error(some(broken));
+    if (silent.length > 0) throw new NoAnswer(some(silent));
     return `${urls.length} pages of the sitemap and ${assets.length} assets answer`;
-  });
-
-  await row('llms.txt', async () => {
-    const text = (await page(`${homepage}/llms.txt`)).toString('utf8');
-    if (!text.startsWith('# ')) throw new Error('is not the Markdown it should be');
-    const named = [...text.matchAll(/([\w-]+)@(\d+\.\d+\.\d+[\w.-]*)/g)]
-      .filter((match) => match[1] === name)
-      .map((match) => match[2] ?? '');
-    const other = named.filter((found) => onNpm && found !== latest);
-    if (other.length > 0) throw new Error(`names ${some([...new Set(other)])}, npm has ${latest}`);
-    return `${Math.round(text.length / 1024)} KB${named.length > 0 ? `, names ${latest}` : ''}`;
   });
 
   return rows;
@@ -315,10 +347,11 @@ export function readProject(root: string): Project {
 if (import.meta.main) {
   const project = readProject(resolve(import.meta.dirname, '..'));
   // bin/live checks the arguments: nothing, or --wait and a number.
+  const released = process.argv[2] === '--wait';
   const until = Date.now() + Number(process.argv[3] ?? 0) * 60_000;
   console.log(`${project.name}, in production\n`);
   for (;;) {
-    const { text, code } = report(await check(project, get));
+    const { text, code } = report(await check(project, get, released));
     console.log(text);
     process.exitCode = code;
     if (code === 0 || Date.now() >= until) {

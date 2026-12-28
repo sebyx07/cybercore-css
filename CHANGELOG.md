@@ -44,7 +44,7 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 ### Changed
 
 - **Closed dropdown menus are `display: none`.** Before, they were only invisible. If CSS of your own opens a menu, for example on hover, it now has to set `display: block` as well. `cyber-dropdown--open`, `<details>` and `cyber-dropdown--css-only` need no change.
-- The default stylesheet is larger, because the new components are in it: 37.4 KB gzipped, 29.9 KB before. If a class of your own is called `cyber-calendar`, `cyber-chat`, `cyber-gauge` or `cyber-tree`, rename it: the framework styles these names now.
+- The default stylesheet is larger, because the new components are in it: 37.7 KB gzipped, 29.9 KB before. If a class of your own is called `cyber-calendar`, `cyber-chat`, `cyber-gauge` or `cyber-tree`, rename it: the framework styles these names now.
 - The page follows the text size set in the browser instead of fixing it at 16px. Nothing changes at the default setting.
 - Skeletons are lighter. Their fill was the colour of a card, so without the sweep they could not be seen on one.
 - Plain lines of a diff in `cyber-code` line up with the added and removed ones.
@@ -73,7 +73,8 @@ Releases are cut by merging a `package.json` version bump: see [RELEASE.md](RELE
 - A heading inside an accordion's `<summary>` was drawn at full heading size.
 - Right-to-left pages: commands in a terminal were reordered (`rm -rf /` read `/ rm -rf`), the indeterminate progress bar was out of sight half of the time, and the bar of a highlighted table row and the tint and arrow of the chosen command were on the wrong side.
 - Forced colours: the menu button of the navigation was an empty box and the current link unmarked, dot and bar spinners were missing, sort arrows were squares, and selected table rows, active cards, focused and invalid fields looked like the others. Glitch and noise are off there.
-- Items that span 2 or 3 columns no longer add a sliver of a column on narrow screens.
+- Items that span 2 or 3 columns no longer add a sliver of a column on narrow screens, nor does one that spans 3 in `cyber-grid--2`.
+- Tab panels no longer fade in under reduced motion on pages that set `--duration-normal` themselves.
 - `<pre><code>` with several lines is one box, and `cyber-code` without `cyber-code__line` no longer touches its frame.
 - Firefox drew a stray line on some highlighted code lines and pressed toolbar buttons.
 - A skip link that is also a button looks like one when focused.

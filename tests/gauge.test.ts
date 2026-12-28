@@ -66,9 +66,9 @@ describe('cyber-gauge', () => {
 
   it('has no zones until the page sets where they begin', () => {
     const own = declarations('.cyber-gauge');
-    for (const zone of ['warning', 'danger']) {
-      expect(own[`--gauge-${zone}-at`]).toContain(`var(--gauge-${zone}, 101)`);
-    }
+    // The danger zone begins where the warning ends, so on its own it takes the place of both
+    expect(own['--gauge-warning-at']).toContain('var(--gauge-warning, var(--gauge-danger, 101))');
+    expect(own['--gauge-danger-at']).toContain('var(--gauge-danger, 101)');
   });
 
   it('is never wider than the screen, however large the text is', () => {
@@ -76,7 +76,10 @@ describe('cyber-gauge', () => {
       ['.cyber-gauge', '11rem'],
       ['.cyber-gauge--lg', '16rem'],
     ] as const) {
-      expect(declarations(selector)['--gauge-size'], selector).toBe(`min(${size}, 100vw - 5rem)`);
+      // Half the screen at least: 5rem can be all of it
+      expect(declarations(selector)['--gauge-size'], selector).toBe(
+        `min(${size}, max(50vw, 100vw - 5rem))`
+      );
     }
   });
 

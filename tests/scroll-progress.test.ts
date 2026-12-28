@@ -92,6 +92,8 @@ describe('cyber-to-top', () => {
     expect(declarations('.cyber-to-top', SUPPORTED).animation).toContain('cyber-to-top-in');
     // The ring is lit unless something says how far
     expect(css).toMatch(/@property --to-top-done \{[^}]*initial-value: 100%/);
+    // and where @property is not known, which leaves the variable unset
+    expect(declarations('.cyber-to-top::before').background).toContain('var(--to-top-done, 100%)');
   });
 
   it('is fully there at the end of a page that is barely longer than the window', () => {

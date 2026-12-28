@@ -11,6 +11,7 @@ import {
   readlinkSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,6 +22,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Refusal, run as scaffold } from '../scripts/new-module.ts';
 
 const SCRIPT = join(__dirname, '../scripts/new-module.ts');
+const BUN = spawnSync('bun', ['-p', 'process.execPath'], { encoding: 'utf8' }).stdout.trim();
 const FILES = [
   'src/scss/abstracts/_manifest.scss',
   'src/scss/cybercore.scss',
@@ -179,6 +181,30 @@ describe('bin/new', () => {
     expect(readlinkSync(link)).toBe('missing/zero-day.test.ts');
     expect(all() === before).toBe(true);
   });
+
+  it.each(['tests/zero-day.test.ts', 'src/scss/cybercore.scss'])(
+    'does not overwrite what somebody saves meanwhile (%s)',
+    (file) => {
+      const { root, read, all } = checkout();
+      // It formats between reading and writing: that is when they save.
+      const tools = join(root, 'tools');
+      mkdirSync(tools);
+      const bun = `#!/bin/sh\necho '// mine' >> '${join(root, file)}'\nexec '${BUN}' "$@"\n`;
+      writeFileSync(join(tools, 'bun'), bun, { mode: 0o755 });
+      const before = all();
+      const { status, stderr } = spawnSync('node', [SCRIPT, 'component', 'zero-day'], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${tools}:${process.env['PATH']}` },
+      });
+      expect(stderr).toContain(file);
+      expect(stderr).toContain('nothing was changed');
+      expect(status).toBe(1);
+      expect(read(file)).toMatch(/\/\/ mine\n$/);
+      expect(all().replaceAll('// mine\n', '')).toBe(before);
+      expect(existsSync(join(root, 'src/scss/components/_zero-day.scss'))).toBe(false);
+    }
+  );
 
   it('keeps a --sass-only module out of the bundle', () => {
     const { run, compile, read } = checkout();

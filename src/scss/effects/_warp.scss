@@ -74,8 +74,9 @@ $warp-slices: (
     pointer-events: none;
   }
 
-  // What shows where no picture is
-  :root.cyber-warp::view-transition {
+  // What shows where a picture of the page leaves a gap. On its group, which is not
+  // there when the page has no picture: it is in use then, and stays in sight.
+  :root.cyber-warp::view-transition-group(root) {
     background: var(--color-bg-inset);
   }
 

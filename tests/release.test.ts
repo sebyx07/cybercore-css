@@ -1,14 +1,24 @@
 // bin/release (scripts/release.ts) and the check of the CDN snippet (scripts/check-cdn.ts), in a
 // small repository made here. No request leaves the machine.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { checkSnippet, integrityOf, isPublished, SNIPPET } from '../scripts/check-cdn';
-import { type Get, NoAnswer } from '../scripts/live';
+import { checkSnippet, integrityOf, SNIPPET } from '../scripts/check-cdn';
+import { type Get, NoAnswer, published } from '../scripts/live';
 import {
   countEntries,
   prepare,
@@ -47,10 +57,26 @@ const CHANGELOG = `# Changelog
 [1.0.0]: https://github.com/me/pkg/releases/tag/v1.0.0
 `;
 
-const NPM = (...published: string[]): Get => {
+/** npm with these versions, each with the same dist/a.js. */
+const PUBLISHED = 'as published\n';
+const NPM = (...versions: string[]): Get => {
+  const header = Buffer.alloc(512);
+  header.write('package/dist/a.js', 0);
+  header.write(`${PUBLISHED.length.toString(8).padStart(11, '0')}\0`, 124);
+  header.write('0', 156);
+  const body = Buffer.alloc(512 + 1024);
+  body.write(PUBLISHED);
+  const tarball = gzipSync(Buffer.concat([header, body]));
+  const integrity = `sha512-${createHash('sha512').update(tarball).digest('base64')}`;
+  const manifest = JSON.stringify({ dist: { tarball: 'https://npm.example/a.tgz', integrity } });
   return (url) => {
-    const status = published.some((version) => url.endsWith(`/pkg/${version}`)) ? 200 : 404;
-    return Promise.resolve({ status, redirected: false, body: Buffer.from('') });
+    const known = versions.some((version) => url.endsWith(`/pkg/${version}`));
+    const answer = url.endsWith('.tgz') ? tarball : Buffer.from(known ? manifest : '');
+    return Promise.resolve({
+      status: answer.length > 0 ? 200 : 404,
+      redirected: false,
+      body: answer,
+    });
   };
 };
 const UNREACHABLE: Get = (url) => Promise.reject(new NoAnswer(`${url}: timed out`));
@@ -183,7 +209,7 @@ describe('a prepared release', () => {
     );
     expect(said).toContain('git switch -c release/1.1.0');
     expect(said).toContain(`git add CHANGELOG.md README.md ${SNIPPET} package.json\n`);
-    expect(await checkSnippet(root, UNREACHABLE)).toContain('is the 1.1.0 it names');
+    expect(await checkSnippet(root, NPM('1.0.0'))).toContain('is the 1.1.0 it names');
   });
 
   it('is only told about in a dry run', async () => {
@@ -209,18 +235,22 @@ describe('a prepared release', () => {
     const said = await run(root, '1.1.0');
     expect(said).toContain(`git add ${SNIPPET}\n`);
     expect(said).toContain('git switch -c fix/release-1.1.0');
-    expect(await checkSnippet(root, UNREACHABLE)).toContain('is the 1.1.0 it names');
+    expect(await checkSnippet(root, NPM('1.0.0'))).toContain('is the 1.1.0 it names');
   });
 });
 
 describe('a release is refused, and nothing is written,', () => {
-  it.each(['1.1', 'v1.1.0', '01.1.0', '1.1.0+build', 'minor', ''])(
-    'when the version is "%s"',
-    async (version) => {
-      const root = repository();
-      await refuses(root, run(root, version), 'is not a semantic version');
-    }
-  );
+  it.each(
+    ['1.1', 'v1.1.0', '01.1.0', '1.1.0+build', 'minor', ''].concat([
+      '1.1.0-',
+      '1.1.0-rc..1',
+      '1.1.0-rc.',
+      '1.1.0-rc.01',
+    ])
+  )('when the version is "%s"', async (version) => {
+    const root = repository();
+    await refuses(root, run(root, version), 'is not a semantic version');
+  });
 
   it('when the version is older, or on npm', async () => {
     const root = repository();
@@ -236,6 +266,27 @@ describe('a release is refused, and nothing is written,', () => {
     writeFileSync(join(root, 'new.txt'), '');
     await refuses(root, run(root, '1.1.0'), 'Not committed: src.txt, new.txt');
   });
+
+  it('when something is staged that the build would not see', async () => {
+    const root = repository();
+    writeFileSync(join(root, 'src.txt'), 'staged\n');
+    git(root, 'add', 'src.txt');
+    writeFileSync(join(root, 'src.txt'), 'source\n');
+    await refuses(root, run(root, '1.1.0'), 'Not committed: src.txt');
+  });
+
+  it.each(['CHANGELOG.md', SNIPPET])('when %s cannot be written', async (file) => {
+    const root = repository();
+    chmodSync(join(root, file), 0o444);
+    await refuses(root, run(root, '1.1.0'), /every file is as it was[^]*EACCES/);
+  });
+
+  it.each(['1.1.0-rc.1', '1.1.0-0', '1.1.0-alpha-2.10', '1.1.0-0a'])(
+    'but not for a prerelease such as %s',
+    async (version) => {
+      expect(await run(repository(), version, { dryRun: true })).toContain(`-> ${version}`);
+    }
+  );
 
   it('when a file that names the version no longer does', async () => {
     const root = repository();
@@ -267,18 +318,32 @@ describe('a release is refused, and nothing is written,', () => {
 });
 
 describe('the check of the CDN snippet', () => {
-  it('passes when the file changed after its version was published', async () => {
+  /** The repository with this hash in the snippet, and a dist/ newer than 1.0.0. */
+  function pinned(content: string) {
     const root = repository();
+    const snippet = read(root, SNIPPET).replace('sha384-old', integrityOf(Buffer.from(content)));
+    writeFileSync(join(root, SNIPPET), snippet);
     mkdirSync(join(root, 'dist'));
     writeFileSync(join(root, 'dist/a.js'), 'newer');
-    expect(await checkSnippet(root, NPM('1.0.0'))).toContain('is on npm');
-    await expect(checkSnippet(root, NPM())).rejects.toThrow('hash of another dist/a.js');
-    await expect(checkSnippet(root, UNREACHABLE)).rejects.toThrow(NoAnswer);
+    return root;
+  }
+
+  it('compares with the published file once there is one, whatever dist/ has', async () => {
+    expect(await checkSnippet(pinned(PUBLISHED), NPM('1.0.0'))).toContain('as npm serves it');
+    for (const hash of ['newer', 'neither']) {
+      await expect(checkSnippet(pinned(hash), NPM('1.0.0'))).rejects.toThrow('sync-cdn.mjs');
+    }
+  });
+
+  it('compares with dist/ until then, and passes nothing when npm does not answer', async () => {
+    expect(await checkSnippet(pinned('newer'), NPM())).toContain('is the 1.0.0 it names');
+    await expect(checkSnippet(pinned(PUBLISHED), NPM())).rejects.toThrow('hash of another');
+    await expect(checkSnippet(pinned('newer'), UNREACHABLE)).rejects.toThrow(NoAnswer);
   });
 
   it('fails without a build, and when package.json has another version', async () => {
     const root = repository();
-    await expect(checkSnippet(root, NPM('1.0.0'))).rejects.toThrow('build it first');
+    await expect(checkSnippet(root, NPM())).rejects.toThrow('build it first');
     const manifest = read(root, 'package.json').replace('"1.0.0"', '"1.1.0"');
     writeFileSync(join(root, 'package.json'), manifest);
     await expect(checkSnippet(root, NPM('1.0.0'))).rejects.toThrow('has 1.0.0, package.json 1.1.0');
@@ -287,9 +352,11 @@ describe('the check of the CDN snippet', () => {
   it('knows no more than npm says', async () => {
     const answer = (status: number) => () =>
       Promise.resolve({ status, redirected: false, body: Buffer.from('') });
-    expect(await isPublished('pkg', '1.0.0', answer(200))).toBe(true);
-    expect(await isPublished('pkg', '1.0.0', answer(404))).toBe(false);
-    await expect(isPublished('pkg', '1.0.0', answer(403))).rejects.toThrow(NoAnswer);
+    expect((await published('pkg', '1.0.0', NPM('1.0.0')))?.get('dist/a.js')?.toString()).toBe(
+      PUBLISHED
+    );
+    expect(await published('pkg', '1.0.0', answer(404))).toBeUndefined();
+    await expect(published('pkg', '1.0.0', answer(403))).rejects.toThrow(NoAnswer);
   });
 });
 

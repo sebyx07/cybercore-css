@@ -50,6 +50,11 @@ $toast-duration: var(--toast-duration, 5s);
       pointer-events: auto;
     }
 
+    // Closed, where `display` above would keep it on the screen
+    &[popover]:not(:popover-open) {
+      display: none;
+    }
+
     &--top {
       inset-block: var(--space-sm) auto;
     }

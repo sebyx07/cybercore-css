@@ -878,7 +878,7 @@ const tables: ModuleDoc = {
   slug: 'tables',
   name: 'Tables',
   summary:
-    'Data tables that sort, scroll with the header and the first column in place, select and open rows, and turn into blocks on a phone.',
+    'Data tables that mark the sorted column, scroll with the header and the first column in place, select and open rows, and turn into blocks on a phone.',
   behaviour: 'no-js',
   thumbnail: `<table class="cyber-table cyber-table--striped">
   <thead><tr><th>Runner</th><th>Node</th></tr></thead>
@@ -931,7 +931,7 @@ const tables: ModuleDoc = {
       id: 'sortable',
       title: 'Sortable columns',
       description:
-        'Put a button in the header and set `aria-sort` on the `<th>`. The arrow follows the attribute.',
+        'Put a button in the header and set `aria-sort` on the `<th>`. The arrow follows the attribute. Sorting the rows and changing `aria-sort` is up to your script.',
       html: `<table class="cyber-table cyber-table--compact cyber-table--bordered">
   <caption class="cyber-sr-only">Nodes by load</caption>
   <thead>
@@ -1000,7 +1000,7 @@ ${LOAD.map(
       id: 'stacked',
       title: 'A block per row where it is narrow',
       description:
-        'In a wrapper narrower than 36rem, as here, `cyber-table--stacked` sets every row as a block and puts the `data-label` of a cell beside its value. Wider, it is a table like the others. The roles keep it a table for screen readers: some browsers go by the layout.',
+        'In a wrapper narrower than 36rem, as here, `cyber-table--stacked` sets every row as a block and puts the `data-label` of a cell beside its value. Only column headers with a button, a link or a form control in them stay in sight, the others are there for screen readers. Wider, it is a table like the others. The roles keep it a table for screen readers: some browsers go by the layout.',
       html: `<div class="cyber-table-wrapper" style="max-width: 24rem">
   <table class="cyber-table cyber-table--stacked" role="table">
     <caption>Last sweep 02:14</caption>

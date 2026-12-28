@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   check,
   compareVersions,
+  type Get,
   NoAnswer,
   type Project,
   readProject,
@@ -49,7 +50,8 @@ const status = (deployment: number, state: string) => ({
   [`${API}/deployments/${deployment}/statuses?per_page=1`]: [{ state }],
 });
 
-function production() {
+/** What the world answers when `version` is out; npm's latest is another one after a prerelease. */
+function production(version = '1.2.0', latest = version) {
   const tarball = archive(entry('package/dist/a.css', CSS), entry('package/README.md', '# pkg'));
   const files = { 'dist/a.css': CSS, 'README.md': '# pkg' };
   const hashes = Object.entries(files).map(([path, text]) => ({
@@ -57,23 +59,23 @@ function production() {
     hash: digest('sha256', text),
   }));
   const world: Record<string, unknown> = {
-    'https://registry.npmjs.org/pkg/latest': {
-      version: '1.2.0',
+    'https://registry.npmjs.org/pkg/latest': { version: latest },
+    [`https://registry.npmjs.org/pkg/${version}`]: {
       dist: {
         tarball: 'https://registry.npmjs.org/pkg.tgz',
         integrity: `sha512-${digest('sha512', tarball)}`,
       },
     },
     'https://registry.npmjs.org/pkg.tgz': tarball,
-    [`${API}/releases/latest`]: { tag_name: 'v1.2.0' },
-    'https://data.jsdelivr.com/v1/packages/npm/pkg@1.2.0?structure=flat': {
+    [`${API}/releases/tags/v${version}`]: { tag_name: `v${version}` },
+    [`https://data.jsdelivr.com/v1/packages/npm/pkg@${version}?structure=flat`]: {
       files: hashes.map(({ path, hash }) => ({ name: `/${path}`, hash })),
     },
-    'https://unpkg.com/pkg@1.2.0/?meta': {
+    [`https://unpkg.com/pkg@${version}/?meta`]: {
       files: hashes.map(({ path, hash }) => ({ path: `/${path}`, integrity: `sha256-${hash}` })),
     },
-    'https://cdn.jsdelivr.net/npm/pkg@1.2.0/dist/a.css': CSS,
-    'https://unpkg.com/pkg@1.2.0/dist/a.css': CSS,
+    [`https://cdn.jsdelivr.net/npm/pkg@${version}/dist/a.css`]: CSS,
+    [`https://unpkg.com/pkg@${version}/dist/a.css`]: CSS,
     [DEPLOYMENTS]: [
       { id: 2, sha: 'abcdef0123' },
       { id: 1, sha: '9876543210' },
@@ -85,7 +87,7 @@ function production() {
     [`${SITE}/`]: '<script src="/pkg/assets/a.js"></script>',
     [`${SITE}/a/`]: '<p>a</p>',
     [`${SITE}/assets/a.js`]: '1',
-    [`${SITE}/llms.txt`]: '# pkg\n\nhttps://unpkg.com/pkg@1.2.0/dist/a.css and other@9.9.9',
+    [`${SITE}/llms.txt`]: `# pkg\n\nhttps://unpkg.com/pkg@${version}/dist/a.css and other@9.9.9`,
   };
   return world;
 }
@@ -93,10 +95,19 @@ function production() {
 const DOWN = Symbol('no answer');
 const REDIRECT = Symbol('redirect');
 
-/** Checks the production that `change` made of a right one; missing pages answer 404. */
-async function live(change: Record<string, unknown> = {}, project: Partial<Project> = {}) {
+/**
+ * Checks the production that `change` made of a right one; missing pages answer 404. `released`: as
+ * `bin/live --wait` does.
+ */
+async function live(
+  change: Record<string, unknown> = {},
+  project: Partial<Project> = {},
+  released = false
+) {
   const world = { ...production(), ...change };
-  const rows = await check({ ...PROJECT, ...project }, (url) => {
+  const asked: string[] = [];
+  const request: Get = (url) => {
+    asked.push(url);
     const body = world[url];
     if (body === DOWN) return Promise.reject(new NoAnswer(`${url}: timed out`));
     const redirected = body === REDIRECT;
@@ -106,10 +117,13 @@ async function live(change: Record<string, unknown> = {}, project: Partial<Proje
       redirected,
       body: Buffer.from(redirected ? 'moved' : (text ?? 'not found')),
     });
-  });
+  };
+  const rows = await check({ ...PROJECT, ...project }, request, released);
   const bad = rows.filter(({ state }) => state !== 'ok');
-  return { rows, bad: bad.map(({ state, name }) => `${name}: ${state}`), ...report(rows) };
+  return { rows, asked, bad: bad.map(({ state, name }) => `${name}: ${state}`), ...report(rows) };
 }
+
+const at = (version: string): Partial<Project> => ({ version, cdn: { ...PROJECT.cdn, version } });
 
 describe('a production that is right', () => {
   it('passes every check', async () => {
@@ -120,10 +134,53 @@ describe('a production that is right', () => {
   });
 
   it('may be behind package.json, until the release, but not ahead of it', async () => {
-    const next = await live({}, { version: '1.3.0', cdn: { ...PROJECT.cdn, version: '1.3.0' } });
+    const next = await live({}, at('1.3.0'));
     expect(next.text.match(/1\.3\.0, not released yet/g)).toHaveLength(2);
     expect(next.code).toBe(0);
     expect((await live({}, { version: '1.1.9' })).bad).toEqual(['package.json: wrong']);
+  });
+});
+
+describe('a release on its way', () => {
+  it('is not there while npm serves the version before it', async () => {
+    const { bad, code, text } = await live({}, at('1.3.0'), true);
+    expect(bad).toEqual(['npm: wrong']);
+    expect(text).toContain('does not have 1.3.0 yet, latest is 1.2.0');
+    expect(code).toBe(1);
+  });
+
+  it('is there when every surface has it', async () => {
+    const { bad, rows, code } = await live(production('1.3.0'), at('1.3.0'), true);
+    expect(bad).toEqual([]);
+    expect(rows).toHaveLength(9);
+    expect(code).toBe(0);
+  });
+
+  const unpkg = 'https://unpkg.com/pkg@1.3.0/dist/a.css';
+  it.each<[string, Record<string, unknown>]>([
+    ['npm', { 'https://registry.npmjs.org/pkg/latest': { version: '1.2.0' } }],
+    ['GitHub release', { [`${API}/releases/tags/v1.3.0`]: undefined }],
+    [
+      'jsDelivr',
+      { 'https://data.jsdelivr.com/v1/packages/npm/pkg@1.3.0?structure=flat': undefined },
+    ],
+    ['unpkg', { 'https://unpkg.com/pkg@1.3.0/?meta': undefined }],
+    ['CDN snippet', { [unpkg]: undefined }],
+    ['site build', { [MAIN]: { object: { sha: '1234567890' } } }],
+    ['llms.txt', { [`${SITE}/llms.txt`]: '# pkg@1.2.0' }],
+  ])('is not there while %s is behind, and the site is not swept yet', async (row, behind) => {
+    const change = { ...production('1.3.0'), ...behind };
+    const { bad, asked, code } = await live(change, at('1.3.0'), true);
+    expect(bad).toEqual([`${row}: wrong`]);
+    expect(code).toBe(1);
+    expect(asked).not.toContain(`${SITE}/a/`);
+    expect((await live(change, at('1.3.0'))).asked).toContain(`${SITE}/a/`);
+  });
+
+  it('is right when it is a prerelease, which npm does not call latest', async () => {
+    const { bad, text } = await live(production('1.3.0-rc.1', '1.2.0'), at('1.3.0-rc.1'));
+    expect(bad, text).toEqual([]);
+    expect(text).not.toContain('not released yet');
   });
 });
 
@@ -132,10 +189,10 @@ describe('a production that is wrong', () => {
   it.each<[string, Record<string, unknown>, Partial<Project>, string, string]>([
     [
       'no GitHub release',
-      { [`${API}/releases/latest`]: { tag_name: 'v1.1.0' } },
+      { [`${API}/releases/tags/v1.2.0`]: undefined },
       {},
       'GitHub release',
-      'latest is v1.1.0, npm has 1.2.0',
+      'releases/tags/v1.2.0 answered 404',
     ],
     [
       'a changed tarball',
@@ -197,7 +254,7 @@ describe('a production that is wrong', () => {
     [
       'a site that waits for a release',
       BEHIND,
-      { version: '1.3.0', cdn: { ...PROJECT.cdn, version: '1.3.0' } },
+      at('1.3.0'),
       'site build',
       'main is at 1234567. The site waits until npm has 1.3.0',
     ],
@@ -230,7 +287,7 @@ describe('a production that is wrong', () => {
       { [`${SITE}/llms.txt`]: '# pkg@1.1.0' },
       {},
       'llms.txt',
-      'names 1.1.0, npm has 1.2.0',
+      'names 1.1.0, not 1.2.0',
     ],
   ])('fails on %s', async (_, change, project, row, message) => {
     const { bad, text, code } = await live(change, project);
@@ -252,11 +309,19 @@ describe('a production that does not answer', () => {
 
   it('does not hide what is wrong', async () => {
     const { bad, code } = await live({
-      [`${API}/releases/latest`]: DOWN,
+      [`${API}/releases/tags/v1.2.0`]: DOWN,
       [`${SITE}/llms.txt`]: undefined,
     });
     expect(bad).toEqual(['GitHub release: unknown', 'llms.txt: wrong']);
     expect(code).toBe(1);
+  });
+
+  it('does not hide a missing page behind one that did not answer', async () => {
+    const down = { [`${SITE}/assets/a.js`]: DOWN };
+    expect((await live(down)).bad).toEqual(['site pages: unknown']);
+    const { bad, text } = await live({ ...down, [`${SITE}/a/`]: undefined });
+    expect(bad).toEqual(['site pages: wrong']);
+    expect(text).toContain(`${SITE}/a/ answers 404`);
   });
 });
 
