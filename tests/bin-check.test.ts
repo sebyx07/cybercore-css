@@ -58,6 +58,8 @@ interface Options {
   files?: Record<string, string>;
   /** Commits the checkout as origin/main, then runs this shell in it. */
   since?: string;
+  /** More environment variables. */
+  env?: Record<string, string>;
   /** Changes bin/check itself, to see what the runner makes of a broken step table. */
   edit?: (source: string) => string;
 }
@@ -145,6 +147,7 @@ esac${step('bun')}`
     FAIL: options.fail ?? '',
     ROOT_DIR: root,
     ...(options.jobs ? { BIN_CHECK_JOBS: options.jobs } : {}),
+    ...options.env,
   };
   const calls = () =>
     existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : [];
@@ -263,6 +266,22 @@ esac`;
     const orphan = readFileSync(join(root, 'pid'), 'utf8').trim();
     const { stdout: stat } = spawnSync('ps', ['-o', 'stat=', '-p', orphan], { encoding: 'utf8' });
     expect(stat.replace(/^Z.*/, '').trim()).toBe('');
+  });
+
+  it('counts every step once when a read runs out of time in the middle of a line', () => {
+    // What it has read by then is lost to the next one. It takes a step that ends just as the second
+    // does; here it happens to the first line that arrives.
+    const read = `() {
+  case " $* " in *' -t '*)
+    if [ -z "\${cut:-}" ] && builtin read -r -n 1 -t 5; then cut=1; return 142; fi ;;
+  esac
+  builtin read "$@"
+}`;
+    const { status, stdout, stderr } = runGate([], { env: { 'BASH_FUNC_read%%': read } });
+    expect(stderr).toBe('');
+    expect(stdout.match(/^ {2}✔ \S+ \(\d+\.\ds\)$/gm)).toHaveLength(FULL_STEPS.length + 2);
+    expect(stdout).toMatch(/bin\/check full: GREEN in \d+\.\ds/);
+    expect(status).toBe(0);
   });
 
   it('is never green when a step did not run, whatever the reason', () => {
@@ -397,9 +416,11 @@ describe('bin/check, the smaller tiers', () => {
   });
 
   it('files asks for a test about a file that nothing else grades', () => {
-    expect(runGate(['files', 'bin/tool', 'page.html'], { files }).calls).toEqual([
-      'node scripts/related-tests.ts --required bin/tool page.html',
-    ]);
+    const paths = ['bin/tool', 'page.html', 'bunfig.toml', '.prettierrc'];
+    const more = { ...files, 'bunfig.toml': '', '.prettierrc': '' };
+    const { calls, stdout } = runGate(['files', ...paths], { files: more });
+    expect(calls).toEqual([`node scripts/related-tests.ts --required ${paths.join(' ')}`]);
+    expect(stdout).not.toContain('not graded');
   });
 
   it('files is not green when no step reads the file', () => {

@@ -63,6 +63,9 @@ and waits for the owner.
 8. _owner_ **One scale for stacking, and themed text selection.** `cyber-z-*` (1000 to 1070) and `--z-*`
    (50 to 1300) disagree, and no rule reads `--color-selection-bg`. Both fixes restyle pages: for 2.0.
 
-## Open question for the owner
+## Open questions for the owner
 
 - Is the order under "better" right, in particular contributors ahead of new components?
+- Should a light palette ship as a file to opt in to? Dark by design is the rule, and #77 asked for a
+  light theme. The 35 lines of tokens in the answer there make five page templates light without a
+  contrast error; a shipped file would need every component and colour variant checked.

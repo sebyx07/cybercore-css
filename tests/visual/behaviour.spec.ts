@@ -1,4 +1,7 @@
 // What the demo site does, where only a browser can tell. How it looks: pages.spec.ts.
+import { readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
+
 import { expect, test } from '@playwright/test';
 
 import type { Page } from '@playwright/test';
@@ -258,48 +261,61 @@ test('typing in the icon search keeps the focus in the field', async ({ page }) 
   await expect(field).toHaveValue('shield-check');
 });
 
+/**
+ * The theme builder with its clock stopped. What the page puts off does not come then, however long
+ * the test takes, and what it does at once still does.
+ */
+async function openStopped(page: Page) {
+  await page.clock.install();
+  await page.goto('./theme-builder');
+  await expect(page.getByRole('slider', { name: 'Glow intensity' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.clock.pauseAt(Date.now() + 60_000);
+}
+
 test('changing the theme keeps the focus, the scroll position and, on reload, the change', async ({
   page,
 }) => {
-  await page.goto('./theme-builder');
+  await openStopped(page);
   const mono = page.getByLabel('Code and readouts');
   await mono.scrollIntoViewIfNeeded();
   await mono.focus();
   const scrolled = await page.evaluate(() => window.scrollY);
   await mono.selectOption('ibm-plex-mono');
-  await expect(page).toHaveURL(/mono=ibm-plex-mono/, { timeout: 200 });
-  // The address changes first, then React shows the page for it.
-  await page.waitForTimeout(100);
+  await expect(page).toHaveURL(/mono=ibm-plex-mono/);
+  // The address changes first, then React shows the page for it: in a message to itself, sent
+  // before this one, and in one go as long as the clock stands still.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = resolve;
+        port2.postMessage(null);
+      })
+  );
   await expect(mono).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  await page.clock.resume();
   await page.reload();
   await expect(mono).toHaveValue('ibm-plex-mono');
 });
 
 test('a preset is in the address at once, whatever was changed just before', async ({ page }) => {
-  await page.goto('./theme-builder');
+  await openStopped(page);
   const presets = page.getByRole('group', { name: 'Start from a preset' }).getByRole('button');
   const last = presets.last();
-  // Both clicks and the look at the address in one go: a throttle would still be waiting.
-  await expect(last).toBeVisible();
-  const [before, after] = await page.evaluate(async () => {
-    const buttons = [...document.querySelectorAll<HTMLElement>('.site-preset')];
-    const address = async (button?: HTMLElement) => {
-      button?.click();
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      return location.search;
-    };
-    return [await address(buttons.at(-2)), await address(buttons.at(-1))];
-  });
-  expect(before).not.toBe('');
-  expect(after).not.toBe(before);
+  // A throttle would still be waiting, for the second one at the latest.
+  await presets.nth((await presets.count()) - 2).click();
+  await expect(page).toHaveURL(/\?./);
+  const before = page.url();
+  await last.click();
+  await expect(page).not.toHaveURL(before);
   await expect(last).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a slider sends the address few changes and ends on the last one', async ({ page }) => {
-  await page.goto('./theme-builder');
+  await openStopped(page);
   const glow = page.getByRole('slider', { name: 'Glow intensity' });
-  await expect(glow).toBeVisible();
   await page.evaluate(() => {
     const replace = history.replaceState.bind(history);
     history.replaceState = (...change) => {
@@ -308,10 +324,14 @@ test('a slider sends the address few changes and ends on the last one', async ({
     };
   });
   await glow.focus();
-  for (let step = 0; step < 12; step += 1) await page.keyboard.press('ArrowLeft', { delay: 5 });
+  for (let step = 0; step < 12; step += 1) await page.keyboard.press('ArrowLeft');
   const value = await glow.inputValue();
+  // Twelve changes in no time: the first at once, the last when the page may write again
+  await expect(page).toHaveURL(/glow=/);
+  await expect(page).not.toHaveURL(new RegExp(`glow=${value}(&|$)`));
+  await page.clock.runFor(1000);
   await expect(page).toHaveURL(new RegExp(`glow=${value}(&|$)`));
-  expect(Number(await page.locator('body').getAttribute('data-writes'))).toBeLessThan(8);
+  await expect(page.locator('body')).toHaveAttribute('data-writes', '2');
 });
 
 test('a link to the theme builder brings the theme it names, or none', async ({ page }) => {
@@ -1027,14 +1047,20 @@ test.describe('edit mode', () => {
   });
 });
 
-const TEMPLATES = ['console', 'landing-page', 'ops-dashboard', 'settings', 'sign-in'];
+const TEMPLATES = readdirSync(join(import.meta.dirname, '../../examples/templates'))
+  .filter((file) => file.endsWith('.html'))
+  .map((file) => basename(file, '.html'));
 
 for (const template of TEMPLATES) {
   test.describe(`template ${template}`, () => {
-    const url = `./templates/${template}/page.html`;
+    /** The page with its web fonts. They come after `load`, and the text they change moves the rest. */
+    async function open(page: Page) {
+      await page.goto(`./templates/${template}/page.html`);
+      await page.evaluate(() => document.fonts.ready);
+    }
 
     test('cuts nothing off on a narrow window', async ({ page }) => {
-      await page.goto(url);
+      await open(page);
       const overflow: Record<string, number> = {};
       // 640 is a 1280 pixel window at 200% zoom, 320 the width WCAG 1.4.10 asks for.
       for (const width of [320, 360, 390, 480, 640, 680, 768, 1024]) {
@@ -1054,15 +1080,20 @@ for (const template of TEMPLATES) {
     ] as const) {
       test(`hides no focused control at ${width} by ${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
-        await page.goto(url);
+        await open(page);
         const hidden: string[] = [];
         for (let stop = 0; stop < 60; stop += 1) {
           await page.keyboard.press('Tab');
           const covered = await page.evaluate(async () => {
             const focused = document.activeElement;
             if (!focused || focused === document.body) return null;
-            // Safari scrolls to it some frames after the key press
-            for (let frame = 0; frame < 30; frame += 1) {
+            // Look when the key has been drawn, and press the next one only then: when keys come
+            // faster than frames, Safari now and then does not scroll to a text field at all.
+            const drawn = () =>
+              new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+            const end = performance.now() + 2000;
+            while (performance.now() < end) {
+              await drawn();
               const box = focused.getBoundingClientRect();
               // A tall field may have its middle covered, as long as a part of it shows
               const seen = [box.top + 4, box.top + box.height / 2, box.bottom - 4].some((y) => {
@@ -1072,7 +1103,6 @@ for (const template of TEMPLATES) {
                 );
               });
               if (seen) return '';
-              await new Promise(requestAnimationFrame);
             }
             return focused.outerHTML.slice(0, 90);
           });

@@ -108,7 +108,7 @@ files_steps() {
     case "$path" in
       *.scss | *.ts | *.tsx | *.js | *.mjs | *.json | *.md | *.yml | *.yaml | *.css)
         formatted+=("$path") ;;
-      bin/* | scripts/* | *.html) ;; # graded by the tests about them
+      bin/* | scripts/* | *.html | bunfig.toml | .prettierrc) ;; # graded by the tests about them
       *) ungraded+=("$path") ;;
     esac
   done
@@ -275,32 +275,35 @@ start_step() {
   (
     set +m
     eval "${commands[$i]}" >"$work/$i.log" 2>&1 </dev/null
-    echo "$i $?" >&3
+    echo "$?" >"$work/$i.code"
+    echo >&3
   ) &
   pids[i]=$!
   set +m
 }
 
-# A step reports "<i> <exit code>" on the pipe as its last act. next_report waits for one and sets
-# $i and $code. The parent holds the pipe open, so a step's shell that was killed (out of memory)
-# would be waited for forever: look for such shells every second, and report for them.
+# A step's last act is to write its exit code to a file, and an empty line to the pipe, which only
+# wakes this shell: a `read` that runs out of time loses what it has read of a line, so nothing that
+# counts goes through it. next_report waits until a step has ended and sets $i and $code. A shell that
+# was killed (out of memory) wakes nobody: look for those every second, and report for them.
 next_report() {
-  local alive dead j
-  while ! read -r -t 1 i code <&3; do
-    alive=" $(jobs -pr | tr '\n' ' ') " dead=''
-    for j in "${!names[@]}"; do
-      [ "${state[$j]}" = running ] || continue
-      case "$alive" in *" ${pids[$j]} "*) ;; *) dead="$j" ;; esac
+  local alive
+  while :; do
+    # Before the files: a shell that is gone by now has written its own.
+    alive=" $(jobs -pr | tr '\n' ' ') "
+    for i in "${!names[@]}"; do
+      [ "${state[$i]}" = running ] || continue
+      # Fails on a line without its end: the code is not all there yet.
+      if [ -e "$work/$i.code" ] && read -r code <"$work/$i.code"; then return; fi
+      case "$alive" in *" ${pids[$i]} "*) continue ;; esac
+      wait "${pids[$i]}"
+      code=$?
+      [ "$code" -ne 0 ] || code=1
+      stop_groups "${pids[$i]}" # what the shell had started
+      printf 'bin/check: the shell of this step was killed before it could report\n' >>"$work/$i.log"
+      return
     done
-    [ -n "$dead" ] || continue
-    # It may have reported just before it ended.
-    if read -r -t 1 i code <&3; then return; fi
-    wait "${pids[$dead]}"
-    i="$dead" code=$?
-    [ "$code" -ne 0 ] || code=1
-    stop_groups "${pids[$dead]}" # what the shell had started
-    printf 'bin/check: the shell of this step was killed before it could report\n' >>"$work/$dead.log"
-    return
+    read -r -t 1 <&3
   done
 }
 
@@ -366,9 +369,10 @@ else
   verdict="FAILED ($failures failed, $((${#names[@]} - passed - failures)) not run)"
 fi
 printf '\nbin/check %s: %s in %s\n' "$mode" "$verdict" "$(seconds "$(($(now) - began))")"
+# The opening parentheses: bash 3.2 ends the $(…) at the first closing one without them.
 for i in "${!names[@]}"; do
   case "${state[$i]}" in ok) mark='✔' ;; failed) mark='✗' ;; *) mark='-' ;; esac
-  printf '  %s %-15s %7s\n' "$mark" "${names[$i]}" "$(case "${state[$i]}" in ok | failed) seconds "${took[$i]}" ;; *) echo 'not run' ;; esac)"
+  printf '  %s %-15s %7s\n' "$mark" "${names[$i]}" "$(case "${state[$i]}" in (ok | failed) seconds "${took[$i]}" ;; (*) echo 'not run' ;; esac)"
 done
 if [ "${#ungraded[@]}" -gt 0 ]; then printf '  not graded, no step reads them: %s\n' "${ungraded[*]}"; fi
 if [ -n "$staged" ]; then printf '  not graded, staged with a content the working copy does not have: %s\n' "$staged"; fi

@@ -84,9 +84,10 @@ function production(version = '1.2.0', latest = version) {
     ...status(1, 'inactive'),
     [MAIN]: { object: { sha: 'abcdef0123' } },
     [`${SITE}/sitemap.xml`]: `<urlset><url><loc>${SITE}/</loc></url><url><loc>${SITE}/a/</loc></url></urlset>`,
-    [`${SITE}/`]: '<script src="/pkg/assets/a.js"></script>',
+    [`${SITE}/`]: '<script src="/pkg/assets/a.js"></script><link href="/pkg/assets/a.css">',
     [`${SITE}/a/`]: '<p>a</p>',
     [`${SITE}/assets/a.js`]: '1',
+    [`${SITE}/assets/a.css`]: CSS,
     [`${SITE}/llms.txt`]: `# pkg\n\nhttps://unpkg.com/pkg@${version}/dist/a.css and other@9.9.9, ${PROJECT.cdn.integrity}`,
   };
   return world;
@@ -306,6 +307,47 @@ describe('a production that is wrong', () => {
       {},
       'llms.txt',
       'not that of dist/a.css in 1.2.0',
+    ],
+    [
+      'other bytes on both CDNs, with their hash in the snippet',
+      {
+        'https://cdn.jsdelivr.net/npm/pkg@1.2.0/dist/a.css': '.b{}',
+        'https://unpkg.com/pkg@1.2.0/dist/a.css': '.b{}',
+      },
+      { cdn: { ...PROJECT.cdn, integrity: `sha384-${digest('sha384', '.b{}')}` } },
+      'CDN snippet',
+      'is not the file in the npm tarball',
+    ],
+    [
+      'an llms.txt that names no version',
+      { [`${SITE}/llms.txt`]: '# pkg' },
+      {},
+      'llms.txt',
+      'has no link to a version of pkg',
+    ],
+    [
+      'a home page without a script',
+      {
+        [`${SITE}/`]:
+          '<link rel="modulepreload" href="/pkg/assets/a.js"><link href="/pkg/assets/a.css">',
+      },
+      {},
+      'site pages',
+      'the home page runs no script',
+    ],
+    [
+      'a home page without a stylesheet',
+      { [`${SITE}/`]: '<script src="/pkg/assets/a.js"></script>' },
+      {},
+      'site pages',
+      'the home page loads no .css',
+    ],
+    [
+      'an npm that lacks its own latest version',
+      { 'https://registry.npmjs.org/pkg/1.2.0': undefined },
+      at('1.3.0'),
+      'npm',
+      'calls 1.2.0 the latest, and does not have it',
     ],
   ])('fails on %s', async (_, change, project, row, message) => {
     const { bad, text, code } = await live(change, project);
