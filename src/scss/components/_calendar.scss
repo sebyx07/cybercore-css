@@ -46,6 +46,7 @@ $calendar-today: ':is([aria-current="date"], :has(> [aria-current="date"]))';
 
     &__header {
       display: flex;
+      flex-wrap: wrap;
       gap: var(--space-2xs);
       align-items: center;
       margin-bottom: var(--space-2xs);

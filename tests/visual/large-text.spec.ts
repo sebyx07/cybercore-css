@@ -12,43 +12,51 @@ const PAGES: [route: string, words: string, widths?: number[]][] = [
   ['templates/ops-dashboard/page.html', '.cyber-stat__label', [390]],
 ];
 
-for (const [route, words, widths = [390, 320]] of PAGES) {
-  for (const width of widths) {
-    test(`${route} fits a screen of ${width}px at 200% text`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      const browser = await page.context().newCDPSession(page);
-      await browser.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 32 } });
-      await page.goto(`./${route}`);
-      await expect(page.locator(words).first()).toBeAttached();
-      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
-        '32px'
-      );
+// The fallback font is wider. Readers see it until the web fonts arrive, or for good where they are blocked
+const FONTS = ['web fonts', 'the fallback font'];
 
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-      ).toBeLessThanOrEqual(0);
+const CASES = PAGES.flatMap(([route, words, widths = [390, 320]]) =>
+  widths.flatMap((width) => FONTS.map((font) => ({ route, words, width, font })))
+);
 
-      // At 200% this is like 160px: words of any length may have to break
-      if (width === 320) return;
+for (const { route, words, width, font } of CASES) {
+  test(`${route} fits a screen of ${width}px at 200% text in ${font}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    if (font !== 'web fonts')
+      await page.route(/\.woff2|fonts\.googleapis\.com/, (route) => route.abort());
+    const browser = await page.context().newCDPSession(page);
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 32 } });
+    await page.goto(`./${route}`);
+    await expect(page.locator(words).first()).toBeAttached();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+      '32px'
+    );
 
-      // A word of up to five letters fits everywhere; one on two lines was squeezed
-      const split = await page.locator(words).evaluateAll((labels) =>
-        labels.flatMap((label) => {
-          const found: string[] = [];
-          const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-          for (let node = texts.nextNode(); node; node = texts.nextNode()) {
-            for (const word of (node.textContent ?? '').matchAll(/\b[a-z0-9]{2,5}\b/gi)) {
-              const range = document.createRange();
-              range.setStart(node, word.index);
-              range.setEnd(node, word.index + word[0].length);
-              const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)));
-              if (lines.size > 1) found.push(word[0]);
-            }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    ).toBeLessThanOrEqual(0);
+
+    // At 200% this is like 160px: words of any length may have to break
+    if (width === 320) return;
+
+    // A word of up to five letters fits everywhere; one on two lines was squeezed
+    const split = await page.locator(words).evaluateAll((labels) =>
+      labels.flatMap((label) => {
+        const found: string[] = [];
+        const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+          for (const word of (node.textContent ?? '').matchAll(/\b[a-z0-9]{2,5}\b/gi)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)));
+            if (lines.size > 1) found.push(word[0]);
           }
-          return found;
-        })
-      );
-      expect(split).toEqual([]);
-    });
-  }
+        }
+        return found;
+      })
+    );
+    expect(split).toEqual([]);
+  });
 }

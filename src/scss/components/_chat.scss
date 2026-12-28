@@ -58,6 +58,10 @@ $chat-color: var(--chat-color, var(--color-accent));
 
     &__composer {
       border-top: 1px solid var(--color-border-default);
+
+      @include kit.large-text {
+        flex-wrap: wrap; // the button below the field
+      }
     }
 
     &__title {
