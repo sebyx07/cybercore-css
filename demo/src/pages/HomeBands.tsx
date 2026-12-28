@@ -13,7 +13,7 @@ import { TEMPLATE_LIST } from '../data/template-list';
 import { WHATS_NEW } from '../data/whats-new';
 import { formatBytes } from '../lib/format';
 import { hashTarget, landOn } from '../lib/hash';
-import { CHANGELOG_URL, CHARTS_URL, FONTS_SNIPPET } from '../site';
+import { CHANGELOG_URL, CHARTS_URL, FONTS_SNIPPET, OWNER_URL } from '../site';
 
 const { counts } = hero;
 
@@ -308,6 +308,11 @@ function Close() {
             Pick a template
           </Link>
         </div>
+        <p className="cyber-mt-md">
+          <a href={OWNER_URL} className="site-more">
+            More open source on sebyx07.com
+          </a>
+        </p>
       </div>
     </section>
   );
