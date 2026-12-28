@@ -292,6 +292,17 @@ describe('a release is refused, and nothing is written,', () => {
     expect(others.map((file) => read(root, file))).toEqual(before);
   });
 
+  it.each(['rm CHANGELOG.md', 'chmod 0 CHANGELOG.md'])(
+    'when the build fails, with the rest as it was after "%s"',
+    async (meanwhile) => {
+      const root = repository({ build: `${meanwhile}; exit 1` });
+      const others = ['package.json', 'README.md', SNIPPET];
+      const before = others.map((file) => read(root, file));
+      await expect(run(root, '1.1.0')).rejects.toThrow(/every file is as it was, except CHANGELOG/);
+      expect(others.map((file) => read(root, file))).toEqual(before);
+    }
+  );
+
   it.each(['1.1.0-rc.1', '1.1.0-0', '1.1.0-alpha-2.10', '1.1.0-0a'])(
     'but not for a prerelease such as %s',
     async (version) => {

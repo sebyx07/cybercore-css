@@ -195,7 +195,9 @@ export async function check(project: Project, request: Get, released = false): P
       if (next.version !== version) throw new Error(`has ${version}, but next is ${next.version}`);
     }
     release = here ? version : latest;
-    packed = here ?? (await published(name, latest, request)) ?? packed;
+    const files = here ?? (await published(name, latest, request));
+    if (!files) throw new Error(`calls ${latest} the latest, and does not have it`);
+    packed = files;
     return `latest is ${latest}, ${release} has ${packed.size} files`;
   });
 
@@ -283,6 +285,7 @@ export async function check(project: Project, request: Get, released = false): P
     const named = [...text.matchAll(/([\w-]+)@(\d+\.\d+\.\d+[\w.-]*)/g)]
       .filter((match) => match[1] === name)
       .map((match) => match[2] ?? '');
+    if (named.length === 0) throw new Error(`has no link to a version of ${name}`);
     const other = named.filter((found) => onNpm && found !== release);
     if (other.length > 0) throw new Error(`names ${some([...new Set(other)])}, not ${release}`);
     const file = packed.get(cdn.file);
@@ -290,7 +293,7 @@ export async function check(project: Project, request: Get, released = false): P
     if (file && hashes.some((found) => found !== `sha384-${hash('sha384', file)}`)) {
       throw new Error(`has an integrity that is not that of ${cdn.file} in ${release}`);
     }
-    return `${Math.round(text.length / 1024)} KB${named.length > 0 ? `, names ${named[0]}` : ''}`;
+    return `${Math.round(text.length / 1024)} KB, names ${named[0]}`;
   });
 
   // Every page of the site: while a release is on its way, once, at the end.
@@ -304,7 +307,11 @@ export async function check(project: Project, request: Get, released = false): P
     const assets = [...home.matchAll(/\b(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map(
       (match) => new URL(match[1] ?? '', homepage).href
     );
-    if (assets.length === 0) throw new Error('the home page loads no script and no stylesheet');
+    for (const type of ['.js', '.css']) {
+      if (!assets.some((url) => url.endsWith(type))) {
+        throw new Error(`the home page loads no ${type}`);
+      }
+    }
     const silent: string[] = [];
     const answers = await each([...urls, ...assets], 8, async (url) => {
       try {

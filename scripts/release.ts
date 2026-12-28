@@ -162,11 +162,15 @@ export async function prepare(root: string, version: string, options: Options): 
       const left: string[] = [];
       for (const [file, text] of before) {
         const path = resolve(root, file);
-        const found = readFileSync(path, 'utf8');
-        // One that cannot be written was not changed.
-        if (found === text) continue;
-        if (found === after.get(file)) writeFileSync(path, text);
-        else left.push(file);
+        try {
+          const found = readFileSync(path, 'utf8');
+          // One that cannot be written was not changed.
+          if (found === text) continue;
+          if (found !== after.get(file)) left.push(file);
+          else writeFileSync(path, text);
+        } catch {
+          left.push(file); // removed, or locked: the others still go back
+        }
       }
       const except =
         left.length > 0 ? `, except ${some(left)}: changed by somebody else meanwhile` : '';
