@@ -45,10 +45,15 @@ function write(scss: string, { bundle, sassOnly = {} }: Framework) {
 }
 
 /** Runs bin/api-diff on a checkout of `here`, with `published` on npm (null: npm fails). */
-function diff(published: Framework | null, here: Framework) {
-  const root = mkdtempSync(join(tmpdir(), 'cybercore api-'));
-  dirs.push(root);
-  for (const dir of ['bin', 'tools', 'registry/package', 'tmp']) {
+function diff(published: Framework | null, here: Framework, leaveFile = false) {
+  const parent = mkdtempSync(join(tmpdir(), 'cybercore api-'));
+  dirs.push(parent);
+  const root = join(parent, 'checkout');
+  const home = join(parent, 'home');
+  const temp = join(parent, 'tmp');
+  mkdirSync(home);
+  mkdirSync(temp);
+  for (const dir of ['bin', 'tools', 'registry/package']) {
     mkdirSync(join(root, dir), { recursive: true });
   }
   for (const file of ['api-diff', '_dx.sh']) {
@@ -64,7 +69,11 @@ function diff(published: Framework | null, here: Framework) {
   if (published) write(join(root, 'registry/package/src/scss'), published);
   const stubs = {
     bun: 'case "$1" in --version) echo 1.5.0 ;; *) echo "(no changes)" ;; esac',
-    npm: published ? `tar -czf p.tgz -C '${root}/registry' package && echo p.tgz` : 'exit 1',
+    // On this VM, mise where creates .local and .cache in HOME even when it finds no Node.
+    mise: 'mkdir -p "$HOME/.local" "$HOME/.cache"; exit 1',
+    npm: `${leaveFile ? `touch '${root}/unexpected'\n` : ''}${
+      published ? `tar -czf p.tgz -C '${root}/registry' package && echo p.tgz` : 'exit 1'
+    }`,
   };
   for (const [name, body] of Object.entries(stubs)) {
     writeFileSync(join(root, 'tools', name), `#!/bin/bash\n${body}\n`);
@@ -75,20 +84,24 @@ function diff(published: Framework | null, here: Framework) {
   const { status, stdout, stderr } = spawnSync('bash', [join(root, 'bin/api-diff')], {
     encoding: 'utf8',
     env: {
-      // Without mise or nvm: they would put the real npm before the stub.
+      // The mise stub cannot put a real npm before the registry stub.
       PATH: `${join(root, 'tools')}:/usr/bin:/bin`,
-      HOME: root,
-      TMPDIR: join(root, 'tmp'),
+      HOME: home,
+      TMPDIR: temp,
     },
   });
   // mktemp names them tmp.…; Node keeps a compile cache beside them.
-  const left = readdirSync(join(root, 'tmp')).filter((name) => name.startsWith('tmp.'));
+  const left = readdirSync(temp).filter((name) => name.startsWith('tmp.'));
   expect(left, 'temporary files left behind').toEqual([]);
   expect(readdirSync(root), 'files left in the checkout').toEqual(before);
   return { status, stdout, stderr };
 }
 
 const button = '.cyber-btn { --btn-size: 1px; }';
+
+it('detects unexpected files left in the checkout', () => {
+  expect(() => diff(null, { bundle: { btn: button } }, true)).toThrow('files left in the checkout');
+});
 
 it('accepts what is only added', () => {
   const more = { btn: `${button} .cyber-btn--big { top: 0; }` };
