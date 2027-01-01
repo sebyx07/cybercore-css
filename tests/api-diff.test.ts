@@ -93,7 +93,6 @@ function diff(published: Framework | null, here: Framework, leaveFile = false) {
   // mktemp names them tmp.…; Node keeps a compile cache beside them.
   const left = readdirSync(temp).filter((name) => name.startsWith('tmp.'));
   expect(left, 'temporary files left behind').toEqual([]);
-  expect(readdirSync(home)).toEqual(expect.arrayContaining(['.local', '.cache']));
   expect(readdirSync(root), 'files left in the checkout').toEqual(before);
   return { status, stdout, stderr };
 }

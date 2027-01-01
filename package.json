@@ -205,8 +205,9 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": ">=11.0.33 <12",
-    "@isaacs/nonrecursive-glob-match": ">=1.1.15 <2"
+    "eslint-plugin-jsx-a11y-x": {
+      "minimatch": "^11.0.9"
+    }
   },
   "trustedDependencies": [],
   "devEngines": {
